@@ -48,7 +48,7 @@
     "@fastify/compress": "^9.3.0",
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/secure-session": "^8.4.2",
-    "@fastify/static": "^10.1.12",
+    "@fastify/static": "^11.0.0",
     "@inquirer/prompts": "^8.8.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@noble/hashes": "^2.4.0",
