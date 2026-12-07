@@ -274,7 +274,7 @@ export function DeliveryLine({
   delivery: DeliveryView;
   data: WorkspaceSnapshot;
   channelId: string;
-  /** Jump to the agent's reply when it is on this page. */
+  /** Opens the agent's reply, however far back it is. */
   onReply?: (messageId: string) => void;
   openAgent?: (agentId: string) => void;
   onDone: () => void;
@@ -285,15 +285,13 @@ export function DeliveryLine({
     workerConnected(data.wake, delivery.agentId),
   );
   const reply = delivery.resultMessageId;
-  const onPage =
-    reply !== null && data.messages.items.some((m) => m.id === reply);
   return (
     <li
       className="delivery"
       data-tone={tone}
       title={`${delivery.state} · ${delivery.reason}`}
     >
-      {onPage && onReply ? (
+      {reply !== null && onReply ? (
         <button
           type="button"
           className="link-button"
