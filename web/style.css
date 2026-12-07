@@ -954,20 +954,49 @@ a.link-button {
 /* ------------------------------------------------------------------
  * Chat (P2)
  * ------------------------------------------------------------------ */
-/* A conversation starts on the gutter beside the navigation, where the
- * eye starts, never centred for symmetry; its composer on the same edges. */
+/* A conversation fills the window under the bar and scrolls in its own
+ * box, above its composer. The box is laid out from its end, the newest
+ * message: at the end it follows what arrives and grows; read back, what
+ * appears above the view moves nothing, and the browser's scroll anchoring
+ * holds what is read as something below it grows (web/chat/reading.ts). */
+.workspace-main:has(
+  .view-content:not([data-page]) > [role='tabpanel'] > .conversation
+) {
+  height: 100dvh;
+}
+.view-content:has(> [role='tabpanel'] > .conversation),
+.view-content > [role='tabpanel']:has(> .conversation),
 .conversation {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Its scrollbar is on the window's edge, as the page's would be. */
+.conversation-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  overflow-y: auto;
+  margin-inline: calc(-1 * var(--gutter));
+  padding-inline: var(--gutter);
+}
+/* It starts on the gutter beside the navigation, where the eye starts,
+ * never centred for symmetry; its composer on the same edges. */
+.conversation > :not(.conversation-scroll) {
+  width: 100%;
+  max-width: var(--conversation);
+}
+.conversation-body {
+  flex: 1 0 auto;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   width: 100%;
   max-width: var(--conversation);
-}
-/* The conversation keeps its own reading position (web/chat.tsx); the
- * browser's scroll anchoring would move it a second time. */
-:root:has(.conversation),
-:root:has(.conversation) body {
-  overflow-anchor: none;
+  /* The newest message clears the composer's fading edge. */
+  padding-bottom: 1rem;
 }
 .topic-bar {
   display: flex;
@@ -1322,15 +1351,14 @@ button.author-link:hover:not(:disabled) {
 /* Read back, the way to the newest floats above the composer, taking no
  * room in the conversation. */
 .to-newest {
-  position: sticky;
-  bottom: 0;
+  position: relative;
   z-index: 4;
   height: 0;
 }
 .to-newest button {
   position: absolute;
   right: 0;
-  bottom: 6.25rem;
+  bottom: 0.5rem;
   padding: 0.3rem 0.8rem;
   border: 0;
   border-radius: var(--radius-pill);
@@ -1351,12 +1379,13 @@ button.author-link:hover:not(:disabled) {
 .archived-bar p {
   margin: 0;
 }
-/* A channel you only look in holds joining it where the composer would be. */
+/* A channel you only look in holds joining it where the composer would be.
+ * Its fading edge lies over the end of the conversation. */
 .composer,
 .join-bar {
-  position: sticky;
-  bottom: 0;
+  position: relative;
   z-index: 3;
+  margin-top: -1rem;
   padding-top: 1rem;
   padding-bottom: calc(1rem + env(safe-area-inset-bottom));
   background: linear-gradient(to bottom, transparent, var(--paper) 1.25rem);
@@ -3237,10 +3266,7 @@ button.icon-button.confirm:disabled {
     display: flex;
     flex-direction: column;
   }
-  .view-content .conversation {
-    flex: 1;
-  }
-  .conversation > .messages {
+  .conversation-body > .messages {
     margin-top: auto;
   }
 }

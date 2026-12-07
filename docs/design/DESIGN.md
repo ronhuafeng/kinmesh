@@ -619,7 +619,9 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   with pinned messages has a 置顶 view beside 文件: the latest pinned first, each its
   author, how it starts and when, opening it in the conversation, with **取消置顶** at its
   end. A mention chip is a soft green tag.
-- **Conversation**: opens where you stopped reading — the first message someone else
+- **Conversation**: fills the window between the bar and its composer and scrolls
+  there, the bar and composer staying put; any scroll you make, however small, is
+  where it stays. It opens where you stopped reading — the first message someone else
   wrote since, under the "new since" line, already there as it first shows — or, with
   nothing unread, at the newest message. Coming back to it from another view, a page or
   Back shows the message you were reading. It stays at the bottom as messages arrive
@@ -1030,7 +1032,8 @@ accessible name.
 
 ### Scrollbars
 
-Thin overlays: the page's always (the system hides it when idle), a panel's (the
+Thin overlays: the page's and a conversation's always (the system hides it when
+idle), on the window's edge; a panel's (the
 sidebar, the board, a code block, a table, search results) only while the pointer is
 over it, using the standard `scrollbar-width` / `scrollbar-color` with a WebKit
 fallback.

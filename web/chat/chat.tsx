@@ -133,7 +133,8 @@ export function Chat({
   // the message asked for, however far back.
   const {
     atEnd,
-    list: listRef,
+    scroller,
+    box,
     sent: toNewest,
     unread,
   } = useReadingPosition(shown, messages, {
@@ -142,7 +143,7 @@ export function Chat({
     older,
     reachOlder,
   });
-  const earlier = useEarlier(older, reachOlder);
+  const earlier = useEarlier(older, reachOlder, box);
   // The "new since" line: what arrived while here, else where you stopped.
   const newLine = divider ?? unread;
   const permitted = useContext(MutationPermission);
@@ -152,6 +153,8 @@ export function Chat({
     messages.at(-1)?.id,
     data.latest.find((l) => l.channelId === channel?.id)?.unread ?? false,
     permitted,
+    box,
+    atEnd,
   );
   const outbox = useOutbox(channelPath, onDone);
   // What a row can do, the same object for every render, each doing what
@@ -315,151 +318,156 @@ export function Chat({
   ];
   return (
     <div className="conversation">
-      <div className="topic-bar">
-        <div className="topic-pills" role="group" aria-label="话题">
-          {/* "All" means something only once there is a topic to filter by. */}
-          {pills.length > 0 && (
-            <button
-              type="button"
-              aria-pressed={topic === ''}
-              onClick={() => {
-                onTopic('');
-              }}
-            >
-              全部
-            </button>
+      <div className="conversation-scroll" ref={scroller}>
+        <div className="conversation-body">
+          <div className="topic-bar">
+            <div className="topic-pills" role="group" aria-label="话题">
+              {/* "All" means something only once there is a topic to filter by. */}
+              {pills.length > 0 && (
+                <button
+                  type="button"
+                  aria-pressed={topic === ''}
+                  onClick={() => {
+                    onTopic('');
+                  }}
+                >
+                  全部
+                </button>
+              )}
+              {pills.map((t) => (
+                <button
+                  type="button"
+                  key={t.id}
+                  aria-pressed={topic === t.id}
+                  onClick={() => {
+                    onTopic(t.id);
+                  }}
+                >
+                  {t.title}
+                </button>
+              ))}
+              {data.topics.more && data.topics.items.length < TOPICS_MOST && (
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => {
+                    next(
+                      'topicsShown',
+                      String(
+                        Math.min(
+                          data.topics.items.length + TOPICS_FIRST,
+                          TOPICS_MOST,
+                        ),
+                      ),
+                    );
+                  }}
+                >
+                  更多话题
+                </button>
+              )}
+              <NewTopic channelPath={channelPath} onCreated={onTopic} />
+            </div>
+          </div>
+          {/* Coming near it reads older messages. */}
+          <div ref={earlier} aria-hidden="true" />
+          {/* On a phone, leaving waits where the conversation begins, away from
+          the topics a thumb taps all day. */}
+          {older === null && (
+            <div className="leave-channel channel-start">
+              <ActionForm
+                title="频道成员资格"
+                path={channelPath + '/leave'}
+                build={() => ({})}
+                submit="退出频道"
+                onDone={onLeave}
+              />
+            </div>
           )}
-          {pills.map((t) => (
-            <button
-              type="button"
-              key={t.id}
-              aria-pressed={topic === t.id}
-              onClick={() => {
-                onTopic(t.id);
-              }}
-            >
-              {t.title}
-            </button>
-          ))}
-          {data.topics.more && data.topics.items.length < TOPICS_MOST && (
-            <button
-              type="button"
-              className="quiet"
-              onClick={() => {
-                next(
-                  'topicsShown',
-                  String(
-                    Math.min(
-                      data.topics.items.length + TOPICS_FIRST,
-                      TOPICS_MOST,
-                    ),
-                  ),
-                );
-              }}
-            >
-              更多话题
-            </button>
+          <FirstSteps data={data} openAgent={openAgent} onTeam={onTeam} />
+          {/* What others write while you are here is read out, without moving
+          focus: who, then the start of what they wrote. */}
+          <p className="visually-hidden" aria-live="polite">
+            {heard
+              .map(
+                (m) =>
+                  memberName(m.author, data) +
+                  '：' +
+                  (plainText(m.body).slice(0, 140) ||
+                    m.attachments.map((a) => a.name).join('、')),
+              )
+              .join('。')}
+          </p>
+          <ol className="messages" aria-label="频道消息">
+            {rows.map(({ m, o }, index) => {
+              const previous = rows[index - 1]?.m;
+              // A new day opens with its date; a group never crosses one.
+              const newDay =
+                previous === undefined ||
+                dayOf(previous.createdAt) !== dayOf(m.createdAt);
+              // One author's run of messages, within five minutes of each other,
+              // in one topic and on one day, is one group: the face and name
+              // once, the rest under them.
+              const sameAuthor =
+                previous !== undefined &&
+                !newDay &&
+                sameAuthorOf(previous.author, m.author) &&
+                previous.topicId === m.topicId &&
+                Date.parse(m.createdAt) - Date.parse(previous.createdAt) <
+                  5 * 60_000 &&
+                newLine !== m.id;
+              const agent =
+                m.author.kind === 'agent'
+                  ? agents.get(m.author.agentId)
+                  : undefined;
+              // A reply right under what it answers needs neither the quote
+              // nor the "replied" line to say so.
+              const answers =
+                replyTo.get(m.id) ?? m.sourceMessageId ?? undefined;
+              const quoted = answers !== undefined && answers !== previous?.id;
+              const following = rows[index + 1]?.m.id;
+              return (
+                <MessageRow
+                  key={o?.key ?? keyOf.get(m.id) ?? m.id}
+                  m={m}
+                  o={o}
+                  newDay={newDay}
+                  sameAuthor={sameAuthor}
+                  divider={newLine === m.id}
+                  fresh={o !== undefined || fresh.has(m.id) || keyOf.has(m.id)}
+                  chosen={chosen === m.id}
+                  name={memberName(m.author, data)}
+                  agentId={agent?.id ?? null}
+                  quote={
+                    quoted ? { id: answers, text: replySource(answers) } : null
+                  }
+                  reply={origin.get(m.id)}
+                  topicTag={
+                    topic === '' && m.topicId
+                      ? (topicTitle(data, m.topicId) ?? '话题')
+                      : null
+                  }
+                  mentions={unwritten(m).map((member) => ({
+                    ...member,
+                    name: memberName(member, data),
+                  }))}
+                  reactions={reactedTo.get(m.id) ?? NONE}
+                  pinned={pinnedIds.has(m.id)}
+                  lines={(asked.get(m.id) ?? []).filter(
+                    (d) =>
+                      !(d.state === 'acked' && d.resultMessageId === following),
+                  )}
+                  data={data}
+                  permitted={permitted}
+                  act={act}
+                />
+              );
+            })}
+          </ol>
+          {rows.length === 0 && (
+            <p className="board-empty">还没有消息。输入 @ 请智能体加入。</p>
           )}
-          <NewTopic channelPath={channelPath} onCreated={onTopic} />
         </div>
       </div>
-      {/* Coming near it reads older messages. */}
-      <div ref={earlier} aria-hidden="true" />
-      {/* On a phone, leaving waits where the conversation begins, away from
-          the topics a thumb taps all day. */}
-      {older === null && (
-        <div className="leave-channel channel-start">
-          <ActionForm
-            title="频道成员资格"
-            path={channelPath + '/leave'}
-            build={() => ({})}
-            submit="退出频道"
-            onDone={onLeave}
-          />
-        </div>
-      )}
-      <FirstSteps data={data} openAgent={openAgent} onTeam={onTeam} />
-      {/* What others write while you are here is read out, without moving
-          focus: who, then the start of what they wrote. */}
-      <p className="visually-hidden" aria-live="polite">
-        {heard
-          .map(
-            (m) =>
-              memberName(m.author, data) +
-              '：' +
-              (plainText(m.body).slice(0, 140) ||
-                m.attachments.map((a) => a.name).join('、')),
-          )
-          .join('。')}
-      </p>
-      <ol className="messages" aria-label="频道消息" ref={listRef}>
-        {rows.map(({ m, o }, index) => {
-          const previous = rows[index - 1]?.m;
-          // A new day opens with its date; a group never crosses one.
-          const newDay =
-            previous === undefined ||
-            dayOf(previous.createdAt) !== dayOf(m.createdAt);
-          // One author's run of messages, within five minutes of each other,
-          // in one topic and on one day, is one group: the face and name
-          // once, the rest under them.
-          const sameAuthor =
-            previous !== undefined &&
-            !newDay &&
-            sameAuthorOf(previous.author, m.author) &&
-            previous.topicId === m.topicId &&
-            Date.parse(m.createdAt) - Date.parse(previous.createdAt) <
-              5 * 60_000 &&
-            newLine !== m.id;
-          const agent =
-            m.author.kind === 'agent'
-              ? agents.get(m.author.agentId)
-              : undefined;
-          // A reply right under what it answers needs neither the quote
-          // nor the "replied" line to say so.
-          const answers = replyTo.get(m.id) ?? m.sourceMessageId ?? undefined;
-          const quoted = answers !== undefined && answers !== previous?.id;
-          const following = rows[index + 1]?.m.id;
-          return (
-            <MessageRow
-              key={o?.key ?? keyOf.get(m.id) ?? m.id}
-              m={m}
-              o={o}
-              newDay={newDay}
-              sameAuthor={sameAuthor}
-              divider={newLine === m.id}
-              fresh={o !== undefined || fresh.has(m.id) || keyOf.has(m.id)}
-              chosen={chosen === m.id}
-              name={memberName(m.author, data)}
-              agentId={agent?.id ?? null}
-              quote={
-                quoted ? { id: answers, text: replySource(answers) } : null
-              }
-              reply={origin.get(m.id)}
-              topicTag={
-                topic === '' && m.topicId
-                  ? (topicTitle(data, m.topicId) ?? '话题')
-                  : null
-              }
-              mentions={unwritten(m).map((member) => ({
-                ...member,
-                name: memberName(member, data),
-              }))}
-              reactions={reactedTo.get(m.id) ?? NONE}
-              pinned={pinnedIds.has(m.id)}
-              lines={(asked.get(m.id) ?? []).filter(
-                (d) =>
-                  !(d.state === 'acked' && d.resultMessageId === following),
-              )}
-              data={data}
-              permitted={permitted}
-              act={act}
-            />
-          );
-        })}
-      </ol>
-      {rows.length === 0 && (
-        <p className="board-empty">还没有消息。输入 @ 请智能体加入。</p>
-      )}
       {/* Read back, the newest is one press away. */}
       {!atEnd && rows.length > 0 && (
         <div className="to-newest">
