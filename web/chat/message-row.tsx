@@ -15,7 +15,7 @@ import { DeliveryLine, type DeliveryView } from '../shared/deliveries.js';
 import { ReactButton, Reactions } from './reactions.js';
 import { EditMessage, WithdrawButton } from './message-edit.js';
 import type { Outgoing } from './outbox.js';
-import { type ChatMessage, showMessage } from './chat-message.js';
+import type { ChatMessage } from './chat-message.js';
 
 /** The text of a message, drawn again only when the text changes. */
 export const MessageText = memo(function MessageText({
@@ -396,7 +396,7 @@ export const MessageRow = memo(function MessageRow({
                   delivery={d}
                   data={data}
                   channelId={data.channel?.id ?? ''}
-                  onReply={showMessage}
+                  onReply={act.open}
                   openAgent={act.openAgent}
                   onDone={act.done}
                 />
