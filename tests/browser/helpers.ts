@@ -228,12 +228,22 @@ export const readAgain = (page: Page) =>
   page.evaluate(() => {
     window.dispatchEvent(new Event('online'));
   });
-export const atBottom = (page: Page) =>
+/**
+ * The conversation's scrolling box is laid out from its end: its scroll
+ * offset is 0 at the newest message and negative above it.
+ */
+export const atEnd = (page: Page) =>
   page.evaluate(
     () =>
-      window.innerHeight + window.scrollY >=
-      document.documentElement.scrollHeight - 48,
+      (document.querySelector('.conversation-scroll')?.scrollTop ?? 0) > -48,
   );
+/** Scrolls the conversation to the top of what is there, or to its end. */
+export const scrollConversation = (page: Page, to: 'top' | 'end') =>
+  page.evaluate((top) => {
+    const box = document.querySelector('.conversation-scroll');
+    if (!box) throw new Error('No conversation on screen');
+    box.scrollTop = top === 'top' ? -box.scrollHeight : 0;
+  }, to);
 
 /**
  * Whether taps up to 21 px above, below, left and right of an element's

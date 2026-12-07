@@ -21,7 +21,8 @@ import {
   seedMessages,
   topOf,
   readAgain,
-  atBottom,
+  atEnd,
+  scrollConversation,
   takesTaps,
 } from './helpers.js';
 
@@ -155,10 +156,16 @@ test('a channel opens at its first unread without passing the bottom, and is rea
         ...document.querySelectorAll('.messages > li[id^="message-"]'),
       ].find((li) => li.textContent.includes('Grace 39'));
       const box = newest?.getBoundingClientRect();
-      if (box && box.bottom > 0 && box.top < window.innerHeight)
+      const view = document
+        .querySelector('.conversation-scroll')
+        ?.getBoundingClientRect();
+      if (box && view && box.bottom > view.top && box.top < view.bottom)
         document.documentElement.dataset.sawNewest = 'true';
     };
-    window.addEventListener('scroll', look, { passive: true });
+    document.addEventListener('scroll', look, {
+      capture: true,
+      passive: true,
+    });
     const frame = () => {
       look();
       requestAnimationFrame(frame);
@@ -797,7 +804,7 @@ test('a message shows at once and settles in place; one that didn’t go is sent
   ]);
 });
 
-test('a long conversation opens at its newest message, follows new ones, holds still while read back, and reads older ones by scrolling up', async ({
+test('a long conversation opens at its newest message, moves up from it by any step, follows new ones, holds still while read back, and reads older ones by scrolling up', async ({
   page,
   context,
   hub,
@@ -812,8 +819,20 @@ test('a long conversation opens at its newest message, follows new ones, holds s
   // It opens at the newest message, with nothing to page through.
   await page.reload();
   await expect(say('Message 120')).toBeInViewport();
-  expect(await atBottom(page)).toBe(true);
+  expect(await atEnd(page)).toBe(true);
   await expect(say('Message 70')).toHaveCount(0);
+  // A small step up from the end, as a trackpad or a wheel's first frame
+  // makes, moves up and stays there: nothing pulls it back to the end.
+  const offset = () =>
+    page.evaluate(
+      () => document.querySelector('.conversation-scroll')?.scrollTop ?? 0,
+    );
+  await page.locator('.conversation-scroll').hover();
+  for (const step of [1, 2, 3]) {
+    await page.mouse.wheel(0, -20);
+    await expect.poll(offset).toBeLessThanOrEqual(1 - 20 * step);
+  }
+  await scrollConversation(page, 'end');
   // Scrolling to the top reads the page before; the first message's text
   // stays exactly where it was on screen, though its header folds into the
   // same author's older messages. The read is held until its place is
@@ -832,9 +851,7 @@ test('a long conversation opens at its newest message, follows new ones, holds s
     await held;
     await route.continue();
   });
-  await page.evaluate(() => {
-    window.scrollTo({ top: 0 });
-  });
+  await scrollConversation(page, 'top');
   // Measured at rest: the view rises into place as it opens, so read before
   // that ends, Message 71 is still on its way up.
   await expect
@@ -875,24 +892,18 @@ test('a long conversation opens at its newest message, follows new ones, holds s
   // Further up, the start of the conversation.
   await expect
     .poll(async () => {
-      await page.evaluate(() => {
-        window.scrollTo({ top: 0 });
-      });
+      await scrollConversation(page, 'top');
       return say('Message 1').count();
     })
     .toBe(1);
   // At the bottom, it stays at the bottom as messages arrive.
-  await page.evaluate(() => {
-    window.scrollTo({ top: document.documentElement.scrollHeight });
-  });
+  await scrollConversation(page, 'end');
   await post('Arrived at the bottom');
   await readAgain(page);
   await expect(say('Arrived at the bottom')).toBeInViewport();
-  expect(await atBottom(page)).toBe(true);
+  expect(await atEnd(page)).toBe(true);
   // What you send brings you back to it from anywhere.
-  await page.evaluate(() => {
-    window.scrollTo({ top: 0 });
-  });
+  await scrollConversation(page, 'top');
   const composer = page.getByRole('form', { name: '给团队发消息' });
   await composer.getByLabel('消息', { exact: true }).fill('Sent from up top');
   await composer
@@ -922,9 +933,7 @@ test('coming back to a conversation, from another view or with Back, shows the m
   // Read back past the first page.
   await expect
     .poll(async () => {
-      await page.evaluate(() => {
-        window.scrollTo({ top: 0 });
-      });
+      await scrollConversation(page, 'top');
       return say('Message 60').count();
     })
     .toBe(1);
@@ -1176,7 +1185,8 @@ test('a phone channel: targets a finger can hit, fields that don’t zoom, a com
       page.getByRole('list', { name: '频道消息' }).getByText('Message 40'),
     ).toBeVisible();
     await page.evaluate(() => {
-      window.scrollTo({ top: document.documentElement.scrollHeight / 2 });
+      const box = document.querySelector('.conversation-scroll');
+      if (box) box.scrollTop = -box.scrollHeight / 2;
     });
     const edge = await page.evaluate(() => {
       const composer = document.querySelector('.composer');
@@ -1352,6 +1362,7 @@ test('a message far back opens from its address, stays across a reload, and the 
   await expect
     .poll(
       async () => {
+        await page.locator('.conversation-scroll').hover();
         await page.mouse.wheel(0, -20_000);
         return row(0).count();
       },
