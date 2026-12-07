@@ -54,12 +54,6 @@ const END = 48;
 export const atEnd = (box: HTMLElement) =>
   box.clientHeight > 0 && box.scrollTop > -END;
 /**
- * Read back, the browser holds what you read from as something below it
- * grows (`overflow-anchor`); where it doesn't yet (Safari), it is held here.
- */
-const anchored =
-  typeof CSS !== 'undefined' && CSS.supports('overflow-anchor', 'auto');
-/**
  * How far below the box's top edge a message ends, as laid out: a message
  * rising in as it arrives must not count as moved. Older messages folding
  * its header into theirs change only what is above its text, so its end is
@@ -253,9 +247,10 @@ export function useReadingPosition(
         else if (!h.at) scrollTo(box, 0);
         return;
       }
-      // Something below what is read from grew, where the browser doesn't
-      // hold it.
-      if (anchored || !h.at) return;
+      // Read back, something below what is read from grew: it is held where
+      // it was. The browser's own anchoring is off (see the stylesheet): at
+      // the top edge it holds the edge, not the message.
+      if (!h.at) return;
       const row = document.getElementById('message-' + h.at.id);
       if (row) put(box, row, h.at.end);
     });

@@ -841,7 +841,7 @@ textarea {
 /* On a wide screen the topics live in the sidebar; on a phone, above the
  * conversation. */
 @media (min-width: 576px) {
-  .conversation > .topic-bar {
+  .conversation-body > .topic-bar {
     display: none;
   }
 }
@@ -957,8 +957,8 @@ a.link-button {
 /* A conversation fills the window under the bar and scrolls in its own
  * box, above its composer. The box is laid out from its end, the newest
  * message: at the end it follows what arrives and grows; read back, what
- * appears above the view moves nothing, and the browser's scroll anchoring
- * holds what is read as something below it grows (web/chat/reading.ts). */
+ * appears above the view moves nothing; what is read is held as something
+ * below it grows (web/chat/reading.ts). */
 .workspace-main:has(
   .view-content:not([data-page]) > [role='tabpanel'] > .conversation
 ) {
@@ -979,6 +979,9 @@ a.link-button {
   display: flex;
   flex-direction: column-reverse;
   overflow-y: auto;
+  /* At the top edge, the browser's anchoring would hold the edge as older
+   * messages come in above, not the message read. */
+  overflow-anchor: none;
   margin-inline: calc(-1 * var(--gutter));
   padding-inline: var(--gutter);
 }
