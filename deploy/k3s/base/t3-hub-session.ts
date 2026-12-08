@@ -7,9 +7,7 @@ import { readFileSync } from 'node:fs';
 import { request } from 'node:https';
 
 const LABEL = 'kinmesh-hub';
-const SCOPES = (
-  process.env.SCOPES ?? 'orchestration:read orchestration:operate'
-).split(/\s+/);
+const SCOPES = ['orchestration:read', 'orchestration:operate'];
 const TTL_DAYS = 30;
 const RENEW_DAYS = 20;
 const SA = '/var/run/t3-session-issuer';
