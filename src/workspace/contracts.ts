@@ -321,10 +321,10 @@ export const NativeObservation = z
     (value) =>
       value.verifiedUrl === null ||
       nativeThreadUrl(value.verifiedUrl, value.reference) !== null,
-    { message: 'Invalid native thread URL' },
+    { error: 'Invalid native thread URL' },
   )
   .refine((value) => value.terminal === TERMINAL.has(value.status), {
-    message: 'Inconsistent native terminal state',
+    error: 'Inconsistent native terminal state',
   });
 export type NativeObservation = z.infer<typeof NativeObservation>;
 

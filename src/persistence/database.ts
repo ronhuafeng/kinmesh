@@ -13,7 +13,7 @@ import { DomainError } from '../domain/errors.js';
 export const DatabaseUrl = z
   .url()
   .refine((value) => /^postgres(?:ql)?:$/.test(new URL(value).protocol), {
-    message: 'A postgres:// URL is required',
+    error: 'A postgres:// URL is required',
   });
 
 export type Db = PostgresJsDatabase<typeof schema>;
