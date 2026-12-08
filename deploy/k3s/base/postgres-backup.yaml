@@ -16,7 +16,7 @@ kind: CronJob
 metadata:
   name: postgres-backup
 spec:
-  # BACKUP_SUSPEND=true pauses it.
+  # An overlay that patches suspend to true pauses it.
   suspend: false
   schedule: '30 3 * * *'
   timeZone: Etc/UTC
