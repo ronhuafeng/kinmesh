@@ -275,7 +275,7 @@ export function DeliveryLine({
   data: WorkspaceSnapshot;
   channelId: string;
   /** Opens the agent's reply, however far back it is. */
-  onReply?: (messageId: string) => void;
+  onReply: (messageId: string) => void;
   openAgent?: (agentId: string) => void;
   onDone: () => void;
 }) {
@@ -291,7 +291,7 @@ export function DeliveryLine({
       data-tone={tone}
       title={`${delivery.state} · ${delivery.reason}`}
     >
-      {reply !== null && onReply ? (
+      {reply !== null ? (
         <button
           type="button"
           className="link-button"
