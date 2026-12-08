@@ -47,7 +47,7 @@ jobs:
             git push -q "$origin" "$branch"
             gh pr create --head "$branch" --title "T3 Code $latest" --body "Pins T3 Code $latest (from $current) in the agents' runtime image.
 
-          CI's image job builds it and runs \`npm run t3:smoke\` against it with a session it issued: every tool a run uses, its schemas and the environment, as Kinmesh reads them. No model runs. Once the required checks pass, this workflow merges it and publishes, which deploys it.
+          CI's image job builds it and runs \`npm run t3:smoke\` against it with a session it issued: every tool a run uses, its schemas and the environment, as Kinmesh reads them. No model runs. Once the required checks pass, this workflow merges it and publishes its image.
 
           Release notes: https://github.com/pingdotgg/t3code/releases/tag/v$latest"
           fi
