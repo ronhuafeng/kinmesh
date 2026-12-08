@@ -1,0 +1,250 @@
+# The agents' runtime: unmodified T3 Code with the coding agents it runs
+# (deploy/t3). Agents work in /space. T3's settings and
+# the coding agents' own (pi's models.json, Codex's config.toml) live on its
+# volume and are changed in T3, not here. pi and Codex reach their models
+# through Agency Relay with one key, AGENCY_RELAY_API_KEY, from the
+# Secret kinmesh, from secrets.env (none without one).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: t3-data
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests: { storage: '100Gi' }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: t3
+spec:
+  selector: { app: t3 }
+  ports: [{ port: 3773 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: t3
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: t3 } }
+  template:
+    metadata:
+      labels: { app: t3 }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      # Its token is mounted in the space provisioner and the hub-session
+      # issuer only, not where agents run.
+      serviceAccountName: t3-space
+      # fsGroup: the volume's files are T3's group; set on the volume once.
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        # The volume's root is root's; T3 owns its state. Root with one
+        # capability, chown: T3 makes the rest itself.
+        - name: owner
+          image: ghcr.io/ronhuafeng/kinmesh-t3
+          securityContext:
+            runAsUser: 0
+            runAsNonRoot: false
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL], add: [CHOWN] }
+          command:
+            [
+              sh,
+              -c,
+              'mkdir -p /data/home /data/t3 /data/space && chown 1000:1000 /data/home /data/t3 /data/space',
+            ]
+          resources:
+            requests: { cpu: 10m, memory: 32Mi, ephemeral-storage: 16Mi }
+            limits: { cpu: 500m, memory: 256Mi, ephemeral-storage: 256Mi }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+        # Scratch threads' folders and the Chrome T3 downloads for its
+        # browser are kept with T3's state.
+        - name: t3-folders
+          image: ghcr.io/ronhuafeng/kinmesh-t3
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          command: [mkdir, -p, /opt/t3/userdata/scratch, /opt/t3/userdata/tools]
+          resources:
+            requests: { cpu: 10m, memory: 32Mi, ephemeral-storage: 16Mi }
+            limits: { cpu: 500m, memory: 256Mi, ephemeral-storage: 256Mi }
+          volumeMounts:
+            - { name: data, mountPath: /opt/t3/userdata, subPath: t3 }
+      containers:
+        - name: t3
+          image: ghcr.io/ronhuafeng/kinmesh-t3
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+            # The runtime default. The t3-seccomp component adds what the
+            # sandbox of T3's browser (Chrome) needs.
+            seccompProfile: { type: RuntimeDefault }
+          env:
+            - name: AGENCY_RELAY_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  { name: kinmesh, key: AGENCY_RELAY_API_KEY, optional: true }
+          ports: [{ containerPort: 3773 }]
+          readinessProbe:
+            httpGet: { path: /.well-known/t3/environment, port: 3773 }
+            periodSeconds: 10
+          # Agents' tools run here. Idle it uses about 6m CPU and 312Mi, and
+          # its writable layer (/tmp, logs) a few MiB; the limits leave the
+          # hub and PostgreSQL room on the machine. local-path does not
+          # limit its volume: only the node's disk does.
+          resources:
+            requests: { cpu: 250m, memory: 1Gi, ephemeral-storage: 1Gi }
+            limits: { cpu: '4', memory: '8Gi', ephemeral-storage: 20Gi }
+          volumeMounts:
+            - { name: data, mountPath: /home/node, subPath: home }
+            - { name: data, mountPath: /opt/t3/userdata, subPath: t3 }
+            - { name: data, mountPath: /space, subPath: space }
+            # Scratch threads' folders: kept with T3's state, not in the image.
+            - { name: data, mountPath: /opt/t3/scratch, subPath: t3/scratch }
+            # The Chrome T3 downloads for its browser, kept across restarts.
+            - { name: data, mountPath: /opt/t3/tools, subPath: t3/tools }
+        # Makes a channel's folder in /space a T3 project for the hub (t3-space.yaml).
+        - name: space
+          image: ghcr.io/ronhuafeng/kinmesh-t3
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          # Kinmesh's provisioner, from the image (docs/operations.md#the-space).
+          command: [node, /opt/kinmesh/space.ts]
+          env:
+            - { name: KINMESH_SPACE_HOST, value: 0.0.0.0 }
+            - { name: KINMESH_SPACE_TOKEN_SECRET, value: kinmesh/t3-space }
+            - { name: KINMESH_SPACE_ACCOUNT, value: /var/run/t3-space-account }
+          ports: [{ containerPort: 3774 }]
+          # Idle it uses about 1m CPU and 40Mi; each T3 CLI it runs
+          # (`t3 project add`, `t3 pair`) is another Node process of about
+          # 300Mi, which the limit leaves room for.
+          resources:
+            requests: { cpu: 10m, memory: 64Mi, ephemeral-storage: 64Mi }
+            limits: { cpu: 500m, memory: 1Gi, ephemeral-storage: 1Gi }
+          volumeMounts:
+            - { name: data, mountPath: /opt/t3/userdata, subPath: t3 }
+            - { name: data, mountPath: /space, subPath: space }
+            - {
+                name: space-account,
+                mountPath: /var/run/t3-space-account,
+                readOnly: true,
+              }
+        # Keeps the hub's Supervised T3 session issued and renewed
+        # (t3-hub-session.yaml).
+        - name: hub-session
+          image: ghcr.io/ronhuafeng/kinmesh-t3
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          command: [node, /etc/t3-hub-session/t3-hub-session.ts]
+          # It sleeps between renewals, running T3's CLI every 20 days; that
+          # CLI is T3 itself and needs more than 256Mi.
+          resources:
+            requests: { cpu: 10m, memory: 64Mi, ephemeral-storage: 64Mi }
+            limits: { cpu: 500m, memory: 1Gi, ephemeral-storage: 256Mi }
+          volumeMounts:
+            - { name: data, mountPath: /opt/t3/userdata, subPath: t3 }
+            - {
+                name: hub-session-script,
+                mountPath: /etc/t3-hub-session,
+                readOnly: true,
+              }
+            - {
+                name: space-account,
+                mountPath: /var/run/t3-session-issuer,
+                readOnly: true,
+              }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: t3-data }
+        - name: hub-session-script
+          configMap: { name: t3-hub-session-script }
+        - name: space-account
+          projected:
+            sources:
+              - serviceAccountToken: { path: token, expirationSeconds: 3600 }
+              - configMap:
+                  name: kube-root-ca.crt
+                  items: [{ key: ca.crt, path: ca.crt }]
+---
+# People's browsers and the hub reach T3 at its own origin. Who may reach it
+# is decided in front of the cluster: T3 is for the team alone.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: t3
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: t3.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: t3, port: { number: 3773 } }
+---
+# T3 runs agents that may hold Full access, where nothing waits for a person's
+# approval: this policy is their boundary. They reach the internet and DNS,
+# and nothing private (the hub, PostgreSQL, private and shared address
+# ranges, the node), but the Kubernetes API, for the Secrets of the space
+# provisioner and the hub-session issuer.
+# Only the ingress controller reaches T3: people's browsers and the hub both
+# come that way.
+# The hub alone reaches the space provisioner beside it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: t3
+spec:
+  podSelector: { matchLabels: { app: t3 } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            { matchLabels: { kubernetes.io/metadata.name: 'kube-system' } }
+          podSelector: { matchLabels: { app.kubernetes.io/name: 'traefik' } }
+      ports: [{ port: 3773, protocol: TCP }]
+    - from:
+        - podSelector: { matchLabels: { app: hub } }
+      ports: [{ port: 3774, protocol: TCP }]
+  egress:
+    - to:
+        - namespaceSelector:
+            { matchLabels: { kubernetes.io/metadata.name: kube-system } }
+          podSelector: { matchLabels: { k8s-app: kube-dns } }
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    # The space provisioner and the hub-session issuer beside T3 each write
+    # one Secret through the API: its Service, and the server behind it.
+    - to:
+        - ipBlock: { cidr: '10.43.0.1/32' }
+      ports:
+        - port: 443
+          protocol: TCP
+    - to:
+        - ipBlock: { cidr: '192.0.2.1/32' }
+      ports:
+        - port: 6443
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 100.64.0.0/10
+              - 127.0.0.0/8
+              - 169.254.0.0/16
+              - 172.16.0.0/12
+              - 192.168.0.0/16

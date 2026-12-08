@@ -1,0 +1,13 @@
+# Optional: T3's container runs under the seccomp profile kinmesh-t3.json
+# (host/seccomp/kinmesh-t3.json, copied to the node's
+# /var/lib/kubelet/seccomp/ before T3 starts): the runtime default plus what
+# the sandbox of T3's browser (Chrome) needs, user and PID namespaces and
+# chroot. Without it T3 runs, and its browser cannot sandbox Chrome.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target: { kind: Deployment, name: t3 }
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/securityContext/seccompProfile
+        value: { type: Localhost, localhostProfile: kinmesh-t3.json }

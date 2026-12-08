@@ -1,0 +1,47 @@
+# Makes a Kinmesh channel's folder in /space a T3 project (Kinmesh's
+# provisioner, /opt/kinmesh/space.ts in the kinmesh-t3 image), for the hub
+# only. Its token: made once by the provisioner, read by the hub
+# (KINMESH_SPACE_TOKEN_FILE). The Secret is applied without data, so applying
+# again never touches what the provisioner wrote.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: t3-space
+type: Opaque
+---
+# The provisioner keeps its token in t3-space through the Kubernetes API.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: t3-space
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: t3-space
+rules:
+  - apiGroups: ['']
+    resources: [secrets]
+    resourceNames: [t3-space]
+    verbs: [get, patch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: t3-space
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: t3-space
+subjects:
+  - kind: ServiceAccount
+    name: t3-space
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: t3-space
+spec:
+  selector: { app: t3 }
+  ports: [{ port: 3774 }]

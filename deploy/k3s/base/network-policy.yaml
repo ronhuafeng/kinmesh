@@ -1,0 +1,55 @@
+# Nothing reaches a pod in this namespace unless a policy names it. T3's own
+# policy, which also limits what T3 reaches, is in t3.yaml.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+---
+# Everyone comes to the hub by the ingress controller: people's browsers, and
+# T3's agents by the public origin.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hub
+spec:
+  podSelector: { matchLabels: { app: hub } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            { matchLabels: { kubernetes.io/metadata.name: 'kube-system' } }
+          podSelector: { matchLabels: { app.kubernetes.io/name: 'traefik' } }
+      ports: [{ port: 3000, protocol: TCP }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: postgres
+spec:
+  podSelector: { matchLabels: { app: postgres } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: { matchLabels: { app: hub } }
+        - podSelector: { matchLabels: { app: postgres-backup } }
+      ports: [{ port: 5432, protocol: TCP }]
+---
+# The store: browsers by the ingress controller, and the hub (with its Inbox
+# worker).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: silo
+spec:
+  podSelector: { matchLabels: { app: silo } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            { matchLabels: { kubernetes.io/metadata.name: 'kube-system' } }
+          podSelector: { matchLabels: { app.kubernetes.io/name: 'traefik' } }
+        - podSelector: { matchLabels: { app: hub } }
+      ports: [{ port: 9000, protocol: TCP }]

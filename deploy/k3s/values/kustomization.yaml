@@ -1,0 +1,45 @@
+# Puts the deployment's values where Kubernetes cannot read a ConfigMap at run
+# time: which images run, the Ingresses' hosts (from the origins) and the
+# Kubernetes API server T3's NetworkPolicy lets it reach. Every overlay
+# includes it after generating kinmesh-config.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+replacements:
+  - source:
+      { kind: ConfigMap, name: kinmesh-config, fieldPath: data.KINMESH_IMAGE }
+    targets:
+      - select: { kind: Deployment, name: hub }
+        fieldPaths: [spec.template.spec.containers.*.image]
+  - source:
+      {
+        kind: ConfigMap,
+        name: kinmesh-config,
+        fieldPath: data.KINMESH_T3_IMAGE,
+      }
+    targets:
+      - select: { kind: Deployment, name: t3 }
+        fieldPaths:
+          - spec.template.spec.containers.*.image
+          - spec.template.spec.initContainers.*.image
+  - source:
+      kind: ConfigMap
+      name: kinmesh-config
+      fieldPath: data.KINMESH_ORIGIN
+      options: { delimiter: /, index: 2 }
+    targets:
+      - select: { kind: Ingress, name: hub }
+        fieldPaths: [spec.rules.*.host]
+  - source:
+      kind: ConfigMap
+      name: kinmesh-config
+      fieldPath: data.T3_ORIGIN
+      options: { delimiter: /, index: 2 }
+    targets:
+      - select: { kind: Ingress, name: t3 }
+        fieldPaths: [spec.rules.*.host]
+  - source:
+      { kind: ConfigMap, name: kinmesh-config, fieldPath: data.KUBE_API_SERVER }
+    targets:
+      - select: { kind: NetworkPolicy, name: t3 }
+        fieldPaths: [spec.egress.2.to.0.ipBlock.cidr]
+        options: { delimiter: /, index: 0 }
