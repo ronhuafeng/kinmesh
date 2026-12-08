@@ -952,6 +952,8 @@ test('coming back to a conversation, from another view or with Back, shows the m
   // Reached from the top of the page, it stays where it was scrolled to.
   await expect(say('Message 60')).toBeInViewport();
   const at = await topOf(page, 'Message 60');
+  // Within a pixel: the conversation scrolls by whole pixels, and a message
+  // can end between two.
   const moved = async () => Math.abs((await topOf(page, 'Message 60')) - at);
   // Another view and back.
   await page.getByRole('link', { name: '看板', exact: true }).click();
@@ -959,7 +961,7 @@ test('coming back to a conversation, from another view or with Back, shows the m
   await expect(say('Message 60')).toHaveCount(0);
   await page.getByRole('link', { name: '聊天', exact: true }).click();
   await expect(say('Message 60')).toBeInViewport();
-  await expect.poll(moved).toBeLessThan(1);
+  await expect.poll(moved).toBeLessThanOrEqual(1);
   // A page, and the browser's Back.
   await page
     .getByRole('navigation', { name: '收件箱' })
@@ -969,7 +971,7 @@ test('coming back to a conversation, from another view or with Back, shows the m
   await expect(say('Message 60')).toHaveCount(0);
   await page.goBack();
   await expect(say('Message 60')).toBeInViewport();
-  await expect.poll(moved).toBeLessThan(1);
+  await expect.poll(moved).toBeLessThanOrEqual(1);
 });
 
 test('“New since” marks only what others wrote while this channel or topic was open', async ({
