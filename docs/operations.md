@@ -439,7 +439,19 @@ Dependabot (`.github/dependabot.yml`) proposes updates weekly: npm minor and pat
 
 ### Deploying a commit
 
-Merging to `main` publishes the commit's images. A deployment runs one commit's images with the same commit's manifests. Set `KINMESH_IMAGE` in `config.env` to `ghcr.io/ronhuafeng/kinmesh:<commit>`, and `KINMESH_T3_IMAGE` to the `kinmesh-t3` image of the last commit that changed `deploy/t3` (`git log -1 --format=%H <commit> -- deploy/t3`), so T3 restarts only for an image of its own. The manifests come from a checkout of that commit, or, for an overlay of your own elsewhere, from the repository at that commit: it names `https://github.com/ronhuafeng/kinmesh//deploy/k3s/base?ref=<commit>`, and `values` and any other component the same way, so deploying a commit changes each `ref` with the images. Then diff and apply ([on Kubernetes](#on-kubernetes)). The hub applies its migrations as it starts, and they only go forward: a rollback to an earlier commit keeps the newer schema.
+Merging to `main` publishes the commit's images. A deployment runs one commit's images with the same commit's manifests. Set `KINMESH_IMAGE` in `config.env` to `ghcr.io/ronhuafeng/kinmesh:<commit>`, and `KINMESH_T3_IMAGE` to the `kinmesh-t3` image of the last commit that changed `deploy/t3` (`git log -1 --format=%H <commit> -- deploy/t3`), so T3 restarts only for an image of its own. The manifests come from a checkout of that commit, or, for an overlay of your own elsewhere, from the repository at that commit: it names `https://github.com/ronhuafeng/kinmesh//deploy/k3s/base?ref=<commit>`, and `values` and any other component the same way, so deploying a commit changes each `ref` with the images.
+
+T3 stops before its replacement starts, so while the node pulls a new T3 image, which takes minutes, there is no T3. When `KINMESH_T3_IMAGE` changes, pull it onto T3's node first:
+
+```sh
+node=$(kubectl -n kinmesh get pod -l app=t3 -o jsonpath='{.items[0].spec.nodeName}')
+kubectl -n kinmesh run pull-t3 --image=<KINMESH_T3_IMAGE> --restart=Never \
+  --overrides="{\"apiVersion\":\"v1\",\"spec\":{\"nodeName\":\"$node\"}}" --command -- true
+kubectl -n kinmesh wait --for=jsonpath='{.status.phase}'=Succeeded pod/pull-t3 --timeout=30m
+kubectl -n kinmesh delete pod pull-t3
+```
+
+Then diff and apply ([on Kubernetes](#on-kubernetes)). The hub applies its migrations as it starts, and they only go forward: a rollback to an earlier commit keeps the newer schema.
 
 ### Newer T3
 
