@@ -69,8 +69,8 @@ function endOf(row: HTMLElement, box: HTMLElement) {
 /** Puts a message back where it ended, `end` below the box's top edge. */
 function put(box: HTMLElement, row: HTMLElement, end: number) {
   const moved = endOf(row, box) - end;
-  // Less than a pixel is where it was.
-  if (Math.abs(moved) >= 1) box.scrollTop += moved;
+  // Within half a pixel, the nearest the box can scroll to, it is there.
+  if (Math.abs(moved) >= 0.5) box.scrollTop += moved;
 }
 /** The first message whose end is in view: what is being read from. */
 function readFrom(box: HTMLElement) {
