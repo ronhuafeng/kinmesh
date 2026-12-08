@@ -16,7 +16,7 @@ export const isDisposable = (url: string) =>
   DISPOSABLE.test(new URL(url).pathname.slice(1));
 /** A live gate's database: one made to be thrown away, never a team's. */
 export const LiveDatabaseUrl = DatabaseUrl.refine(isDisposable, {
-  message: 'A disposable kinmesh_live_ database is required',
+  error: 'A disposable kinmesh_live_ database is required',
 });
 
 /**
