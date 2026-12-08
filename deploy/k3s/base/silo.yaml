@@ -1,0 +1,80 @@
+# The hub's file store: silo, a maintained MinIO. People's browsers upload to
+# it through the hub's origin (/kinmesh-files/, the bucket), the hub, its
+# Inbox worker and Team MCP reach it here; its key is in the Secret kinmesh,
+# from secrets.env.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: silo-data
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests: { storage: '20Gi' }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: silo
+spec:
+  selector: { app: silo }
+  ports: [{ port: 9000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: silo
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: silo } }
+  template:
+    metadata:
+      labels: { app: silo }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        fsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: silo
+          image: pgsty/silo
+          args: [server, /data]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          env:
+            - name: MINIO_ROOT_USER
+              valueFrom:
+                {
+                  secretKeyRef:
+                    { name: kinmesh, key: KINMESH_S3_ACCESS_KEY_ID },
+                }
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                {
+                  secretKeyRef:
+                    { name: kinmesh, key: KINMESH_S3_SECRET_ACCESS_KEY },
+                }
+            # No console: nothing routes to it.
+            - { name: MINIO_BROWSER, value: 'off' }
+          ports: [{ containerPort: 9000 }]
+          readinessProbe:
+            httpGet: { path: /minio/health/ready, port: 9000 }
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /minio/health/live, port: 9000 }
+            periodSeconds: 10
+            failureThreshold: 6
+          resources:
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { memory: 1Gi }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: silo-data }

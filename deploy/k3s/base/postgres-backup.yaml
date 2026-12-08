@@ -1,0 +1,92 @@
+# The safety net on the node against a bad migration or an accidental delete:
+# a dump of the database each night, the newest 14 kept. Restoring is in
+# docs/operations.md (On Kubernetes). PostgreSQL mounts the same volume to restore from.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgres-backups
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests: { storage: '20Gi' }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+spec:
+  # BACKUP_SUSPEND=true pauses it.
+  suspend: false
+  schedule: '30 3 * * *'
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels: { app: postgres-backup }
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          automountServiceAccountToken: false
+          securityContext:
+            runAsUser: 70
+            runAsGroup: 70
+            runAsNonRoot: true
+            seccompProfile: { type: RuntimeDefault }
+          # The dump is whole, and readable, before anything else runs.
+          initContainers:
+            - name: dump
+              image: postgres
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: { drop: [ALL] }
+              command:
+                - sh
+                - -ec
+                - |
+                  umask 077
+                  # The network policy admits this pod only once it has seen
+                  # it running, a few seconds after it starts.
+                  for _ in $(seq 60); do pg_isready -q -t 2 && break; sleep 2; done
+                  file="/backups/kinmesh-$(date -u +%Y%m%dT%H%M%SZ).dump"
+                  trap 'rm -f "$file.partial"' EXIT
+                  pg_dump -Fc -f "$file.partial"
+                  pg_restore -l "$file.partial" > /dev/null
+                  mv "$file.partial" "$file"
+              env:
+                - { name: PGHOST, value: postgres }
+                - { name: PGDATABASE, value: kinmesh }
+                - { name: PGUSER, value: kinmesh }
+                - name: PGPASSWORD
+                  valueFrom:
+                    { secretKeyRef: { name: kinmesh, key: POSTGRES_PASSWORD } }
+              resources:
+                requests: { memory: 64Mi }
+                limits: { memory: 512Mi }
+              volumeMounts:
+                - { name: backups, mountPath: /backups }
+          # A copy off the node is one more container here, reading /backups.
+          containers:
+            - name: retain
+              image: postgres
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: { drop: [ALL] }
+              command:
+                - sh
+                - -ec
+                - ls -1 /backups/kinmesh-*.dump | sort -r | tail -n +15 | xargs -r rm -f
+              resources:
+                requests: { memory: 16Mi }
+                limits: { memory: 64Mi }
+              volumeMounts:
+                - { name: backups, mountPath: /backups }
+          volumes:
+            - name: backups
+              persistentVolumeClaim: { claimName: postgres-backups }

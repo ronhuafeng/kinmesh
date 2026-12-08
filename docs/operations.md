@@ -53,7 +53,50 @@ docker compose up -d --build
 docker compose ps      # healthy once the database and worker are ready
 ```
 
-The hub is published on this machine's loopback only (`127.0.0.1:3000`), for the reverse proxy below; its proxy then reaches it from the host, so `KINMESH_TRUSTED_PROXIES` names the Docker network's gateway (for the default bridge, `172.16.0.0/12`). Back up the `kinmesh-data` volume with the database (below). CI builds the image on every pull request. Each commit on `main` is published for linux/amd64 and linux/arm64 as `ghcr.io/ronhuafeng/kinmesh:<commit>`, beside the agents' runtime `ghcr.io/ronhuafeng/kinmesh-t3:<commit>` (`deploy/t3`: unmodified T3 Code at a pinned version, running `t3 serve` as a non-root user, and the coding agents it runs — pi, Codex and Claude Code. The image carries a version of each; as it starts (`agents.ts`) each goes into the home folder's npm prefix (`~/.local`, on the deployment's volume) unless one as new or newer is there, so an agent, T3 or a person upgrading one with npm or its own updater keeps that upgrade, and the image's version is the floor; its browser needs the syscall filter in [security](security.md#t3-credentials), and downloads Chrome when a browser tab first opens); deployments pin that commit ([deploying a commit](#deploying-a-commit)).
+The hub is published on this machine's loopback only (`127.0.0.1:3000`), for the reverse proxy below; its proxy then reaches it from the host, so `KINMESH_TRUSTED_PROXIES` names the Docker network's gateway (for the default bridge, `172.16.0.0/12`). Back up the `kinmesh-data` volume with the database (below). CI builds the image on every pull request. Each commit on `main` is published for linux/amd64 and linux/arm64 as `ghcr.io/ronhuafeng/kinmesh:<commit>`, beside the agents' runtime `ghcr.io/ronhuafeng/kinmesh-t3:<commit>` (`deploy/t3`: unmodified T3 Code at a pinned version, running `t3 serve` as a non-root user, and the coding agents it runs — pi, Codex and Claude Code. The image carries a version of each; as it starts (`agents.ts`) each goes into the home folder's npm prefix (`~/.local`, on the deployment's volume) unless one as new or newer is there, so an agent, T3 or a person upgrading one with npm or its own updater keeps that upgrade, and the image's version is the floor; its browser needs the syscall filter in [security](security.md#t3-credentials), and downloads Chrome when a browser tab first opens); deployments pin that commit ([on Kubernetes](#on-kubernetes)).
+
+### On Kubernetes
+
+`deploy/k3s` runs Kinmesh on a Kubernetes cluster with nothing but `kubectl`: the hub, PostgreSQL with its nightly dump, the file store, and the agents' runtime beside the space provisioner and the hub's T3 session issuer, each pod admitted only by the NetworkPolicies there. `base/` holds the manifests, with defaults that suit a fresh k3s (its Traefik and `local-path` storage); the directory itself is a Kustomize overlay that adds a deployment's values and secrets:
+
+```sh
+cd deploy/k3s
+cp config.env.example config.env                             # fill in
+cp secrets.env.example secrets.env && chmod 600 secrets.env   # fill in
+kubectl apply -k . --server-side
+```
+
+`config.env` becomes the ConfigMap `kinmesh-config`, which the pods read, and `secrets.env` the Secret `kinmesh`; both names carry a hash of their content, so a changed value restarts the pods that read it. What Kubernetes cannot read from a ConfigMap at run time (which images run, the Ingresses' hosts, the Kubernetes API server T3 may reach) the `values` component puts in place from the same file. `KINMESH_IMAGE` and `KINMESH_T3_IMAGE` name the images: those of a commit on `main`, and for T3 those of the last commit that changed `deploy/t3`, so T3 restarts only for an image of its own; any registry holding them serves, and deploying needs nothing from GitHub. `kubectl diff -k . --server-side` shows what an apply would change. Applying never deletes: a resource Kinmesh no longer has, a superseded ConfigMap or Secret, and every volume are removed by hand. Set `POSTGRES_PASSWORD` once, before the first start: PostgreSQL keeps the password it started with. `config.env.example` and `secrets.env.example` name every value.
+
+Whatever else differs for a cluster (resources, volume sizes, the ingress class, a storage class, TLS on the Ingresses) is a patch in an overlay: in this directory, or in one of your own elsewhere that names `base` and the `values` component the same way and keeps the two files beside it. On a cluster other than k3s, patch the ingress class, the `ReadWriteOnce` storage class, the NetworkPolicies' selector of the ingress controller's pods (namespace `kube-system`, `app.kubernetes.io/name: traefik`) and T3's egress to the `kubernetes` Service's address (`10.43.0.1`), and list in `KINMESH_TRUSTED_PROXIES` the controller pods' range and every proxy in front of it ([behind a reverse proxy](#behind-a-reverse-proxy)). The controller takes bodies up to 200 MB on `/kinmesh-files/` and waits ten minutes for one; on k3s, raise Traefik's read timeout once for the cluster, and when TLS ends at a proxy in front of the cluster, trust that proxy's forwarded headers (T3 builds its OAuth issuer from `X-Forwarded-Proto`):
+
+```yaml
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata: { name: traefik, namespace: kube-system }
+spec:
+  valuesContent: |-
+    ports:
+      web:
+        transport: {respondingTimeouts: {readTimeout: 600s}}
+        forwardedHeaders: {trustedIPs: [<front proxy>/32, 10.42.0.0/16]}
+```
+
+The hub reaches T3 at `T3_ORIGIN`, as browsers do, so that name must resolve inside the cluster to a way to T3's Ingress; where only a private network serves it, a CoreDNS entry maps it there. `local-path` does not enforce a volume's size: only the node's disk bounds T3's state and the space.
+
+T3's browser needs a syscall filter beyond the runtime's default to sandbox Chrome ([security](security.md#t3-credentials)). The `components/t3-seccomp` component runs T3 under `host/seccomp/kinmesh-t3.json`, which is copied first to every node's `/var/lib/kubelet/seccomp/` (a missing profile stops T3 from starting): containerd's default for a container without capabilities, plus `clone` and `unshare` of user and PID namespaces and `chroot`. Regenerate it when the nodes' containerd changes. Without it T3 runs, and its browser cannot sandbox Chrome.
+
+The nightly dump (`postgres-backup`, 03:30 UTC, the newest 14 kept, on the `postgres-backups` volume) covers a bad migration or an accidental delete, not the loss of the node's disk; `kubectl -n kinmesh create job --from=cronjob/postgres-backup <name>` takes one now. The hub's state (`hub-data`), T3's state and the space (`t3-data`) and the files (`silo-data`) have no copy. To restore, stop the hub (`kubectl -n kinmesh scale deployment hub --replicas=0`), then in the PostgreSQL pod, which mounts the dumps at `/backups`:
+
+```sh
+createdb -U kinmesh kinmesh_restore
+pg_restore -U kinmesh -d kinmesh_restore --exit-on-error /backups/kinmesh-<time>.dump
+psql -U kinmesh -d postgres \
+  -c 'ALTER DATABASE kinmesh RENAME TO kinmesh_replaced' \
+  -c 'ALTER DATABASE kinmesh_restore RENAME TO kinmesh'
+```
+
+Apply again to start the hub, and once it is ready, `dropdb -U kinmesh kinmesh_replaced`.
 
 ### Behind a reverse proxy
 
@@ -384,7 +427,7 @@ Before any model runs, the aggregate rejects linked or non-private files, aliase
 | `CI` → `chromium`             | Same                                  | `npm run test:browser`: real desktop and mobile Chromium against disposable databases                                                                                    |
 | `Live collaboration`          | Manual dispatch on `main`             | `test:collaboration-live` for Codex and Grok, each on a fresh GitHub-hosted VM                                                                                           |
 | `Authenticated T3 acceptance` | Manual dispatch on `main`             | `release:check` on the owner's `kinmesh-t3-acceptance` self-hosted runner                                                                                                |
-| `Publish image`               | Pushes on `main`                      | Both images for both architectures, then the [deployment](#deploying-a-commit)                                                                                           |
+| `Publish image`               | Pushes on `main`                      | Both images for both architectures ([deploying a commit](#deploying-a-commit))                                                                                           |
 
 The design-token guard keeps [tokens/](../tokens) the one authority for the workspace's look ([DESIGN.md](design/DESIGN.md#colors)). `npm run design:check` fails when anything generated from the tokens is stale: the stylesheet's `web/shared/tokens.css`, DESIGN.md's frontmatter, and the theme colours of `web/index.html` and the web app manifest (`npm run design:build` regenerates them). `npm run lint:css` refuses, in any stylesheet, a raw colour, a corner other than the radius tokens, a custom property that hides a raw colour or shadow, or one that names nothing; a `stylelint-disable` comment does not turn it off. The type-aware lint refuses a colour literal or a `style` attribute in the workspace's code.
 
@@ -396,15 +439,7 @@ Dependabot (`.github/dependabot.yml`) proposes updates weekly: npm minor and pat
 
 ### Deploying a commit
 
-Merging to `main` deploys. Once `Publish image` has tagged `ghcr.io/ronhuafeng/kinmesh:<commit>`, its `deploy` job (also on a manual run on `main`) commits to `main` of `weavertech-group/infra` the hub image's `newTag` in `apps/kinmesh/kustomization.yaml`, set to the commit, and the agents' runtime's (`kinmesh-t3`) too when `deploy/t3` changed between the commit it runs and this one, so T3 restarts only for a new image; nothing else; Flux then applies it and waits for the pods to be ready, and the team's Feishu group hears of a failure, and also when `/health` still names another `version` 15 minutes after the tag changed (the infra repository's probe). Only the newest commit on `main` is deployed, so a run that finishes late changes nothing; when the tag already names the commit, the job changes nothing. The hub applies its migrations as it starts, and they only go forward.
-
-To roll back, set that `newTag` in infra to an earlier commit; the database keeps the newer migrations. To pause deploying, remove the secret below: the job is then skipped, and the tag in infra is set by hand.
-
-The job is skipped until the `infra` environment of this repository holds the secret `INFRA_PR_TOKEN`: a fine-grained personal access token with resource owner `weavertech-group`, repository access to `infra` only, the repository permission **Contents: Read and write** (Metadata: Read comes with it) and nothing else, approved by the organization if it requires that, with an expiry. Limit the environment's deployment branches to `main`, then:
-
-```sh
-gh secret set INFRA_PR_TOKEN --env infra --repo ronhuafeng/kinmesh
-```
+Merging to `main` publishes the commit's images. To deploy it, set `KINMESH_IMAGE` in `config.env` to `ghcr.io/ronhuafeng/kinmesh:<commit>`, and `KINMESH_T3_IMAGE` to the `kinmesh-t3` image of the last commit that changed `deploy/t3` (`git log -1 --format=%H -- deploy/t3`), then apply from a checkout of that commit ([on Kubernetes](#on-kubernetes)). The hub applies its migrations as it starts, and they only go forward: a rollback to an earlier commit keeps the newer schema.
 
 ### Newer T3
 

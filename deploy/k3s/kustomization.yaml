@@ -1,0 +1,20 @@
+# A deployment of Kinmesh: copy config.env.example to config.env and
+# secrets.env.example to secrets.env, fill them in (both stay out of Git),
+# then:
+#
+#   kubectl apply -k deploy/k3s --server-side
+#
+# What differs from base/ for this cluster is a patch here, or in an overlay
+# of your own elsewhere that names ../base and ../values the same way
+# (docs/operations.md, On Kubernetes).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: kinmesh
+resources: [base]
+components: [values]
+configMapGenerator:
+  - name: kinmesh-config
+    envs: [config.env]
+secretGenerator:
+  - name: kinmesh
+    envs: [secrets.env]

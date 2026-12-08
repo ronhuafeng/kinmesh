@@ -17,3 +17,5 @@ web-dist/
 test-results/
 playwright-report/
 .live-evidence/
+deploy/k3s/config.env
+deploy/k3s/secrets.env

@@ -1,0 +1,175 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hub-data
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests: { storage: '5Gi' }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hub
+spec:
+  selector: { app: hub }
+  ports: [{ port: 3000 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hub
+spec:
+  # One hub: it supervises the Inbox worker.
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: hub } }
+  template:
+    metadata:
+      labels: { app: hub }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      # No fsGroup: the hub keeps its managed secrets owner-only (0700/0600)
+      # and refuses a directory others may read; the image runs as its user,
+      # named here by number so the kubelet can tell it is not root.
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: hub
+          image: ghcr.io/ronhuafeng/kinmesh
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          env:
+            # The secrets the hub needs, and no others; a change makes a new
+            # Secret, so the hub restarts with it.
+            - name: FEISHU_APP_SECRET
+              valueFrom:
+                { secretKeyRef: { name: kinmesh, key: FEISHU_APP_SECRET } }
+            - name: KINMESH_SESSION_KEY
+              valueFrom:
+                { secretKeyRef: { name: kinmesh, key: KINMESH_SESSION_KEY } }
+            - name: KINMESH_S3_ACCESS_KEY_ID
+              valueFrom:
+                {
+                  secretKeyRef:
+                    { name: kinmesh, key: KINMESH_S3_ACCESS_KEY_ID },
+                }
+            - name: KINMESH_S3_SECRET_ACCESS_KEY
+              valueFrom:
+                {
+                  secretKeyRef:
+                    { name: kinmesh, key: KINMESH_S3_SECRET_ACCESS_KEY },
+                }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                { secretKeyRef: { name: kinmesh, key: POSTGRES_PASSWORD } }
+            - name: KINMESH_DATABASE_URL
+              value: postgres://kinmesh:$(POSTGRES_PASSWORD)@postgres:5432/kinmesh
+            # This deployment's own values, from config.env.
+            - name: KINMESH_ORIGIN
+              valueFrom:
+                {
+                  configMapKeyRef:
+                    { name: kinmesh-config, key: KINMESH_ORIGIN },
+                }
+            - name: FEISHU_APP_ID
+              valueFrom:
+                {
+                  configMapKeyRef: { name: kinmesh-config, key: FEISHU_APP_ID },
+                }
+            - name: KINMESH_EMAIL_DOMAIN
+              valueFrom:
+                {
+                  configMapKeyRef:
+                    { name: kinmesh-config, key: KINMESH_EMAIL_DOMAIN },
+                }
+            - { name: KINMESH_HOST, value: 0.0.0.0 }
+            - { name: KINMESH_PORT, value: '3000' }
+            # The ingress controller's pods, and any proxy in front of it.
+            - name: KINMESH_TRUSTED_PROXIES
+              valueFrom:
+                {
+                  configMapKeyRef:
+                    { name: kinmesh-config, key: KINMESH_TRUSTED_PROXIES },
+                }
+            - name: T3_ORIGIN
+              valueFrom:
+                { configMapKeyRef: { name: kinmesh-config, key: T3_ORIGIN } }
+            - { name: KINMESH_STATE, value: /data }
+            # The deployment connects T3 with a Supervised session of the hub's
+            # own (t3-hub-session.yaml); a person's broader sign-in wins while
+            # it lasts.
+            - { name: KINMESH_T3_ENDPOINT, value: $(T3_ORIGIN)/mcp }
+            - {
+                name: KINMESH_T3_CREDENTIAL_FILE,
+                value: /run/t3-hub-session/session.json,
+              }
+            # Each channel is a T3 project in /space, made beside T3 (t3-space.yaml).
+            - { name: KINMESH_SPACE_ENDPOINT, value: http://t3-space:3774 }
+            - { name: KINMESH_SPACE_TOKEN_FILE, value: /run/t3-space/token }
+            # Attached files are in silo (silo.yaml); browsers upload to it
+            # through this origin's /kinmesh-files/ (the Ingress below).
+            - { name: KINMESH_S3_ENDPOINT, value: http://silo:9000 }
+            - { name: KINMESH_S3_PUBLIC_ENDPOINT, value: $(KINMESH_ORIGIN) }
+          ports: [{ containerPort: 3000 }]
+          readinessProbe:
+            httpGet: { path: /health, port: 3000 }
+            periodSeconds: 5
+          # The hub listens only once its migrations are done: five minutes
+          # for those, then a hub silent for a minute is restarted.
+          startupProbe:
+            httpGet: { path: /health/live, port: 3000 }
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            httpGet: { path: /health/live, port: 3000 }
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            # A CPU share of its own, so agents busy in T3 cannot starve it.
+            requests: { cpu: 250m, memory: 256Mi }
+            limits: { memory: 2Gi }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - {
+                name: t3-session,
+                mountPath: /run/t3-hub-session,
+                readOnly: true,
+              }
+            - { name: t3-space, mountPath: /run/t3-space, readOnly: true }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: hub-data }
+        # Readable by the hub's user without an fsGroup on its state.
+        - name: t3-session
+          secret: { secretName: t3-hub-session, defaultMode: 0444 }
+        - name: t3-space
+          secret: { secretName: t3-space, defaultMode: 0444 }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hub
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: kinmesh.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: hub, port: { number: 3000 } }
+          # The file store's bucket, unchanged: an upload's signature covers
+          # its path and Host (silo.yaml).
+          - path: /kinmesh-files/
+            pathType: Prefix
+            backend:
+              service: { name: silo, port: { number: 9000 } }

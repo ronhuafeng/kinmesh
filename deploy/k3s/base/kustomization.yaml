@@ -1,0 +1,29 @@
+# Kinmesh on Kubernetes: the hub, its database and file store, and the agents'
+# runtime. A deployment is an overlay that adds this deployment's values and
+# secrets (../kustomization.yaml, docs/operations.md, On Kubernetes); what
+# here differs from it is a patch in the overlay.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: kinmesh
+images:
+  # The digest keeps a later pull of the tag from changing what runs.
+  - name: pgsty/silo
+    newTag: RELEASE.2026-11-12T00-00-00Z
+    digest: sha256:c20d112390b9a9ce8c11b8af95ad35bcaa62f4759663c09c936cd8d2b511f329
+  - name: postgres
+    newTag: 17.12-alpine
+    digest: sha256:a77aa70e641402a21411b92b721c58d10f23b50ae5fdd2333efd22d166e1e5f7
+resources:
+  - namespace.yaml
+  - network-policy.yaml
+  - postgres.yaml
+  - postgres-backup.yaml
+  - silo.yaml
+  - hub.yaml
+  - t3.yaml
+  - t3-hub-session.yaml
+  - t3-space.yaml
+configMapGenerator:
+  - name: t3-hub-session-script
+    files:
+      - t3-hub-session.ts

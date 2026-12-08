@@ -2,7 +2,7 @@ name: T3 version
 # Each day, a newer stable T3 Code is pinned in the agents' runtime image
 # through a pull request: CI builds that image and checks Kinmesh reads its
 # T3 as a run would, and once the required checks pass it is merged and
-# published, which deploys it (publish.yml). A red check stops it there.
+# published (publish.yml). A red check stops it there.
 on:
   schedule:
     - cron: '17 3 * * *'
