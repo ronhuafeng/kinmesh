@@ -972,7 +972,9 @@ a.link-button {
   display: flex;
   flex-direction: column;
 }
-/* Its scrollbar is on the window's edge, as the page's would be. */
+/* Its scrollbar is on the window's edge, as the page's would be; it reaches
+ * into the space above it, so the taps around the topics at its top are
+ * not cut off. */
 .conversation-scroll {
   flex: 1;
   min-height: 0;
@@ -982,8 +984,8 @@ a.link-button {
   /* At the top edge, the browser's anchoring would hold the edge as older
    * messages come in above, not the message read. */
   overflow-anchor: none;
-  margin-inline: calc(-1 * var(--gutter));
-  padding-inline: var(--gutter);
+  margin: -0.5rem calc(-1 * var(--gutter)) 0;
+  padding: 0.5rem var(--gutter) 0;
 }
 /* It starts on the gutter beside the navigation, where the eye starts,
  * never centred for symmetry; its composer on the same edges. */
