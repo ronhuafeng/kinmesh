@@ -112,7 +112,7 @@ The database URL carries the database password: keep it in `.env` or the operato
 
 ## Dependencies and guards
 
-`npm audit --omit=dev` checks runtime dependencies (use a registry that implements the audit API). `package.json` overrides `glob` under `@fastify/static` to a patched release. `npm run architecture` statically rejects imports and resource strings that reach T3 internals and unsafe type suppressions; it is not a sandbox, so review every adapter and dependency change.
+`npm audit --omit=dev` checks runtime dependencies (use a registry that implements the audit API). `npm run architecture` statically rejects imports and resource strings that reach T3 internals and unsafe type suppressions; it is not a sandbox, so review every adapter and dependency change.
 
 ## Limits
 
