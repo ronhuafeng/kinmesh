@@ -288,3 +288,35 @@ await test('request limits and schema errors do not echo submitted secrets', asy
     await f.cleanup();
   }
 });
+/**
+ * Proves a page opened at `localhost` on a loopback hub lands on the origin,
+ * where the session cookie is, keeping its path and query; requests at the
+ * origin itself are served as they are.
+ */
+await test('a page opened at localhost on a loopback hub moves to the origin', async () => {
+  const f = await fixture();
+  const app = await hub(f);
+  try {
+    const moved = await app.inject({
+      url: '/?agent=a&view=team',
+      headers: { host: 'localhost:3000' },
+    });
+    assert.equal(moved.statusCode, 307);
+    assert.equal(
+      moved.headers.location,
+      'http://127.0.0.1:3000/?agent=a&view=team',
+    );
+    assert.equal(
+      (
+        await app.inject({
+          url: '/health',
+          headers: { host: '127.0.0.1:3000' },
+        })
+      ).statusCode,
+      200,
+    );
+  } finally {
+    await app.close();
+    await f.cleanup();
+  }
+});
