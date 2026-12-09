@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { z } from 'zod';
 import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
-import { T3Projects, T3Thread } from '../../src/domain/t3-mirror.js';
+import { T3Projects, T3Thread } from '../../src/domain/t3-projects.js';
 import { threadLink } from '../../src/workspace/links.js';
 import { api } from '../shared/api.js';
 import { useMinute } from '../shared/clock.js';
@@ -10,9 +10,8 @@ import { ago, clockTime, shortTime } from '../shared/format.js';
 import { ProjectsIcon } from '../shared/icons.js';
 import { Group, OpenRow } from '../shared/list.js';
 import { Markdown } from '../shared/markdown.js';
-import { authorFace, memberName } from '../shared/names.js';
 import { Page } from '../shared/page.js';
-import { T3Bar } from '../shared/t3-bar.js';
+import { T3Bar } from './t3-bar.js';
 
 /**
  * What T3 holds, read when the page opens: undefined until it answers,
@@ -103,6 +102,12 @@ export function ProjectsPage({
 type Said = z.infer<typeof T3Thread>['messages'][number];
 const sameAuthor = (a: Said | undefined, b: Said) =>
   a?.author.actor === b.author.actor && a.author.model === b.author.model;
+/**
+ * Someone in T3, whom T3 doesn't name: a person there is T3's user, the
+ * agent answering is the model its thread runs.
+ */
+const nameOf = ({ actor, model }: Said['author']) =>
+  actor === 'user' ? 'T3 用户' : (model ?? 'T3 智能体');
 
 /**
  * A thread a person opened in T3, read as a conversation: what was said, by
@@ -137,7 +142,7 @@ export function ThreadPage({
             <h1>{read.title}</h1>
             <ol className="messages" aria-label={read.title}>
               {read.messages.map((m, i) => {
-                const name = memberName(m.author, data);
+                const name = nameOf(m.author);
                 const continued = sameAuthor(read.messages[i - 1], m);
                 return (
                   <li
@@ -151,7 +156,10 @@ export function ThreadPage({
                         {clockTime(m.createdAt)}
                       </time>
                     ) : (
-                      <Avatar {...authorFace(m.author)} name={name} />
+                      <Avatar
+                        kind={m.author.actor === 'user' ? 'human' : 'agent'}
+                        name={name}
+                      />
                     )}
                     <div className="message-body">
                       {!continued && (

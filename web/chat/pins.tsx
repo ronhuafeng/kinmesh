@@ -3,7 +3,7 @@ import { request } from '../shared/api.js';
 import { useRequest } from '../shared/api.js';
 import { Notice } from '../shared/forms.js';
 import { plainText } from '../shared/markdown.js';
-import { authorFace, memberName } from '../shared/names.js';
+import { memberName } from '../shared/names.js';
 import { ListRow } from '../shared/list.js';
 import { Avatar } from '../shared/faces.js';
 import { shortTime } from '../shared/format.js';
@@ -37,7 +37,17 @@ export function Pins({
           return (
             <ListRow
               key={m.id}
-              lead={<Avatar {...authorFace(m.author)} name={who} />}
+              lead={
+                <Avatar
+                  kind={m.author.kind}
+                  name={who}
+                  id={
+                    m.author.kind === 'human'
+                      ? m.author.humanId
+                      : m.author.agentId
+                  }
+                />
+              }
               title={said.length > 80 ? said.slice(0, 77) + '…' : said}
               detail={who + ' · ' + shortTime(m.createdAt)}
               onOpen={() => {

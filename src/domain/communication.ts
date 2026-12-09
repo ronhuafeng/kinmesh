@@ -9,7 +9,7 @@ import {
   Channel,
   Visibility,
 } from './contracts.js';
-import { Author, MessageAuthor } from './agents.js';
+import { Author } from './agents.js';
 import {
   Attachment,
   AttachmentId,
@@ -113,7 +113,7 @@ export const ChannelView = Channel.extend({
 export const ChannelLatest = z.strictObject({
   channelId: ChannelId,
   messageId: MessageId,
-  author: MessageAuthor,
+  author: Author,
   excerpt: z.string().min(1).max(200),
   createdAt: z.iso.datetime(),
   /** Whether someone else wrote in it after the person's read position. */
@@ -124,18 +124,8 @@ export const Topic = z.strictObject({
   channelId: ChannelId,
   position: z.number().int().positive(),
   title: z.string().min(1).max(160),
-  author: MessageAuthor,
+  author: Author,
   createdAt: z.iso.datetime(),
-  /**
-   * The thread in T3 it mirrors, opened there in the channel's project: read
-   * only here, continued in T3. Null for a topic opened in Kinmesh.
-   */
-  thread: z
-    .strictObject({
-      environmentId: z.string().min(1),
-      threadId: z.string().min(1),
-    })
-    .nullable(),
 });
 /** Topics the workspace lists at first, the most recently active. */
 export const TOPICS_FIRST = 50;
@@ -168,7 +158,7 @@ export const Message = z.strictObject({
   position: z.number().int().positive(),
   /** Empty only for a message of files alone. */
   body: z.string().max(8000),
-  author: MessageAuthor,
+  author: Author,
   createdAt: z.iso.datetime(),
   mentions: z.array(Member).max(20),
   sourceMessageId: MessageId.nullable(),
@@ -220,7 +210,7 @@ export const CommunicationFact = z
     teamId: TeamId,
     channelId: ChannelId,
     createdAt: z.iso.datetime(),
-    author: MessageAuthor,
+    author: Author,
     kind: z.enum([
       'channel.created',
       'channel.changed',

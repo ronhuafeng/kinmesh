@@ -2,11 +2,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import type { z } from 'zod';
 import type { Database } from './database.js';
 import * as s from './schema.js';
-import {
-  type Author,
-  CorrelationInput,
-  MessageAuthor,
-} from '../domain/agents.js';
+import { Author, CorrelationInput } from '../domain/agents.js';
 import { DomainError } from '../domain/errors.js';
 import { pullRequestKey } from '../domain/pull-requests.js';
 import type { Task } from '../domain/tasks.js';
@@ -85,7 +81,7 @@ export async function proofOf(
         return {
           kind: 'message',
           messageId: cite.messageId,
-          author: MessageAuthor.parse(JSON.parse(message.author)),
+          author: Author.parse(JSON.parse(message.author)),
           sentAt: message.createdAt,
         };
       }

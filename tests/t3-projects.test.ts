@@ -10,15 +10,10 @@ import type {
   ProjectReader,
   ThreadSummary,
 } from '../src/adapters/t3/projects.js';
-import { itemMessage, topicTitle } from '../src/domain/t3-mirror.js';
-import { mirrorProjects } from '../src/server/t3-mirror.js';
-import {
-  listProjects,
-  notChannels,
-  readThread,
-} from '../src/server/t3-projects.js';
+import { itemMessage, threadTitle } from '../src/domain/t3-projects.js';
+import { listProjects, readThread, shown } from '../src/server/t3-projects.js';
 import { rawDatabase } from './raw.js';
-import { communicationFixture, postInput } from './communication-helpers.js';
+import { communicationFixture } from './communication-helpers.js';
 
 const ENDPOINT = 'https://t3.example/mcp';
 const ENVIRONMENT = 'env-one';
@@ -160,8 +155,8 @@ await test('a thread item becomes a message once it is whole, by whoever wrote i
   assert.equal(long.body.length, 8000);
   assert.ok(long.body.endsWith('…'));
   // A title within a topic's.
-  assert.equal(topicTitle('  '), 'T3');
-  assert.equal(topicTitle('a'.repeat(200)).length, 160);
+  assert.equal(threadTitle('  '), 'T3');
+  assert.equal(threadTitle('a'.repeat(200)).length, 160);
 });
 
 await test('the thread tools match what T3 0.1.15 advertises', () => {
@@ -191,7 +186,7 @@ await test('the thread tools match what T3 0.1.15 advertises', () => {
   );
 });
 
-await test("a channel mirrors the threads people opened in its projects; the other projects' are read as asked", async () => {
+await test("the threads people opened in T3 are read from its projects as asked, a channel's by those in it", async () => {
   const f = await communicationFixture();
   const raw = rawDatabase(f.dbPath);
   try {
@@ -362,135 +357,23 @@ await test("a channel mirrors the threads people opened in its projects; the oth
       'project-3',
     );
 
-    // One look mirrors the channel's project and no other.
-    const look = async () => {
-      await mirrorProjects(
-        f.store,
-        t3.reader,
-        (await f.store.projects.spaces()).filter(
-          (c) => c.channelId === channel.id,
-        ),
-        NOW,
-      );
-    };
-    await look();
-
-    const topics = (
-      await f.store.topics.topics(f.principal, f.teamId, channel.id)
-    ).items;
-    // Only the threads people opened, each a topic named for it.
-    assert.deepEqual(
-      topics
-        .filter((t) => t.thread !== null)
-        .map((t) => [t.title, t.thread?.threadId])
-        .toSorted(),
-      [['Fix invoices', 't-person']],
-    );
-    const topicId = topics.find((t) => t.title === 'Fix invoices')?.id;
-    assert.ok(topicId);
-    const said = async () =>
-      (
-        await f.store.messages.history(
-          f.principal,
-          f.teamId,
-          channel.id,
-          {},
-          topicId,
-        )
-      ).items.map((m) => [m.author, m.body]);
-    // The answer still being written waits until it is whole.
-    assert.deepEqual(await said(), [
-      [{ kind: 't3', actor: 'user', model: null }, 'Invoices round wrong'],
-      [
-        { kind: 't3', actor: 'agent', model: 'gpt-5.3-codex' },
-        'Fixed the rounding',
-      ],
-    ]);
-
-    // Looking again changes nothing; once T3 finishes the answer and the
-    // person writes again, those come in, each once.
-    await look();
-    assert.equal((await said()).length, 2);
-    t3.say(
-      't-person',
-      {
-        itemId: 'c',
-        position: 3,
-        type: 'assistant_message',
-        status: 'completed',
-        text: 'Now the tests pass',
-        createdBy: 'agent',
-      },
-      at(0),
-    );
-    t3.say(
-      't-person',
-      {
-        itemId: 'f',
-        position: 5,
-        type: 'user_message',
-        status: 'completed',
-        text: 'Thanks',
-      },
-      at(0),
-    );
-    t3.thread(
-      {
-        threadId: 't-person-2',
-        title: 'Refunds',
-        createdBy: 'user',
-        updatedAt: at(0),
-      },
-      [
-        {
-          itemId: 'g',
-          position: 0,
-          type: 'user_message',
-          status: 'completed',
-          text: 'Refunds next',
-        },
-      ],
-    );
-    await look();
-    assert.deepEqual(
-      (await said()).map(([, body]) => body),
-      [
-        'Invoices round wrong',
-        'Fixed the rounding',
-        'Now the tests pass',
-        'Thanks',
-      ],
-    );
-    assert.equal(
-      (
-        await f.store.topics.topics(f.principal, f.teamId, channel.id)
-      ).items.filter((t) => t.thread !== null).length,
-      2,
-    );
-
-    // A mirrored thread goes on in T3: nobody writes to it here.
-    await assert.rejects(
-      f.store.messages.post(
-        f.principal,
-        f.teamId,
-        channel.id,
-        postInput({ topicId }),
-      ),
-      { message: 'conflict' },
-    );
-
-    // The projects no channel is, for anyone of the team to read: those
-    // with a thread a person opened, and what was said in it.
-    const open = notChannels(
-      projects,
-      (await f.store.projects.spaces()).map((c) => c.directory),
-    );
-    assert.deepEqual(
-      open.map((p) => p.id),
-      ['project-2', 'project-3', 'project-4'],
-    );
+    // Someone in the channel reads its project by the channel's name, and
+    // every other project by its own; a project nobody opened a thread in
+    // has nothing to read. Nothing of T3 is kept or shown in the channel.
+    const name = (await f.store.teamFor(f.owner.id))?.channels[0]?.name;
+    const folders = await f.store.projects.folders(f.principal, f.teamId);
+    assert.deepEqual(folders, [{ directory: 'billing-1', channel: name }]);
+    const open = shown(projects, folders);
     assert.deepEqual(await listProjects(t3.reader, open), {
       items: [
+        {
+          id: 'project-1',
+          name,
+          threads: [
+            { id: 't-person', title: 'Fix invoices', updatedAt: at(10) },
+            { id: 't-old', title: 'Last month', updatedAt: at(60 * 24 * 30) },
+          ],
+        },
         {
           id: 'project-2',
           name: 'api',
@@ -503,6 +386,17 @@ await test("a channel mirrors the threads people opened in its projects; the oth
         },
       ],
     });
+    assert.deepEqual(
+      (await f.store.topics.topics(f.principal, f.teamId, channel.id)).items,
+      [],
+    );
+    // Someone who isn't in the channel is told neither it nor its project.
+    const outside = await f.store.projects.folders(f.agentPrincipal, f.teamId);
+    assert.deepEqual(outside, [{ directory: 'billing-1', channel: null }]);
+    assert.deepEqual(
+      shown(projects, outside).map((p) => p.project.id),
+      ['project-2', 'project-3', 'project-4'],
+    );
     const thread = await readThread(
       t3.reader,
       open,
@@ -514,15 +408,21 @@ await test("a channel mirrors the threads people opened in its projects; the oth
       [thread.title, thread.project, thread.messages.map((m) => m.body)],
       ['Reading list', 'Notes', ['What to read', 'Start here']],
     );
-    // Never an agent's thread, nor one of a channel's project.
-    for (const [projectId, threadId] of [
-      ['project-3', 't-scratch'],
-      ['project-1', 't-person'],
-    ] as const)
-      await assert.rejects(
-        readThread(t3.reader, open, ENVIRONMENT, projectId, threadId),
-        { message: 'not-found' },
-      );
+    // Never an agent's thread, nor a project the person isn't shown.
+    await assert.rejects(
+      readThread(t3.reader, open, ENVIRONMENT, 'project-3', 't-scratch'),
+      { message: 'not-found' },
+    );
+    await assert.rejects(
+      readThread(
+        t3.reader,
+        shown(projects, outside),
+        ENVIRONMENT,
+        'project-1',
+        't-person',
+      ),
+      { message: 'not-found' },
+    );
   } finally {
     await raw.close();
     await f.dispose();

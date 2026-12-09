@@ -7,10 +7,10 @@ import {
   T3Projects,
   T3Thread,
   itemMessage,
-  mirrors,
-  topicTitle,
+  openedByPerson,
+  threadTitle,
   folderOf,
-} from '../domain/t3-mirror.js';
+} from '../domain/t3-projects.js';
 import {
   openProjectReader,
   type Project,
@@ -46,33 +46,48 @@ const ThreadPath = TeamPath.extend({
 /** Page bounds, so a list or thread that grows while it is read ends. */
 const THREAD_PAGES = 10;
 const MESSAGE_PAGES = 20;
-/** A project's name: its title, else its folder's name. */
-const projectName = (p: Project) =>
+/** A project in T3 with the name it goes by here. */
+export interface Shown {
+  project: Project;
+  name: string;
+}
+/** A project's own name: its title, else its folder's name. */
+const ownName = (p: Project) =>
   [p.title?.trim(), posix.basename(p.workspaceRoot)]
     .find((name) => name !== undefined && name !== '')
     ?.replace(/\s+/g, ' ')
     .trim() ?? 'T3';
 
-/** The projects that are no channel's folder in the space. */
-export const notChannels = (projects: Project[], directories: string[]) =>
-  projects.filter(
-    (p) => !directories.some((d) => folderOf(p.workspaceRoot, d)),
-  );
+/**
+ * The projects a person may read, each by its name: a channel's folder's
+ * project goes by the channel's name, and is left out for someone who isn't
+ * in that channel.
+ */
+export const shown = (
+  projects: Project[],
+  folders: { directory: string; channel: string | null }[],
+): Shown[] =>
+  projects.flatMap((project) => {
+    const folder = folders.find((f) =>
+      folderOf(project.workspaceRoot, f.directory),
+    );
+    if (folder === undefined) return [{ project, name: ownName(project) }];
+    return folder.channel === null ? [] : [{ project, name: folder.channel }];
+  });
 
 /** Each project with the threads people opened in it, the latest first. */
-export async function listProjects(reader: ProjectReader, projects: Project[]) {
+export async function listProjects(reader: ProjectReader, projects: Shown[]) {
   const items = [];
-  for (const p of projects) {
-    const threads = (await reader.threads(p.id, null)).threads
-      .filter(mirrors)
+  for (const { project, name } of projects) {
+    const threads = (await reader.threads(project.id, null)).threads
+      .filter(openedByPerson)
       .map((t) => ({
         id: t.threadId,
-        title: topicTitle(t.title),
+        title: threadTitle(t.title),
         updatedAt: t.updatedAt,
       }));
     // A project nobody opened a thread in has nothing to read.
-    if (threads.length > 0)
-      items.push({ id: p.id, name: projectName(p), threads });
+    if (threads.length > 0) items.push({ id: project.id, name, threads });
   }
   return T3Projects.parse({ items });
 }
@@ -84,18 +99,20 @@ export async function listProjects(reader: ProjectReader, projects: Project[]) {
  */
 export async function readThread(
   reader: ProjectReader,
-  projects: Project[],
+  projects: Shown[],
   environmentId: string,
   projectId: string,
   threadId: string,
 ) {
-  const project = projects.find((p) => p.id === projectId);
+  const project = projects.find((p) => p.project.id === projectId);
   if (project === undefined) throw new DomainError('not-found');
   let thread;
   let cursor: number | null = null;
   for (let page = 0; page < THREAD_PAGES && !thread; page++) {
     const listed = await reader.threads(projectId, cursor);
-    thread = listed.threads.find((t) => t.threadId === threadId && mirrors(t));
+    thread = listed.threads.find(
+      (t) => t.threadId === threadId && openedByPerson(t),
+    );
     if (listed.nextCursor === null || listed.nextCursor === cursor) break;
     cursor = listed.nextCursor;
   }
@@ -122,8 +139,8 @@ export async function readThread(
     after = next;
   }
   return T3Thread.parse({
-    title: topicTitle(thread.title),
-    project: projectName(project),
+    title: threadTitle(thread.title),
+    project: project.name,
     environmentId,
     threadId,
     messages,
@@ -131,9 +148,10 @@ export async function readThread(
 }
 
 /**
- * The team's projects in T3 that are no channel's, for every person of the
- * team to read: the threads people opened in them, and what was said in
- * one. Read from T3 as asked; nothing of it is kept here.
+ * The team's projects in T3, for every person of the team to read (a
+ * channel's, for those in the channel): the threads people opened in them,
+ * and what was said in one. Read from T3 as asked; nothing of it is kept
+ * here.
  */
 export function registerT3Projects(
   app: FastifyInstance,
@@ -146,18 +164,14 @@ export function registerT3Projects(
     teamId: TeamId,
     read: (
       reader: ProjectReader,
-      projects: Project[],
+      projects: Shown[],
       environmentId: string,
     ) => Promise<T>,
   ) => {
-    const connection = await store.t3Connections.connection(
-      principal(request),
-      teamId,
-    );
+    const person = principal(request);
+    const connection = await store.t3Connections.connection(person, teamId);
     if (connection === null) throw new DomainError('conflict');
-    const directories = (await store.projects.spaces())
-      .filter((c) => c.teamId === teamId)
-      .map((c) => c.directory);
+    const folders = await store.projects.folders(person, teamId);
     let reader;
     try {
       reader = await open(
@@ -172,7 +186,7 @@ export function registerT3Projects(
     try {
       return await read(
         reader,
-        notChannels(await reader.projects(), directories),
+        shown(await reader.projects(), folders),
         connection.environmentId,
       );
     } catch (error) {
