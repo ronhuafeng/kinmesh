@@ -409,8 +409,9 @@ test('an operator runs the worker by hand: a credential, T3 access and the bindi
     name: '工作进程',
     exact: true,
   });
+  // A step is a row of the steps list; the credentials it lists are not.
   const step = (title: string) =>
-    setup.getByRole('listitem').filter({ hasText: title });
+    setup.locator('.setup-steps > li').filter({ hasText: title });
   // Kinmesh doesn't run it, so there is nothing to take over.
   await expect(setup.getByRole('button', { name: '改为自己运行' })).toHaveCount(
     0,

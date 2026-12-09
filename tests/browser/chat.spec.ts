@@ -476,7 +476,11 @@ test('an agent’s reply older than the messages read opens from its page, shown
   }
   await readAgain(page);
   const agent = await openAgent(page, 'Ada');
-  await agent.getByRole('button', { name: '查看回复' }).click();
+  // What it was asked opens its reply.
+  await agent
+    .getByRole('list', { name: '请求' })
+    .getByRole('link', { name: 'please check the release notes' })
+    .click();
   const row = page.locator('#message-' + reply);
   await expect(row).toBeInViewport({ timeout: 20_000 });
   await expect(row).toContainText('Message 3');
