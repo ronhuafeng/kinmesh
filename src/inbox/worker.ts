@@ -31,6 +31,7 @@ import {
 } from '../domain/inbox.js';
 import type { Launch } from '../domain/execution.js';
 import { WorkerBinding, type WorkerConfig } from '../runtime/worker-config.js';
+import type { DeliveryStage } from '../runtime/worker-lifecycle.js';
 import {
   agentTokenFile,
   managedDirectory,
@@ -228,6 +229,13 @@ function nativeCause(failure: ExecutionFailure): BlockedReason {
     ? 'native-incompatible'
     : 'authority-or-contract-blocked';
 }
+/** Hears of an attempt that ended by an error none of the rules expected. */
+export type UnexpectedFailure = (failure: {
+  deliveryId: string;
+  agentId: AgentId;
+  stage: DeliveryStage;
+  error: unknown;
+}) => void;
 export async function deliver(
   store: Store,
   claim: Claim,
@@ -241,14 +249,14 @@ export async function deliver(
     place: FilePlacer;
     read: (sha256: string) => Promise<Readable>;
   } | null = null,
+  unexpected: UnexpectedFailure = () => undefined,
 ) {
   const signal = AbortSignal.any([
     stopping,
     AbortSignal.timeout(INBOX_ATTEMPT_MS),
   ]);
   let handle: Awaited<ReturnType<BackendFactory>> | undefined;
-  let stage: 'authority' | 'connect' | 'execution' | 'publication' =
-    'authority';
+  let stage: DeliveryStage = 'authority';
   try {
     if (binding.agentId !== claim.agentId) throw new DomainError('forbidden');
     const principal = await store.agents.resolveToken(
@@ -602,6 +610,26 @@ export async function deliver(
           'conflict',
           'invalid-input',
         ].includes(error.kind));
+    // Anything else is a fault in the worker, not an outage: it is reported
+    // where an operator looks, and retried, so a fixed worker goes on.
+    const fault =
+      !blocked &&
+      !(error instanceof ExecutionFailure) &&
+      !(error instanceof DomainError) &&
+      !(error instanceof CatchingUp) &&
+      !(error instanceof SignInEnded) &&
+      !signal.aborted;
+    if (fault)
+      try {
+        unexpected({
+          deliveryId: claim.id,
+          agentId: claim.agentId,
+          stage,
+          error,
+        });
+      } catch {
+        // Reporting cannot alter the delivery's outcome.
+      }
     try {
       const reason: DeliveryReason | BlockedReason = blocked
         ? error instanceof EnvironmentChanged
@@ -619,7 +647,9 @@ export async function deliver(
             ? 'sign-in-expired'
             : stopping.aborted
               ? 'worker-stopping'
-              : 'temporarily-unavailable';
+              : fault
+                ? 'worker-fault'
+                : 'temporarily-unavailable';
       await store.inbox.defer(
         claim,
         blocked ? 'blocked' : stage === 'execution' ? 'uncertain' : 'ready',
@@ -659,6 +689,7 @@ export async function runWorker(
   factory: BackendFactory,
   stopping: AbortSignal,
   onReady?: () => Promise<void>,
+  unexpected?: UnexpectedFailure,
 ) {
   const stopped = () => stopping.aborted;
   let initialized = false;
@@ -706,6 +737,7 @@ export async function runWorker(
           stopping,
           space,
           files,
+          unexpected,
         ).finally(() => {
           running.delete(work);
         });

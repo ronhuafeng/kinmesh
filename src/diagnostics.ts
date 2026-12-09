@@ -42,6 +42,40 @@ export function describeFailure(error: unknown): Record<string, unknown> {
   };
 }
 
+/**
+ * An error no rule expected, as little as finds its cause: its class, code,
+ * what it wrapped and where it was thrown. Never its message, which may
+ * carry what it was given.
+ */
+export function describeUnexpected(error: unknown) {
+  const { error: name, code, stack } = describeFailure(error);
+  const cause =
+    error instanceof Error && error.cause instanceof Error ? error.cause : null;
+  const causeCode = cause && 'code' in cause ? cause.code : undefined;
+  return {
+    error: typeof name === 'string' ? name.slice(0, 100) : 'unknown',
+    ...(typeof code === 'string' ? { code: code.slice(0, 100) } : {}),
+    ...(cause
+      ? {
+          cause: {
+            error: cause.name.slice(0, 100),
+            ...(typeof causeCode === 'string'
+              ? { code: causeCode.slice(0, 100) }
+              : {}),
+          },
+        }
+      : {}),
+    at:
+      typeof stack === 'string'
+        ? stack
+            .split('\n')
+            .filter((line) => /^\s+at /.test(line))
+            .slice(0, 10)
+            .map((line) => line.trim().slice(0, 300))
+        : [],
+  };
+}
+
 /** One line on standard error for a process that could not start or run. */
 export function reportFailure(event: string, error: unknown) {
   console.error(

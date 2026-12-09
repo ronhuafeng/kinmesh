@@ -68,7 +68,8 @@ export type FilePlacer = (
 const Placed = z.object({ path: z.string().min(1).max(4096) });
 /**
  * A streamed PUT (`fetch` takes no Node stream): its status and the start of
- * what it answered.
+ * what it answered. What it is given that no request can carry throws at
+ * once; the promise fails only with the request or its streams.
  */
 function put(
   url: URL,
@@ -76,26 +77,27 @@ function put(
   body: Readable,
   signal: AbortSignal,
 ) {
+  const sent = (url.protocol === 'https:' ? httpsRequest : httpRequest)(url, {
+    method: 'PUT',
+    headers,
+    signal,
+  });
   return new Promise<{ status: number; body: string }>((resolve, reject) => {
-    const sent = (url.protocol === 'https:' ? httpsRequest : httpRequest)(
-      url,
-      { method: 'PUT', headers, signal },
-      (response) => {
-        const chunks: Buffer[] = [];
-        let size = 0;
-        response.on('data', (chunk: Buffer) => {
-          size += chunk.length;
-          if (size <= 65536) chunks.push(chunk);
+    sent.once('response', (response) => {
+      const chunks: Buffer[] = [];
+      let size = 0;
+      response.on('data', (chunk: Buffer) => {
+        size += chunk.length;
+        if (size <= 65536) chunks.push(chunk);
+      });
+      response.on('end', () => {
+        resolve({
+          status: response.statusCode ?? 0,
+          body: Buffer.concat(chunks).toString('utf8'),
         });
-        response.on('end', () => {
-          resolve({
-            status: response.statusCode ?? 0,
-            body: Buffer.concat(chunks).toString('utf8'),
-          });
-        });
-        response.on('error', reject);
-      },
-    );
+      });
+      response.on('error', reject);
+    });
     sent.on('error', reject);
     pipeline(body, sent).catch(reject);
   });
@@ -113,9 +115,9 @@ export function spacePlacer(space: SpaceProvisioner): FilePlacer {
       body.destroy();
       throw new ExecutionFailure('unavailable');
     }
-    let response: { status: number; body: string };
+    let sending: ReturnType<typeof put>;
     try {
-      response = await put(
+      sending = put(
         new URL(
           `/projects/${encodeURIComponent(directory)}/attachments/${encodeURIComponent(file.id)}`,
           space.endpoint,
@@ -135,7 +137,16 @@ export function spacePlacer(space: SpaceProvisioner): FilePlacer {
           AbortSignal.timeout(60_000 + Math.ceil(size / 1000)),
         ]),
       );
+    } catch (error) {
+      // No request was made: what failed is the hub's, not an outage.
+      body.destroy();
+      throw error;
+    }
+    let response: { status: number; body: string };
+    try {
+      response = await sending;
     } catch {
+      // The request or its streams: the provisioner can't be reached.
       body.destroy();
       throw new ExecutionFailure(signal.aborted ? 'cancelled' : 'unavailable');
     }

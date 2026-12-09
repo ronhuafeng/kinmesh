@@ -6,6 +6,8 @@ import {
   sameDatabase,
   type DatabaseIdentity,
   WorkerEvent,
+  WorkerFailure,
+  logWorkerFailure,
   WORKER_SHUTDOWN_MS,
   type WorkerCommand,
 } from '../runtime/worker-lifecycle.js';
@@ -127,6 +129,12 @@ export class InboxSupervisor {
     child.once('exit', () => {
       this.running = false;
     });
+    // What the worker reports of a delivery it could not explain is logged,
+    // once it validates: the worker's own output is not.
+    child.on('message', (value) => {
+      const failure = WorkerFailure.safeParse(value);
+      if (failure.success) logWorkerFailure(failure.data);
+    });
     // Always consume spawn/send errors, including outside a handshake.
     child.on('error', () => {
       /* Handshake/close handling owns the fixed diagnostic. */
@@ -168,6 +176,8 @@ export class InboxSupervisor {
         finish(false);
       };
       const message = (value: unknown) => {
+        // A delivery may fail before the worker says it runs.
+        if (WorkerFailure.safeParse(value).success) return;
         const event = WorkerEvent.safeParse(value);
         finish(
           event.success &&

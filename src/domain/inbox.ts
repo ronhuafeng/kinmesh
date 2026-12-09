@@ -76,6 +76,8 @@ export const DeliveryReason = z.enum([
   'stopped',
   /** Its message was lost with the run it steered; it was sent again. */
   'message-resent',
+  /** An error in the worker itself, which logged it; it is tried again. */
+  'worker-fault',
 ]);
 export type DeliveryReason = z.infer<typeof DeliveryReason>;
 /**

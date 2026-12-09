@@ -5,7 +5,11 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { deliver } from '../src/inbox/worker.js';
+import { deliver, type UnexpectedFailure } from '../src/inbox/worker.js';
+import {
+  logWorkerFailure,
+  workerFailure,
+} from '../src/runtime/worker-lifecycle.js';
 import {
   spaceProvisioner,
   type FilePlacer,
@@ -325,7 +329,10 @@ await test('a message’s files are in the channel’s folder before the agent i
         placedAt.push(path);
         return path;
       };
-    const attemptWith = async (place: FilePlacer) => {
+    const attemptWith = async (
+      place: FilePlacer,
+      unexpected?: UnexpectedFailure,
+    ) => {
       await due(f.dbPath);
       const claim = await f.inbox.claim([f.agent.id]);
       assert.ok(claim);
@@ -343,6 +350,7 @@ await test('a message’s files are in the channel’s folder before the agent i
             return Promise.resolve(Readable.from([content]));
           },
         },
+        unexpected,
       );
       return f.inbox.get(claim.id);
     };
@@ -358,6 +366,43 @@ await test('a message’s files are in the channel’s folder before the agent i
     assert.equal(refused.reason, 'native-access');
     assert.equal(calls(f, 't3_thread_launch').length, 0);
     await f.inbox.resume(refused.id);
+    // A fault in the hub's own code is no outage: it says so, and the
+    // operator's log names its class and where it was thrown, never what
+    // it was given.
+    const logged: string[] = [];
+    const faulty = await attemptWith(
+      placer(() => {
+        throw new RangeError('secret-file-name.log');
+      }),
+      (failure) => {
+        const event = workerFailure(failure);
+        const error = console.error;
+        console.error = (line: string) => logged.push(line);
+        try {
+          logWorkerFailure(event);
+        } finally {
+          console.error = error;
+        }
+      },
+    );
+    assert.equal(faulty.state, 'ready');
+    assert.equal(faulty.reason, 'worker-fault');
+    assert.equal(calls(f, 't3_thread_launch').length, 0);
+    assert.equal(logged.length, 1);
+    const line = z
+      .object({
+        level: z.literal('error'),
+        event: z.literal('inbox_delivery_failed'),
+        deliveryId: z.literal(faulty.id),
+        agentId: z.literal(f.agent.id),
+        stage: z.literal('connect'),
+        error: z.literal('RangeError'),
+        at: z.array(z.string()).min(1),
+      })
+      .strict()
+      .parse(JSON.parse(logged[0] ?? ''));
+    assert.match(line.at[0] ?? '', /inbox-space\.test\.ts/);
+    assert.equal(logged[0]?.includes('secret-file-name'), false);
     f.wire.values.t3_thread_read = assistantRead('Read it');
     const done = await attemptWith(placer(() => Promise.resolve()));
     assert.equal(done.state, 'acked', done.reason);
