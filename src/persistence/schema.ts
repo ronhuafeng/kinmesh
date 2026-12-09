@@ -883,6 +883,11 @@ export const channelProjects = pgTable(
     /** Claimed from T3: its folder is the project's own, not the space's. */
     claimed: boolean('claimed').notNull(),
     /**
+     * T3's "No project", where each new thread gets a scratch folder of its
+     * own: agents' threads start there as scratch threads.
+     */
+    scratch: boolean('scratch').notNull().default(false),
+    /**
      * The latest change to its threads the hub mirrored (T3's `updatedAt`);
      * null until it first looked.
      */

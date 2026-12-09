@@ -114,6 +114,7 @@ export function projectRepository(d: Database) {
         .select({
           environmentId: s.channelProjects.environmentId,
           projectId: s.channelProjects.projectId,
+          scratch: s.channelProjects.scratch,
         })
         .from(s.channelProjects)
         .where(

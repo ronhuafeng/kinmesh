@@ -31,6 +31,11 @@ export function projectReaders(
     return openProjectReader(credential, signal);
   };
 }
+/**
+ * T3's "No project": the folder its scratch threads are made in,
+ * `<T3 data>/scratch`, which T3's MCP marks no other way.
+ */
+const isScratch = (p: Project) => posix.basename(p.workspaceRoot) === 'scratch';
 const TeamPath = z.strictObject({ teamId: TeamId });
 const ProjectPath = TeamPath.extend({ projectId: z.string().min(1).max(256) });
 /** A project's name as a channel's: its title, else its folder's name. */
@@ -72,15 +77,9 @@ export function registerT3Projects(
       await reader.close();
     }
   };
-  /**
-   * Not a project to claim: a channel's folder in the space, linked to its
-   * project or not yet, or T3's "No project", the folder its scratch
-   * threads are made in (`<T3 data>/scratch`).
-   */
-  const unclaimable = (p: Project, taken: { directories: Set<string> }) => {
-    const folder = posix.basename(p.workspaceRoot);
-    return folder === 'scratch' || taken.directories.has(folder);
-  };
+  /** A channel's folder in the space, linked to its project or not yet. */
+  const inSpace = (p: Project, taken: { directories: Set<string> }) =>
+    taken.directories.has(posix.basename(p.workspaceRoot));
   app.get('/api/teams/:teamId/t3/projects', async (request, reply) => {
     reply.header('Cache-Control', 'no-store');
     let found;
@@ -93,7 +92,7 @@ export function registerT3Projects(
     const { projects, taken } = found;
     return {
       items: projects
-        .filter((p) => !taken.projectIds.has(p.id) && !unclaimable(p, taken))
+        .filter((p) => !taken.projectIds.has(p.id) && !inSpace(p, taken))
         .map((p) => ({ id: p.id, name: channelName(p) })),
     };
   });
@@ -110,9 +109,10 @@ export function registerT3Projects(
         return reply.code(503).send({ error: 'T3 projects unavailable' });
       }
       const project = found.projects.find((p) => p.id === projectId);
-      // Gone from T3, or not one to claim. One claimed already is refused
-      // when the claim is recorded, unless this is the same claim asked again.
-      if (project === undefined || unclaimable(project, found.taken))
+      // Gone from T3, or a channel's folder in the space. One claimed
+      // already is refused when the claim is recorded, unless this is the
+      // same claim asked again.
+      if (project === undefined || inSpace(project, found.taken))
         throw new DomainError('conflict');
       return reply
         .code(201)
@@ -121,7 +121,7 @@ export function registerT3Projects(
             principal(request),
             teamId,
             { operationKey, name: channelName(project), visibility: 'private' },
-            projectId,
+            { id: projectId, scratch: isScratch(project) },
           ),
         );
     },
