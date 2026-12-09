@@ -21,9 +21,14 @@ kind: Deployment
 metadata:
   name: hub
 spec:
-  # One hub: it supervises the Inbox worker.
+  # One hub: it supervises the Inbox worker. A new one starts beside it and
+  # takes over once ready, so a release pulls its image and migrates while
+  # the old one serves: two hubs claim work in turn and write /data whole.
+  # The volume is ReadWriteOnce, so the two share the node.
   replicas: 1
-  strategy: { type: Recreate }
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
   selector: { matchLabels: { app: hub } }
   template:
     metadata:

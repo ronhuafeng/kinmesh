@@ -453,6 +453,8 @@ kubectl -n kinmesh delete pod pull-t3
 
 Then diff and apply ([on Kubernetes](#on-kubernetes)). The hub applies its migrations as it starts, and they only go forward: a rollback to an earlier commit keeps the newer schema.
 
+A new hub starts beside the one serving and takes over once ready, so pulling its image and migrating never leave the workspace without a hub: open pages reconnect, and work under way carries on in T3. While both run, they take turns claiming Inbox work and the one serving runs on the migrated schema, so a migration only adds what the previous commit doesn't read, and something it drops ships a release after the code that stopped reading it.
+
 ### Newer T3
 
 Each day the `T3 version` workflow (`t3-update.yml`) pins a newer stable T3 Code release in `deploy/t3` through a pull request, once per release. It approves the pull request's CI (GitHub holds CI for pull requests from GitHub Actions until approved), and CI's image job builds the image, starts its T3, has it issue a session and runs `npm run t3:smoke` with it: every tool a run uses, its schemas and the environment, as Kinmesh reads them, with no model. Once the required checks pass the workflow merges it and starts `Publish image`, which publishes its image ([deploying a commit](#deploying-a-commit)); a red check stops it there, as the [adapter](t3.md#supported-t3) needs work first. GitHub Actions may open the pull request only while the repository allows it (**Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**).
