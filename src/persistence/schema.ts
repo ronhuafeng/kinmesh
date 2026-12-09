@@ -869,9 +869,8 @@ export const channelSpaces = pgTable(
   ],
 );
 /**
- * The T3 projects a channel is: its folder in the space, and any project
- * made in T3 inside that folder. The hub mirrors the threads people open in
- * them.
+ * The T3 project a channel is: its folder in the space, once T3 has it. The
+ * hub mirrors the threads people open in it.
  */
 export const channelProjects = pgTable(
   'channel_projects',

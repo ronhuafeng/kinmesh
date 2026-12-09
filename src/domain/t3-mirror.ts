@@ -4,8 +4,8 @@ import { T3Author } from './agents.js';
 /** How often the hub looks at its channels' projects in T3. */
 export const MIRROR_EVERY_MS = 30_000;
 /**
- * When a project is first found to be a channel's, the threads of it the hub
- * brings in: those changed in the last 14 days, the latest 20. Older ones stay in T3.
+ * When a channel's project is first found, the threads of it the hub brings
+ * in: those changed in the last 14 days, the latest 20. Older ones stay in T3.
  */
 export const BACKFILL_MS = 14 * 24 * 60 * 60 * 1000;
 export const BACKFILL_THREADS = 20;
@@ -88,11 +88,11 @@ export function itemMessage(
 }
 
 /**
- * Whether a project's folder is a channel's folder in the space or inside
- * it: the folder's name is one of the path's parts.
+ * Whether a project is a channel's: its folder is the channel's folder in
+ * the space, which is named like no other.
  */
-export const within = (workspaceRoot: string, directory: string) =>
-  workspaceRoot.split('/').includes(directory);
+export const folderOf = (workspaceRoot: string, directory: string) =>
+  workspaceRoot.split('/').at(-1) === directory;
 
 /**
  * The team's projects in T3 that are no channel's, each with the threads

@@ -17,8 +17,8 @@ export interface MirroredChannel {
 }
 
 /**
- * Which T3 projects each channel is: its folder in the space and the
- * projects made inside it; and how far the hub has mirrored their threads.
+ * Which T3 project each channel is, its folder in the space, and how far
+ * the hub has mirrored its threads.
  */
 export function projectRepository(d: Database) {
   const { q } = transactional(d);
@@ -82,23 +82,13 @@ export function projectRepository(d: Database) {
         .values({ channelId, teamId, environmentId, projectId })
         .onConflictDoNothing();
     },
-    /**
-     * The team's projects that are channels already: by ID, and the space's
-     * folders by name, which may not be linked yet.
-     */
-    async taken(teamId: TeamId) {
-      const projects = await q()
-        .select({ projectId: s.channelProjects.projectId })
-        .from(s.channelProjects)
-        .where(eq(s.channelProjects.teamId, teamId));
+    /** The names of the team's channels' folders in the space. */
+    async directories(teamId: TeamId) {
       const spaces = await q()
         .select({ directory: s.channelSpaces.directory })
         .from(s.channelSpaces)
         .where(eq(s.channelSpaces.teamId, teamId));
-      return {
-        projectIds: new Set(projects.map((p) => p.projectId)),
-        directories: new Set(spaces.map((p) => p.directory)),
-      };
+      return spaces.map((p) => p.directory);
     },
     /** The latest change to a channel's project's threads now mirrored. */
     async advance(channel: MirroredChannel, mirroredUntil: string) {

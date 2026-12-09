@@ -210,8 +210,8 @@ await test("a channel mirrors the threads people opened in its projects; the oth
       ENDPOINT,
       ENVIRONMENT,
     );
-    // The channel's folder in the space is a project; so is a folder
-    // inside it. Two more projects are no channel's.
+    // The channel's folder in the space is a project. The others are no
+    // channel's, a folder inside the channel's among them.
     const projects = [
       { id: 'project-1', title: 'Billing', workspaceRoot: '/space/billing-1' },
       { id: 'project-2', title: 'api', workspaceRoot: '/space/billing-1/api' },
@@ -362,17 +362,17 @@ await test("a channel mirrors the threads people opened in its projects; the oth
       'project-3',
     );
 
-    // Both of the channel's projects are found, once however often asked.
+    // The channel's project is found, once however often asked.
     for (let again = 0; again < 2; again++)
       await linkProjects(f.store, t3.reader, await f.store.projects.spaces());
     const mine = async () =>
       (await f.store.projects.mirrored()).filter(
         (c) => c.channelId === channel.id,
       );
-    assert.deepEqual((await mine()).map((c) => c.projectId).toSorted(), [
-      'project-1',
-      'project-2',
-    ]);
+    assert.deepEqual(
+      (await mine()).map((c) => c.projectId),
+      ['project-1'],
+    );
     const look = async () => {
       for (const mirrored of await mine())
         await mirrorChannel(f.store, t3.reader, mirrored, NOW);
@@ -388,10 +388,7 @@ await test("a channel mirrors the threads people opened in its projects; the oth
         .filter((t) => t.thread !== null)
         .map((t) => [t.title, t.thread?.threadId])
         .toSorted(),
-      [
-        ['API keys', 't-nested'],
-        ['Fix invoices', 't-person'],
-      ],
+      [['Fix invoices', 't-person']],
     );
     const topicId = topics.find((t) => t.title === 'Fix invoices')?.id;
     assert.ok(topicId);
@@ -472,7 +469,7 @@ await test("a channel mirrors the threads people opened in its projects; the oth
       (
         await f.store.topics.topics(f.principal, f.teamId, channel.id)
       ).items.filter((t) => t.thread !== null).length,
-      3,
+      2,
     );
 
     // A mirrored thread goes on in T3: nobody writes to it here.
@@ -488,13 +485,21 @@ await test("a channel mirrors the threads people opened in its projects; the oth
 
     // The projects no channel is, for anyone of the team to read: those
     // with a thread a person opened, and what was said in it.
-    const open = notChannels(projects, await f.store.projects.taken(f.teamId));
+    const open = notChannels(
+      projects,
+      await f.store.projects.directories(f.teamId),
+    );
     assert.deepEqual(
       open.map((p) => p.id),
-      ['project-3', 'project-4'],
+      ['project-2', 'project-3', 'project-4'],
     );
     assert.deepEqual(await listProjects(t3.reader, open), {
       items: [
+        {
+          id: 'project-2',
+          name: 'api',
+          threads: [{ id: 't-nested', title: 'API keys', updatedAt: at(20) }],
+        },
         {
           id: 'project-3',
           name: 'Notes',
