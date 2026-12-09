@@ -301,10 +301,17 @@ export async function deliver(
     // another T3 authority, or is a scratch thread while the channel has a
     // project in the space: then this delivery starts a new one.
     const previous = await store.inbox.conversation(claim);
-    // A channel claimed from T3 is that project, wherever its folder is.
+    // A channel claimed from T3 is that project, wherever its folder is;
+    // claimed from T3's "No project", its threads are scratch threads.
     const claimed = await store.projects.claimed(claim.channelId);
     const targetKind =
-      claimed === null && space === null ? 'scratch' : 'project';
+      claimed === null
+        ? space === null
+          ? 'scratch'
+          : 'project'
+        : claimed.scratch
+          ? 'scratch'
+          : 'project';
     const conversation =
       previous !== null &&
       JSON.stringify(previous.execution) === JSON.stringify(handle.identity) &&
@@ -320,7 +327,9 @@ export async function deliver(
       if (claimed !== null) {
         if (claimed.environmentId !== execution.environmentId)
           throw new ExecutionFailure('incompatible');
-        return { kind: 'project', projectId: claimed.projectId };
+        return claimed.scratch
+          ? { kind: 'scratch' }
+          : { kind: 'project', projectId: claimed.projectId };
       }
       if (space === null) return { kind: 'scratch' };
       const directory = await store.spaces.space(

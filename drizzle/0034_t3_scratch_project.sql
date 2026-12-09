@@ -1,0 +1,1 @@
+ALTER TABLE "channel_projects" ADD COLUMN "scratch" boolean DEFAULT false NOT NULL;

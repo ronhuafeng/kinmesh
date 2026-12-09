@@ -272,7 +272,7 @@ await test('a claimed project mirrors the threads people opened in T3, read only
       f.principal,
       f.teamId,
       { operationKey: key(), name: 'Billing', visibility: 'private' },
-      'project-1',
+      { id: 'project-1', scratch: false },
     );
     // The same project is one channel.
     await assert.rejects(
@@ -280,10 +280,24 @@ await test('a claimed project mirrors the threads people opened in T3, read only
         f.principal,
         f.teamId,
         { operationKey: key(), name: 'Billing again', visibility: 'private' },
-        'project-1',
+        { id: 'project-1', scratch: false },
       ),
       { message: 'conflict' },
     );
+    // Agents' threads start in the project claimed; in T3's "No project",
+    // as scratch threads.
+    const noProject = await f.store.channels.createChannel(
+      f.principal,
+      f.teamId,
+      { operationKey: key(), name: 'No project', visibility: 'private' },
+      { id: 'project-scratch', scratch: true },
+    );
+    assert.deepEqual(await f.store.projects.claimed(channel.id), {
+      environmentId: 'env-one',
+      projectId: 'project-1',
+      scratch: false,
+    });
+    assert.equal((await f.store.projects.claimed(noProject.id))?.scratch, true);
     const look = async () => {
       const [mirrored] = (await f.store.projects.mirrored()).filter(
         (c) => c.channelId === channel.id,

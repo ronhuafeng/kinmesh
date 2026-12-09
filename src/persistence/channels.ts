@@ -293,26 +293,28 @@ export function channelRepository(
       });
     },
     /**
-     * A new channel; with `projectId`, a project in the team's T3 that the
+     * A new channel; with `project`, a project in the team's T3 that the
      * hub found there, claimed: its threads are mirrored into the channel
-     * and its agents' threads start in it.
+     * and its agents' threads start in it (as scratch threads in T3's "No
+     * project").
      */
     createChannel(
       p: Principal,
       teamId: TeamId,
       input: z.input<typeof ChannelInput>,
-      projectId?: string,
+      project?: { id: string; scratch: boolean },
     ) {
       return atomic(async () => {
         await person(p, teamId);
         const data = ChannelInput.parse(input);
         // A claim is kept with the project it claimed.
-        const asked = projectId === undefined ? data : { ...data, projectId };
+        const asked =
+          project === undefined ? data : { ...data, projectId: project.id };
         return mutation(
           p,
           teamId,
           teamId,
-          projectId === undefined ? 'channel.create' : 'channel.claim',
+          project === undefined ? 'channel.create' : 'channel.claim',
           asked,
           ChannelView,
           async () => {
@@ -333,7 +335,7 @@ export function channelRepository(
               visibility: data.visibility,
             });
             await q().insert(s.channels).values(channel);
-            if (projectId !== undefined) {
+            if (project !== undefined) {
               // A project of the team's T3, not a channel already.
               const [connection] = await q()
                 .select({ environmentId: s.t3Connections.environmentId })
@@ -347,8 +349,9 @@ export function channelRepository(
                   channelId: channel.id,
                   teamId,
                   environmentId: connection.environmentId,
-                  projectId,
+                  projectId: project.id,
                   claimed: true,
+                  scratch: project.scratch,
                 })
                 .onConflictDoNothing()
                 .returning({ channelId: s.channelProjects.channelId });
