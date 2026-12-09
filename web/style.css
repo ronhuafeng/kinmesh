@@ -4135,6 +4135,27 @@ button.inbox-main:focus-visible::after {
 .projects.thread {
   gap: 0;
 }
+/* The page is about the projects: a project's name is a heading in ink,
+ * and its threads are the lighter rows under it, as a channel's topics are
+ * under the channel. */
+.projects .settings-group-title {
+  margin-bottom: 0.25rem;
+  color: var(--ink);
+  font-size: var(--text-body-phone);
+  letter-spacing: -0.01em;
+}
+.projects .open-row {
+  font-size: var(--text-ui);
+  font-weight: 400;
+}
+.projects .open-row-end {
+  font-size: var(--text-small);
+}
+@media (pointer: fine) {
+  .projects .open-row {
+    min-height: 2.5rem;
+  }
+}
 .projects.thread {
   max-width: var(--conversation);
 }

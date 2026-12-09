@@ -720,6 +720,9 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   uses T3, 项目 opens what people do in T3 outside any channel: a page of the
   projects no channel is, each a group named for it of the threads people opened
   there, the latest first, every row a thread's title and how long ago it changed.
+  The page is about the projects, so a project's name is a 17 px semibold heading in
+  ink and its threads are 15 px regular rows, 40 px high, the time in 13 px muted
+  ink: the weight a channel has over its topics.
   A thread opens as its own page: its title, then what was said, read like a
   conversation, and **在 T3 中继续 ↗** under it. Nothing there is written, marked
   unread or notified; it is read from T3 as the page opens. A name too long for its row fades out at the row's edge and is said in full
