@@ -246,6 +246,13 @@
       "when": 1796818743484,
       "tag": "0034_t3_scratch_project",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796822396356,
+      "tag": "0035_t3_projects_of_a_channel",
+      "breakpoints": true
     }
   ]
 }

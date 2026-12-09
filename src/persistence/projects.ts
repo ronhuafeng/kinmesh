@@ -17,8 +17,8 @@ export interface MirroredChannel {
 }
 
 /**
- * Which T3 project each channel is: claimed from T3, or found for its
- * folder in the space; and how far the hub has mirrored its threads.
+ * Which T3 projects each channel is: its folder in the space and the
+ * projects made inside it; and how far the hub has mirrored their threads.
  */
 export function projectRepository(d: Database) {
   const { q } = transactional(d);
@@ -53,11 +53,8 @@ export function projectRepository(d: Database) {
         teamId: TeamId.parse(r.teamId),
       }));
     },
-    /**
-     * Channels with a folder in the space whose T3 project isn't known yet,
-     * with their team's connection.
-     */
-    async unlinked() {
+    /** Channels with a folder in the space, with their team's connection. */
+    async spaces() {
       const rows = await q()
         .select({
           channelId: s.channelSpaces.channelId,
@@ -70,15 +67,10 @@ export function projectRepository(d: Database) {
         .innerJoin(
           s.t3Connections,
           eq(s.t3Connections.teamId, s.channelSpaces.teamId),
-        )
-        .leftJoin(
-          s.channelProjects,
-          eq(s.channelProjects.channelId, s.channelSpaces.channelId),
-        )
-        .where(isNull(s.channelProjects.channelId));
+        );
       return rows.map((r) => ({ ...r, teamId: TeamId.parse(r.teamId) }));
     },
-    /** A channel's folder in the space is this T3 project. */
+    /** A project in T3 is this channel's: once, whoever asks again. */
     async link(
       channelId: string,
       teamId: TeamId,
@@ -87,7 +79,7 @@ export function projectRepository(d: Database) {
     ) {
       await q()
         .insert(s.channelProjects)
-        .values({ channelId, teamId, environmentId, projectId, claimed: false })
+        .values({ channelId, teamId, environmentId, projectId })
         .onConflictDoNothing();
     },
     /**
@@ -108,30 +100,17 @@ export function projectRepository(d: Database) {
         directories: new Set(spaces.map((p) => p.directory)),
       };
     },
-    /** The project a channel was claimed from, where its threads start. */
-    async claimed(channelId: string) {
-      const [row] = await q()
-        .select({
-          environmentId: s.channelProjects.environmentId,
-          projectId: s.channelProjects.projectId,
-          scratch: s.channelProjects.scratch,
-        })
-        .from(s.channelProjects)
-        .where(
-          and(
-            eq(s.channelProjects.channelId, channelId),
-            eq(s.channelProjects.claimed, true),
-          ),
-        )
-        .limit(1);
-      return row ?? null;
-    },
-    /** The latest change to the channel's threads now mirrored. */
-    async advance(channelId: string, mirroredUntil: string) {
+    /** The latest change to a channel's project's threads now mirrored. */
+    async advance(channel: MirroredChannel, mirroredUntil: string) {
       await q()
         .update(s.channelProjects)
         .set({ mirroredUntil })
-        .where(eq(s.channelProjects.channelId, channelId));
+        .where(
+          and(
+            eq(s.channelProjects.channelId, channel.channelId),
+            eq(s.channelProjects.projectId, channel.projectId),
+          ),
+        );
     },
   };
 }

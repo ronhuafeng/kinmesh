@@ -14,6 +14,8 @@ export type Tab = Exclude<View, 'agent'>;
 export type Focus =
   | { kind: 'task' | 'worker'; id: string }
   | { kind: 'inbox' | 'search' }
+  /** T3's projects; with a project and thread, that thread. */
+  | { kind: 'projects'; project: string; thread: string }
   /** A settings section by id; '' is the map (a phone's list). */
   | { kind: 'settings'; section: string }
   | null;
@@ -21,7 +23,8 @@ export type Focus =
 /**
  * Where you are, as the address says it, so a reload or a shared link opens
  * the same place: the channel and topic, the view, an agent's page, a task
- * (or "new"), the Inbox, Settings, or a hand-run worker.
+ * (or "new"), the Inbox, T3's projects or a thread of one, Settings, or a
+ * hand-run worker.
  */
 export function readRoute() {
   const query = new URLSearchParams(window.location.search);
@@ -61,6 +64,14 @@ export function readRoute() {
   else if (query.has('settings'))
     focus = { kind: 'settings', section: query.get('settings') ?? '' };
   else if (query.has('search')) focus = { kind: 'search' };
+  else if (query.has('projects')) {
+    const project = query.get('projects') ?? '';
+    const thread = query.get('thread') ?? '';
+    focus =
+      project && thread
+        ? { kind: 'projects', project, thread }
+        : { kind: 'projects', project: '', thread: '' };
+  }
   if (agent && !worker) view = 'agent';
   // A message the channel is opened at, while that channel is open.
   const message = MessageId.safeParse(query.get('message'));
@@ -105,7 +116,10 @@ export function routeUrl(place: {
   else if (place.focus?.kind === 'settings')
     query.set('settings', place.focus.section);
   else if (place.focus?.kind === 'search') query.set('search', '');
-  else if (place.view === 'agent' && place.agent)
+  else if (place.focus?.kind === 'projects') {
+    query.set('projects', place.focus.project);
+    if (place.focus.thread) query.set('thread', place.focus.thread);
+  } else if (place.view === 'agent' && place.agent)
     query.set('agent', place.agent);
   else if (
     place.view === 'board' ||

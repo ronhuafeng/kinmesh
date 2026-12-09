@@ -292,30 +292,20 @@ export function channelRepository(
         });
       });
     },
-    /**
-     * A new channel; with `project`, a project in the team's T3 that the
-     * hub found there, claimed: its threads are mirrored into the channel
-     * and its agents' threads start in it (as scratch threads in T3's "No
-     * project").
-     */
     createChannel(
       p: Principal,
       teamId: TeamId,
       input: z.input<typeof ChannelInput>,
-      project?: { id: string; scratch: boolean },
     ) {
       return atomic(async () => {
         await person(p, teamId);
         const data = ChannelInput.parse(input);
-        // A claim is kept with the project it claimed.
-        const asked =
-          project === undefined ? data : { ...data, projectId: project.id };
         return mutation(
           p,
           teamId,
           teamId,
-          project === undefined ? 'channel.create' : 'channel.claim',
-          asked,
+          'channel.create',
+          data,
           ChannelView,
           async () => {
             const position =
@@ -335,28 +325,6 @@ export function channelRepository(
               visibility: data.visibility,
             });
             await q().insert(s.channels).values(channel);
-            if (project !== undefined) {
-              // A project of the team's T3, not a channel already.
-              const [connection] = await q()
-                .select({ environmentId: s.t3Connections.environmentId })
-                .from(s.t3Connections)
-                .where(eq(s.t3Connections.teamId, teamId))
-                .limit(1);
-              if (connection === undefined) throw new DomainError('invalid');
-              const [inserted] = await q()
-                .insert(s.channelProjects)
-                .values({
-                  channelId: channel.id,
-                  teamId,
-                  environmentId: connection.environmentId,
-                  projectId: project.id,
-                  claimed: true,
-                  scratch: project.scratch,
-                })
-                .onConflictDoNothing()
-                .returning({ channelId: s.channelProjects.channelId });
-              if (inserted === undefined) throw new DomainError('conflict');
-            }
             const target = member(p);
             await q()
               .insert(s.channelParticipants)

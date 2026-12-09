@@ -1,5 +1,4 @@
 import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
-import { T3Projects } from './t3-projects.js';
 import { memberName } from '../shared/names.js';
 import { plainText } from '../shared/markdown.js';
 import { ChannelIcon, Avatar } from '../shared/faces.js';
@@ -331,15 +330,6 @@ export function ChannelList() {
             onCreated={selectChannel}
             // Open to the team unless someone makes it private.
             extra={{ visibility: 'public' }}
-          />
-        )}
-        {addingChannel && (
-          <T3Projects
-            teamId={data.team.id}
-            onDone={(id) => {
-              setAddingChannel(false);
-              selectChannel(id);
-            }}
           />
         )}
         {/* Channels you left, only when there are any: one click back. */}

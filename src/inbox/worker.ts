@@ -301,36 +301,17 @@ export async function deliver(
     // another T3 authority, or is a scratch thread while the channel has a
     // project in the space: then this delivery starts a new one.
     const previous = await store.inbox.conversation(claim);
-    // A channel claimed from T3 is that project, wherever its folder is;
-    // claimed from T3's "No project", its threads are scratch threads.
-    const claimed = await store.projects.claimed(claim.channelId);
-    const targetKind =
-      claimed === null
-        ? space === null
-          ? 'scratch'
-          : 'project'
-        : claimed.scratch
-          ? 'scratch'
-          : 'project';
     const conversation =
       previous !== null &&
       JSON.stringify(previous.execution) === JSON.stringify(handle.identity) &&
       JSON.stringify(previous.model) === JSON.stringify(model) &&
       previous.mode === mode &&
-      previous.target.kind === targetKind
+      previous.target.kind === (space === null ? 'scratch' : 'project')
         ? previous.conversation
         : undefined;
-    // A new thread starts in the channel's project: the one it was claimed
-    // from, or its folder in the space, named once, which the provisioner
-    // makes a T3 project if it isn't one.
+    // A new thread starts in the channel's project: its folder in the space,
+    // named once, which the provisioner makes a T3 project if it isn't one.
     const newTarget = async (): Promise<Launch['target']> => {
-      if (claimed !== null) {
-        if (claimed.environmentId !== execution.environmentId)
-          throw new ExecutionFailure('incompatible');
-        return claimed.scratch
-          ? { kind: 'scratch' }
-          : { kind: 'project', projectId: claimed.projectId };
-      }
       if (space === null) return { kind: 'scratch' };
       const directory = await store.spaces.space(
         claim,
@@ -343,12 +324,11 @@ export async function deliver(
     };
     // A message's files are in the channel's folder before any agent it
     // wakes is sent to T3, so every thread of the channel finds them; the
-    // turn says where. Without a space, or for a project claimed from T3,
-    // whose folder isn't the space's, the turn says how to read them.
+    // turn says where. Without a space the turn says how to read them.
     // Placing again changes nothing, so every attempt does.
     const attached = context.message?.attachments ?? [];
     let placed: Record<string, string> | null = null;
-    if (space !== null && claimed === null) {
+    if (space !== null) {
       placed = {};
       if (attached.length > 0) {
         if (files === null) throw new ExecutionFailure('unavailable');
@@ -392,7 +372,7 @@ export async function deliver(
         row.launch === null ? null : FrozenLaunch.parse(JSON.parse(row.launch));
       if (
         pinned?.conversation === undefined &&
-        pinned?.input.target.kind === targetKind
+        pinned?.input.target.kind === (space === null ? 'scratch' : 'project')
       )
         return pinned.input.target;
       return newTarget();

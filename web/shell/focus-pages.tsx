@@ -4,6 +4,7 @@ import { ListRow } from '../shared/list.js';
 import { NewTaskPage } from '../tasks/new-task-page.js';
 import { OwnWorkerPage } from '../agents/own-worker-page.js';
 import { Page } from '../shared/page.js';
+import { ProjectsPage, ThreadPage } from '../projects/projects-page.js';
 import { SearchPage } from '../search/palette.js';
 import { SettingsPage } from '../settings/settings-page.js';
 import { TaskPage } from '../tasks/task-page.js';
@@ -12,7 +13,7 @@ import { hrefsOf } from './place-hrefs.js';
 
 /**
  * What opens in place of the view: a task or a new one, a hand-run worker,
- * the Inbox, search on a phone, something shared to Kinmesh, or settings.
+ * the Inbox, T3's projects, search on a phone, something shared to Kinmesh, or settings.
  */
 export function FocusPages() {
   const navigation = useNavigation();
@@ -97,6 +98,25 @@ export function FocusPages() {
           onDone={refresh}
         />
       )}
+      {focus?.kind === 'projects' &&
+        (focus.thread ? (
+          <ThreadPage
+            key={focus.thread}
+            data={data}
+            project={focus.project}
+            thread={focus.thread}
+            onClose={closeFocus}
+          />
+        ) : (
+          <ProjectsPage
+            data={data}
+            onClose={closeFocus}
+            href={hrefs.projects}
+            onOpen={(project, thread) => {
+              setFocus({ kind: 'projects', project, thread });
+            }}
+          />
+        ))}
       {newTask && channelPath && (
         <NewTaskPage
           draft={newTask}
