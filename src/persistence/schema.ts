@@ -855,6 +855,11 @@ export const channelSpaces = pgTable(
     channelId: text('channel_id').primaryKey(),
     teamId: text('team_id').notNull(),
     directory: text('directory').notNull(),
+    /**
+     * The latest change to the threads of the T3 project this folder is
+     * that the hub mirrored (T3's `updatedAt`); null until it first looked.
+     */
+    mirroredUntil: text('t3_mirrored_until'),
   },
   (t) => [
     foreignKey({
@@ -866,36 +871,6 @@ export const channelSpaces = pgTable(
       'channel_space_directory_name',
       sql`${t.directory} ~ '^[a-z0-9][a-z0-9-]{0,79}$'`,
     ),
-  ],
-);
-/**
- * The T3 project a channel is: its folder in the space, once T3 has it. The
- * hub mirrors the threads people open in it.
- */
-export const channelProjects = pgTable(
-  'channel_projects',
-  {
-    channelId: text('channel_id').notNull(),
-    teamId: text('team_id').notNull(),
-    environmentId: text('environment_id').notNull(),
-    projectId: text('project_id').notNull(),
-    /** Read by the release before this one only; dropped by the next. */
-    claimed: boolean('claimed').notNull().default(false),
-    /** Read by the release before this one only; dropped by the next. */
-    scratch: boolean('scratch').notNull().default(false),
-    /**
-     * The latest change to its threads the hub mirrored (T3's `updatedAt`);
-     * null until it first looked.
-     */
-    mirroredUntil: text('mirrored_until'),
-  },
-  (t) => [
-    primaryKey({ columns: [t.channelId, t.projectId] }),
-    foreignKey({
-      columns: [t.channelId, t.teamId],
-      foreignColumns: [channels.id, channels.teamId],
-    }).onDelete('cascade'),
-    uniqueIndex('channel_project_native').on(t.environmentId, t.projectId),
   ],
 );
 /** Worker liveness per configured binding: "a worker would claim this agent's wakes now". */

@@ -155,7 +155,9 @@ export function registerT3Projects(
       teamId,
     );
     if (connection === null) throw new DomainError('conflict');
-    const directories = await store.projects.directories(teamId);
+    const directories = (await store.projects.spaces())
+      .filter((c) => c.teamId === teamId)
+      .map((c) => c.directory);
     let reader;
     try {
       reader = await open(
