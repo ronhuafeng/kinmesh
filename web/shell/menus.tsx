@@ -307,6 +307,49 @@ export function TeamMenu({
     </Menu.Root>
   );
 }
+/** How loud a channel is for you, loudest first: one is ticked. */
+function LevelItems({
+  data,
+  channelId,
+  onFailed,
+}: {
+  data: WorkspaceSnapshot;
+  channelId: string;
+  onFailed: (message: string) => void;
+}) {
+  return (
+    <ContextMenu.RadioGroup
+      value={levelOf(data, channelId)}
+      onValueChange={(value) => {
+        const next = ChannelLevel.safeParse(value);
+        if (next.success)
+          void setLevel(data.team.id, channelId, next.data).catch(() => {
+            onFailed('没能改好，请再试一次。');
+          });
+      }}
+    >
+      {(['follow', 'default', 'mute'] as const).map((option) => (
+        <ContextMenu.RadioItem
+          key={option}
+          value={option}
+          className="menu-item"
+        >
+          <span className="menu-icon">
+            {option === 'follow' ? (
+              <SettingsIcons.bell size={16} />
+            ) : option === 'mute' ? (
+              <SettingsIcons.moon size={16} />
+            ) : null}
+          </span>
+          <span className="menu-label">{LEVEL_LABELS[option]}</span>
+          <ContextMenu.ItemIndicator className="menu-check">
+            <SettingsIcons.check size={16} />
+          </ContextMenu.ItemIndicator>
+        </ContextMenu.RadioItem>
+      ))}
+    </ContextMenu.RadioGroup>
+  );
+}
 /**
  * A channel's own menu, on its row in the sidebar (right-click, or a long
  * press on a phone): how loud it is for you, and leaving it.
@@ -334,7 +377,6 @@ export function ChannelMenu({
   onArchive: (channelId: string) => void;
   children: ReactNode;
 }) {
-  const level = levelOf(data, channelId);
   // Two people's own conversation is theirs as it is: no name to change,
   // nobody to open it to, nothing to archive.
   const direct = data.direct.some((d) => d.channelId === channelId);
@@ -358,37 +400,7 @@ export function ChannelMenu({
           <p className="menu-state">
             {direct ? channelName : '#' + channelName}
           </p>
-          <ContextMenu.RadioGroup
-            value={level}
-            onValueChange={(value) => {
-              const next = ChannelLevel.safeParse(value);
-              if (next.success)
-                void setLevel(data.team.id, channelId, next.data).catch(() => {
-                  onFailed('没能改好，请再试一次。');
-                });
-            }}
-          >
-            {/* Loudest first. */}
-            {(['follow', 'default', 'mute'] as const).map((option) => (
-              <ContextMenu.RadioItem
-                key={option}
-                value={option}
-                className="menu-item"
-              >
-                <span className="menu-icon">
-                  {option === 'follow' ? (
-                    <SettingsIcons.bell size={16} />
-                  ) : option === 'mute' ? (
-                    <SettingsIcons.moon size={16} />
-                  ) : null}
-                </span>
-                <span className="menu-label">{LEVEL_LABELS[option]}</span>
-                <ContextMenu.ItemIndicator className="menu-check">
-                  <SettingsIcons.check size={16} />
-                </ContextMenu.ItemIndicator>
-              </ContextMenu.RadioItem>
-            ))}
-          </ContextMenu.RadioGroup>
+          <LevelItems data={data} channelId={channelId} onFailed={onFailed} />
           <ContextMenu.Separator className="menu-separator" />
           {!direct && (
             <>
@@ -474,38 +486,53 @@ export function ChannelMenu({
   );
 }
 /**
- * A member's row's menu (right-click, or a long press on a phone): taking
- * them out of the channel, in the danger colour. The hub decides who may.
+ * A person's or an agent's row's menu (right-click, or a long press on a
+ * phone): how loud your own conversation with a person is, once you have
+ * one, and taking them out of the open channel, in the danger colour. The
+ * hub decides who may.
  */
 export function MemberMenu({
-  channelName,
   name,
-  onRemove,
+  conversation,
+  removeFrom,
   children,
 }: {
-  channelName: string;
   name: string;
-  onRemove: () => void;
+  /** Your own conversation with them. */
+  conversation?: {
+    data: WorkspaceSnapshot;
+    channelId: string;
+    onFailed: (message: string) => void;
+  };
+  /** The open channel they are in, and taking them out of it. */
+  removeFrom?: { channelName: string; onRemove: () => void };
   children: ReactNode;
 }) {
+  if (!conversation && !removeFrom) return children;
   return (
     <ContextMenu.Root>
       <ContextMenu.Trigger asChild>{children}</ContextMenu.Trigger>
       <ContextMenu.Portal>
         <ContextMenu.Content className="menu" collisionPadding={8}>
           <p className="menu-state">{name}</p>
-          <ContextMenu.Item
-            className="menu-item"
-            data-danger="true"
-            onSelect={onRemove}
-          >
-            <span className="menu-icon">
-              <SettingsIcons.logOut size={16} />
-            </span>
-            <span className="menu-label">
-              把 {name} 移出 #{channelName}
-            </span>
-          </ContextMenu.Item>
+          {conversation && <LevelItems {...conversation} />}
+          {conversation && removeFrom && (
+            <ContextMenu.Separator className="menu-separator" />
+          )}
+          {removeFrom && (
+            <ContextMenu.Item
+              className="menu-item"
+              data-danger="true"
+              onSelect={removeFrom.onRemove}
+            >
+              <span className="menu-icon">
+                <SettingsIcons.logOut size={16} />
+              </span>
+              <span className="menu-label">
+                把 {name} 移出 #{removeFrom.channelName}
+              </span>
+            </ContextMenu.Item>
+          )}
         </ContextMenu.Content>
       </ContextMenu.Portal>
     </ContextMenu.Root>

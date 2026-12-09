@@ -883,10 +883,13 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   press on a phone) takes that person or agent out of the channel (把 _name_ 移出
   #_channel_, in the danger colour). Someone else has no page: their row — face, name
   and presence — opens your own conversation with them, as their face on the Team page
-  does: a private channel of the two of you, made the first time. It sits among the
-  channels as their face and name, with no "#", wherever it is named by itself; its
-  Menu has the levels and 退出 _name_ only, and on the Team page nobody else carries
-  **加入**. Owner and reviewer
+  does: a private channel of the two of you, made the first time. Their row is the
+  one place the sidebar lists it, never among the channels: their name is in
+  semibold while it is unread and in the muted ink once you muted it, its topics hang
+  under the row while it is open, and the row's Menu has its levels above taking them
+  out of the open channel. A phone's Home is one list by what was said last and
+  keeps it there, as their face and name with no "#". On the Team page nobody else
+  carries **加入**. Owner and reviewer
   pickers list the people in the channel as well as its agents, and a message shows
   its author's name.
 - **Inbox**: the tab after Team, with how many things wait on you. Everything across
