@@ -809,7 +809,7 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   agent's reply (else to what asked). One still under way carries **停止** and, when
   it waits in T3, the approval; a blocked one, its fix. Last, under a hairline: Team
   MCP and when it last connected (**签发凭据**; none to issue for an agent Kinmesh
-  connected whose Codex home it writes), its memory when set, **自己运行工作进程 →**,
+  connected whose Codex home it writes), its memory when set, **工作进程 →**,
   and **停用智能体** (danger colour), which takes a second press that says what it
   does (确认停用：_name_ 不再接新的请求); a disabled agent is left out of the @ list, and
   **重新启用智能体** brings it back.
@@ -828,10 +828,16 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   Kinmesh keeps agents' Codex homes, one muted line under it names this agent's, to
   copy into a Codex provider's CODEX_HOME in T3. After
   that the agent page's line of what it runs on takes the step's place.
-  **自己运行工作进程** opens a page for operators: while Kinmesh runs the worker, first
-  **改为自己运行**, which takes back Kinmesh's worker credentials; then runtime
-  preferences, the worker credential (issue, rotate, revoke), the `npm run t3:auth`
-  step and an `inbox.json` binding without secrets.
+  **工作进程** opens a page for operators that shows only what holds for who
+  runs the worker. While Kinmesh runs it: one line, 由 Kinmesh 运行, and **改为自己运行**,
+  whose second press says what happens meanwhile (确认改为自己运行：你的工作进程连上前，
+  _name_ 收到的请求会等着). Run by hand: three steps — the worker credential, the
+  `npm run t3:auth` step, and the `inbox.json` binding without secrets, with where it
+  runs (T3 environment and model, **编辑**) above it — until the worker reports in;
+  then one line, 由你运行，已连接. Either way only worker credentials that still
+  work are listed, each with **轮换** and **吊销** (a second press: 确认吊销：用它的工作进程会停下),
+  and **改回由 Kinmesh 运行** chooses a model to connect it again. While a hand-run worker
+  answers, the agent page's line says the model · 自己运行, with nothing to change there.
 - **Credential once**: a newly issued token appears once, with copy and download,
   and is gone when dismissed.
 - **Team**: a gallery of faces with names and presence — you (a tile like everyone's;

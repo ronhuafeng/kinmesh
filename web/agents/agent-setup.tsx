@@ -3,6 +3,7 @@ import { type useT3, managedOf, t3Where } from '../shared/t3.js';
 import { type ReactNode, useState } from 'react';
 import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 import { ConnectT3 } from './connect-t3.js';
+import { workerConnected } from '../shared/format.js';
 import { ChooseModel } from './choose-model.js';
 
 /**
@@ -34,6 +35,8 @@ export function AgentSetup({
     reconnectFrom !== null && reconnectFrom.connectedAt === connectedAt;
   // Disabled, it runs on nothing: its state line says so.
   if (agent.lifecycle !== 'active') return null;
+  // A worker a person runs by hand answers: its model is changed there.
+  const handRun = managed === null && workerConnected(data.wake, agent.id);
   let next: ReactNode = null;
   if (t3.status === null)
     next = (
@@ -52,7 +55,7 @@ export function AgentSetup({
         agentName={agent.name}
       />
     );
-  else if (!managed || changing)
+  else if ((!managed && !handRun) || changing)
     next = (
       <ChooseModel
         agent={agent}
@@ -96,16 +99,21 @@ export function AgentSetup({
   return (
     <p className="agent-runtime" aria-label="运行在">
       <span className="agent-runtime-part">
-        <span>{agent.preferences.modelId}</span>
-        <button
-          type="button"
-          className="link-button"
-          onClick={() => {
-            setChanging(true);
-          }}
-        >
-          更换
-        </button>
+        <span>
+          {agent.preferences.modelId}
+          {handRun && ' · 自己运行'}
+        </span>
+        {!handRun && (
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => {
+              setChanging(true);
+            }}
+          >
+            更换
+          </button>
+        )}
       </span>
       {t3Line}
     </p>

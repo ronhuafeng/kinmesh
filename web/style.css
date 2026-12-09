@@ -2313,7 +2313,9 @@ button.toast-notice:hover:not(:disabled) {
   max-width: 640px;
 }
 button.quiet.subtle-danger,
-button.quiet.subtle-danger:hover:not(:disabled) {
+button.quiet.subtle-danger:hover:not(:disabled),
+button.link-button.subtle-danger,
+button.link-button.subtle-danger:hover:not(:disabled) {
   color: var(--danger);
 }
 @media (max-width: 575px) {
@@ -2621,14 +2623,38 @@ a.button-link {
   font-size: 0.82rem;
   color: var(--ink-muted);
 }
+/* A credential and its actions on one line: the actions never wrap. */
 .grant-list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-}
-.grant-list li[data-live] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
   color: var(--ink);
+}
+.grant-actions {
+  display: flex;
+  gap: 0.75rem;
+  white-space: nowrap;
+}
+.grant-actions .link-button {
+  padding: 0;
+  font-size: inherit;
+}
+/* Who runs the worker, then what there is to do about it. */
+.own-worker {
+  display: grid;
+  gap: 1rem;
+}
+.own-worker > p {
+  margin: 0;
+}
+.own-worker > p .link-button {
+  padding: 0;
+  text-align: left;
+}
+.own-worker-state {
+  color: var(--ok);
+  font-weight: 500;
 }
 /* Read by screen readers, not shown: also the labels of fields that are
    typed in place or speak for themselves. */
