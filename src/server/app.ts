@@ -18,6 +18,7 @@ import { createHttp } from './http.js';
 import { registerSecurityHeaders } from './security-headers.js';
 import { registerErrors } from './errors.js';
 import { registerRequestGuards } from './request-guards.js';
+import { registerLoopbackName } from './loopback-name.js';
 import { startT3Provisioning } from './t3-provisioning.js';
 import { startGrantRenewal } from './worker-grants.js';
 import { startInboxExpiry } from './inbox-expiry.js';
@@ -80,6 +81,7 @@ export async function createApp(
   registerSecurityHeaders(app, config);
   registerErrors(app);
   registerRequestGuards(app, config);
+  registerLoopbackName(app, config);
   registerHealth(app, store, config.version, workerReady);
   const feishu = options.feishu ?? feishuClient(config.feishu);
   registerLogin(app, store, config, feishu);
