@@ -71,6 +71,8 @@ await test(
     const f = await communicationFixture();
     const other = await f.open();
     try {
+      // The agent is in the channel, so it can be asked there.
+      await f.invite();
       await f.app.listen({ host: '127.0.0.1', port: 0 });
       const address = f.app.server.address();
       assert.ok(address && typeof address === 'object');
