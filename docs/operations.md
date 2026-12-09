@@ -217,6 +217,23 @@ The hub validates the configuration before listening. The worker's `database` mu
 
 An unexpected worker exit gets a replacement, at most **three in any ten minutes**, after 250, 500 and 1000 ms (fewer recent replacements, shorter wait); a replacement stops counting ten minutes after it, so a hub running for months survives rare crashes. One more within the ten minutes stops the hub with exit 1, so the outer service manager can alert and restart. `SIGTERM`/`SIGINT` stop the worker first: it gets 10 seconds to abort claims and close its connections, then SIGKILL and five more seconds. Allow at least 20 seconds for hub shutdown. If the hub dies, the worker stops claiming and exits within 10 seconds. Native work is never interrupted by shutdown.
 
+The worker's own output is discarded; the hub logs only what it reports over IPC and validates. A delivery attempt ended by an error none of the worker's rules expects (none of the T3, provisioner or delivery-rule outcomes in [collaboration](collaboration.md#delivery-states), such as a fault in Kinmesh or a lost database connection) makes one line on the hub's standard error per attempt:
+
+```json
+{
+  "level": "error",
+  "event": "inbox_delivery_failed",
+  "deliveryId": "…",
+  "agentId": "…",
+  "stage": "connect",
+  "error": "RangeError",
+  "code": "ERR_OUT_OF_RANGE",
+  "at": ["at spacePlacer (…/client.js:135:23)", "…"]
+}
+```
+
+`stage` is how far the attempt got (`authority`, `connect` — which includes placing files — `execution` or `publication`); `error`, `code`, `cause` and `at` (at most 10 stack frames) are the error's class and where it was thrown, never its message, the delivery's content or a credential. The delivery waits with the reason `worker-fault` and is retried on its usual schedule. An independent worker writes the same line to its own standard error.
+
 ### Independent supervision
 
 ```ini

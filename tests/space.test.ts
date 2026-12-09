@@ -20,6 +20,7 @@ import { z } from 'zod';
 import { Readable } from 'node:stream';
 import { spaceServer } from '../deploy/t3/space.js';
 import { spacePlacer } from '../src/adapters/space/client.js';
+import { ExecutionFailure } from '../src/domain/execution.js';
 
 /**
  * The provisioner's contract (docs/operations.md#the-space), with a stand-in
@@ -253,6 +254,33 @@ await test('the hub places a file of any size in the channel’s folder', async 
     assert.deepEqual(readFileSync(path), bytes);
   } finally {
     server.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/**
+ * Proves the placer reports only a request that failed as the provisioner
+ * unreachable: what no request can carry is the hub's own fault, thrown as
+ * it is so the worker logs it, and the file's stream is released.
+ */
+await test('a file no request can carry is the hub’s fault, not an outage', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kinmesh-space-'));
+  const tokenFile = join(dir, 'token');
+  writeFileSync(tokenFile, 'right\n');
+  try {
+    const place = spacePlacer({ endpoint: 'http://127.0.0.1:9', tokenFile });
+    const body = Readable.from([Buffer.from('notes')]);
+    await assert.rejects(
+      place(
+        'notes-8d7af9c9',
+        { id: randomUUID(), name: 'broken-\ud800.md' },
+        { body, size: 5, sha256: 'x' },
+        AbortSignal.timeout(10_000),
+      ),
+      (e: unknown) => e instanceof URIError && !(e instanceof ExecutionFailure),
+    );
+    assert.equal(body.destroyed, true);
+  } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 });

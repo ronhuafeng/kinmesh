@@ -9,7 +9,10 @@ import {
   Initialize,
   Run,
   WORKER_SHUTDOWN_MS,
+  logWorkerFailure,
+  workerFailure,
   type WorkerEvent,
+  type WorkerFailure,
 } from '../runtime/worker-lifecycle.js';
 import { reportFailure } from '../diagnostics.js';
 process.umask(0o077);
@@ -30,7 +33,7 @@ if (supervised)
     orphanDeadline.unref();
   });
 if (supervised && !process.connected) stopping.abort();
-async function notify(message: WorkerEvent) {
+async function notify(message: WorkerEvent | WorkerFailure) {
   await new Promise<void>((done, reject) => {
     if (!process.send || !process.connected) {
       reject(new Error('Parent unavailable'));
@@ -84,6 +87,15 @@ try {
       initialize
         ? () => notify({ type: 'inbox.running', identity: initialize.identity })
         : undefined,
+      // The hub logs what its worker reports; on its own, the worker does.
+      (failure) => {
+        const event = workerFailure(failure);
+        if (supervised)
+          notify(event).catch(() => {
+            /* Without the hub there is no one to tell. */
+          });
+        else logWorkerFailure(event);
+      },
     );
     console.info('Kinmesh Inbox worker stopped.');
   } else throw new Error('Invalid command');
