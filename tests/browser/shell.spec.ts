@@ -77,6 +77,13 @@ test('a person’s face opens your own conversation with them', async ({
     await expect(
       grace.getByRole('region', { name: '本频道成员' }).locator('.person'),
     ).toHaveCount(1);
+    // In a channel Grace isn't in, her row is still there: it is the one
+    // place their conversation is listed.
+    await page.getByRole('button', { name: '新建频道' }).click();
+    await page.getByLabel('频道名称').fill('solo');
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: '# solo' })).toBeVisible();
+    await expect(row).toBeVisible();
   } finally {
     await theirs.close();
   }
