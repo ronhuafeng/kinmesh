@@ -59,7 +59,6 @@ try {
     ProfileInput.parse({
       name,
       role,
-      capabilities: [],
       preferences: inbox
         ? {
             environmentId: c.KINMESH_T3_ENVIRONMENT_ID,

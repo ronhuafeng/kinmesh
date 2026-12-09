@@ -103,6 +103,24 @@ export function OwnWorker({
   );
   return (
     <ol className="setup-steps">
+      {managedGrantId !== null && (
+        // Kinmesh runs it now: switching takes back Kinmesh's credentials,
+        // so no worker of the hub's answers once a person's does.
+        <Row step="todo" title="由 Kinmesh 运行">
+          <p className="muted">
+            <button
+              type="button"
+              className="link-button"
+              disabled={!permitted || busy}
+              onClick={() => {
+                mutate(base + '/disconnect');
+              }}
+            >
+              改为自己运行
+            </button>
+          </p>
+        </Row>
+      )}
       <Row step={configured ? 'done' : 'todo'} title="运行偏好">
         {configured && !editing ? (
           <p className="muted">
@@ -133,7 +151,6 @@ export function OwnWorker({
               return ProfileInput.parse({
                 name: agent.name,
                 role: agent.role,
-                capabilities: agent.capabilities,
                 memoryLocation: agent.memoryLocation,
                 preferences: {
                   environmentId: read('environmentId'),

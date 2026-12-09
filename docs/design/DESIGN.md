@@ -285,7 +285,7 @@ Check a change against these before it ships.
    ("3 open", an empty "0"), no "updated 3m ago", no explanatory sentences.
 5. Say each thing once. Nothing repeats the navigation (no "# channel" or agent title
    when the sidebar shows it, no "Team" heading under the Team tab) or another part of
-   the page (the model lives in About, not also in the status card). Leave out what
+   the page (the model is said once, on the line of what the agent runs on). Leave out what
    people don't use (models on the Team page).
 6. Every row earns its space.
 
@@ -601,8 +601,8 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   links: there are no previews, which would need the server to fetch other sites.
 - **Mentions and replies**: a mention already written as `@Name` gets no second chip.
   An agent's reply shows the message it answers, unless it is the very next message,
-  and carries a line only for an exception (failed, stopped, shortened); what ran it
-  lives with the run on the agent's page. A message's actions, **回应** (six reactions
+  and carries a line only for an exception (failed, stopped, shortened); a failed or
+  stopped run's line is the link to its thread on the team's T3. A message's actions, **回应** (six reactions
   side by side, yours ticked), **置顶** (or **取消置顶**), **复制** (its text as written),
   **复制链接** (its address), **回复** and **转为任务**, and on your own messages **编辑**
   and **撤回**, show on hover, and on touch once the message is tapped (until then
@@ -792,19 +792,27 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   PR is said once, under PR, not again here. A read that
   fails retries by itself, a little later each time, and says "暂时读不到记录。" only
   once it keeps failing; it reads again whenever the task changes.
-- **Agent page**: what the agent is doing comes first, how it is set up last. It opens
-  on the agent: its face, its name (22 px semibold) and one line in the colour of its
-  state — the request it is on and whether that waits on an approval, 空闲, or
-  未运行 — then its requests in this channel and its runs; under a hairline, 设置
-  holds the status card with its actions and About (every fact visible, picture to
-  change, Team MCP credential; none to issue for an agent Kinmesh connected whose
-  Codex home it writes). In About its name and role change in place: they read
-  as values until touched, Enter or leaving the field keeps a new name, Esc puts it
-  back, and a name refused (one the team already uses) goes back to the one it has,
-  the reason under it. **停用智能体** (danger colour) takes a second press that says what it does
-  (确认停用：_name_ 不再接新的请求); a disabled agent is left out of the @ list, and
-  **重新启用智能体** brings it back. Runs are a table, one T3 reference per run (its thread; the run on hover). A run shows what the agent last reported apart from what T3 confirms on
-  **在 T3 中查看**; **在 T3 中打开** appears only when T3 supplied the link.
+- **Agent page**: who the agent is and what it is doing come first, what operators
+  need last. It opens on the agent: its face (press it to change the picture), its
+  name as the 22 px semibold title, one line in the colour of its state — the request
+  it is on and whether that waits on an approval, 空闲 · 可以回复, or 未运行 — ending in
+  its role, and the channels it is in (在 # a · # b, each a link), with
+  **加入 #_channel_** when it isn't in the channel on screen. Name and role change in
+  place: they read as the title and a value until touched, Enter or leaving the field
+  keeps a new name, Esc puts it back, and a name refused (one the team already uses)
+  goes back to the one it has, the reason under it. One line says what it runs on, each
+  value with the action that changes it (the model, **更换**; T3 and its mode,
+  **重新连接**), or shows the next setup step. Under a hairline, what it was asked,
+  newest first, only from channels the reader can read: the channel, the request's
+  first line without the mentions that addressed it, what came of it (完成, 没有做完,
+  已停止, or where it is now) with its PR, and the time; the request is the link to the
+  agent's reply (else to what asked). One still under way carries **停止** and, when
+  it waits in T3, the approval; a blocked one, its fix. Last, under a hairline: Team
+  MCP and when it last connected (**签发凭据**; none to issue for an agent Kinmesh
+  connected whose Codex home it writes), its memory when set, **自己运行工作进程 →**,
+  and **停用智能体** (danger colour), which takes a second press that says what it
+  does (确认停用：_name_ 不再接新的请求); a disabled agent is left out of the @ list, and
+  **重新启用智能体** brings it back.
 - **Agent setup**: one next step at a time. First **连接 T3**, once per team: a T3
   on this machine is found on its own, otherwise paste its MCP URL; approve in T3,
   choosing how agents may run (监督、自动或完全访问: supervised, auto or full access). When the workspace is reached over HTTPS, T3's approval ends on a
@@ -819,11 +827,11 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   Then choose what the agent runs on from one list of every provider's models; where
   Kinmesh keeps agents' Codex homes, one muted line under it names this agent's, to
   copy into a Codex provider's CODEX_HOME in T3. After
-  that a single line says the agent is ready (or its worker is starting), with
-  **更换模型**, **重新连接** and **断开连接**, and offers to add the agent to
-  the channel on screen when it isn't in it. **自己运行工作进程** opens a page
-  for operators: runtime preferences, the worker credential (issue, rotate, revoke),
-  the `npm run t3:auth` step and an `inbox.json` binding without secrets.
+  that the agent page's line of what it runs on takes the step's place.
+  **自己运行工作进程** opens a page for operators: while Kinmesh runs the worker, first
+  **改为自己运行**, which takes back Kinmesh's worker credentials; then runtime
+  preferences, the worker credential (issue, rotate, revoke), the `npm run t3:auth`
+  step and an `inbox.json` binding without secrets.
 - **Credential once**: a newly issued token appears once, with copy and download,
   and is gone when dismissed.
 - **Team**: a gallery of faces with names and presence — you (a tile like everyone's;

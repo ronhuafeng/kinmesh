@@ -77,7 +77,7 @@ await test('agent profile CRUD: immutable stable identity, explicit team members
   }
 });
 
-await test('agent schemas reject invalid bindings, unbounded memory/capabilities and runtime identity fields', () => {
+await test('agent schemas reject invalid bindings, unbounded memory, fields a profile no longer has and runtime identity fields', () => {
   for (const input of [
     {
       ...profileInput,
@@ -95,11 +95,7 @@ await test('agent schemas reject invalid bindings, unbounded memory/capabilities
       ...profileInput,
       preferences: { environmentId: 'a b', providerId: null, modelId: null },
     },
-    { ...profileInput, capabilities: ['duplicate', 'duplicate'] },
-    {
-      ...profileInput,
-      capabilities: Array.from({ length: 33 }, (_, i) => String(i)),
-    },
+    { ...profileInput, capabilities: ['review'] },
     { ...profileInput, memoryLocation: 'x'.repeat(1025) },
     { ...profileInput, memoryLocation: 'bad\nref' },
     { ...profileInput, t3ThreadId: 'not-an-identity' },
@@ -178,7 +174,7 @@ await test('team-scoped unique profile names, cross-team IDs and nonmember mutat
     await f.store.agents.update(member, f.teamId, theirs.id, {
       ...profileInput,
       name: 'Member’s agent',
-      capabilities: ['review'],
+      role: 'reviewer',
     });
     const issued = await f.store.agents.issue(
       member,

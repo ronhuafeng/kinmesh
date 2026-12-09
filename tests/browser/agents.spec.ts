@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { rawDatabase } from '../raw.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Agent } from '../../src/domain/agents.js';
 import { test, expect } from './fixture.js';
 import {
   agentRow,
@@ -12,69 +11,43 @@ import {
   signIn,
   untilReady,
 } from './ui.js';
-import { snapshot, runState, openMockNativeCard } from './helpers.js';
+import { snapshot } from './helpers.js';
 
 // API identity spoofing and cross-team denials are server tests:
 // tests/workspace.test.ts and tests/agents.test.ts.
-test('AG-UI snapshots render persisted reports honestly', async ({
+/**
+ * Proves the agent page shows what the agent was asked, in its own words,
+ * and that a request leads back to where it was asked.
+ */
+test("an agent's page lists what it was asked, each leading to the conversation", async ({
   page,
-  context,
   hub,
 }) => {
   await signIn(page, hub);
   await register(page, 'Observer', 'assistant');
-  const state = await snapshot(context.request, hub.origin);
-  const agent = Agent.parse(state.agents[0]);
-  const base = `${hub.origin}/api/teams/${state.team.id}/agents/${agent.id}`;
-  const correlated = await context.request.post(base + '/executions', {
-    data: {
-      reference: {
-        backend: 't3',
-        environmentId: 'browser-fixture-environment',
-        threadId: 'browser-fixture-thread',
-        runId: 'browser-fixture-run',
-      },
-      providerSessionId: null,
-      invocationId: null,
-    },
+  await page.getByRole('link', { name: '聊天', exact: true }).click();
+  const composer = page.getByRole('form', { name: '给团队发消息' });
+  await composer
+    .getByLabel('消息', { exact: true })
+    .fill('@Observer please check the release notes');
+  await composer.getByRole('button', { name: '发送消息' }).click();
+  const agent = await openAgent(page, 'Observer');
+  // Where it is, as links to the channel.
+  await expect(agent.getByText(/^在 # /)).toBeVisible();
+  const work = agent.getByRole('list', { name: '请求' });
+  const asked = work.getByRole('link', {
+    name: '“please check the release notes”',
   });
-  const correlation = z.object({ id: z.uuid() }).parse(await correlated.json());
-  expect(correlated.status()).toBe(201);
-  const event = await context.request.post(
-    base + '/executions/' + correlation.id + '/events',
-    { data: { state: 'waiting' } },
-  );
-  expect(event.status()).toBe(201);
-  await agentRow(page, 'Observer').click();
-  await expect(runState(page, '等待中')).toBeVisible();
+  await expect(asked).toBeVisible();
+  // Its own name goes without saying on its page.
+  await expect(work).toContainText('离线，还没人接手');
+  await expect(work).not.toContainText('Observer');
+  await asked.click();
   await expect(
-    page.getByText('browser-fixture-thread', { exact: true }),
+    page
+      .getByRole('list', { name: '频道消息' })
+      .getByText('please check the release notes'),
   ).toBeVisible();
-  // One T3 reference per run: the thread, with the run on hover.
-  await expect(page.getByText('browser-fixture-run')).toHaveCount(0);
-  await expect(page.getByRole('columnheader', { name: 'T3 运行' })).toHaveCount(
-    0,
-  );
-  // No verified link, no link: nothing to click and nothing to explain.
-  await expect(
-    page.getByRole('link', { name: '在 T3 中打开', exact: true }),
-  ).toHaveCount(0);
-  // Checking reads the team's T3 connection: before Connect T3 there is
-  // nothing to check with, so it isn't offered. (A failing check after
-  // connecting is covered by the MOCK tests below and native-http.test.ts.)
-  await expect(
-    page.getByRole('button', { name: '在 T3 中查看', exact: true }),
-  ).toHaveCount(0);
-  // A later report replaces the shown state.
-  expect(
-    (
-      await context.request.post(
-        base + '/executions/' + correlation.id + '/events',
-        { data: { state: 'succeeded' } },
-      )
-    ).status(),
-  ).toBe(201);
-  await expect(runState(page, '已完成')).toBeVisible();
 });
 
 /**
@@ -101,12 +74,10 @@ test('an agent whose channel invite fails still opens, with the way into the cha
   await form.getByRole('button', { name: '添加智能体', exact: true }).click();
   const agent = page.getByRole('region', { name: 'Ada', exact: true });
   await expect(agent).toBeVisible();
-  await expect(agent).toContainText('Ada 不在这个频道');
+  const join = agent.getByRole('button', { name: /^加入 # / });
   refuse = false;
-  await agent.getByRole('button', { name: '把 Ada 加入频道' }).click();
-  await expect(
-    agent.getByRole('button', { name: '把 Ada 加入频道' }),
-  ).toHaveCount(0);
+  await join.click();
+  await expect(join).toHaveCount(0);
 });
 
 /**
@@ -169,14 +140,13 @@ test('an agent is renamed, given another role, disabled and enabled from its pag
 }) => {
   await signIn(page, hub);
   await register(page, 'Ada', 'developer');
-  await openAgent(page, 'Ada');
-  const about = page.getByRole('complementary', { name: '关于' });
-  const name = about.getByLabel('名称');
+  const ada = await openAgent(page, 'Ada');
+  // The name is the page's title, typed where it is shown.
+  const name = ada.getByLabel('名称');
   await name.fill('Ada Lovelace');
   await name.press('Enter');
-  await expect(
-    page.getByRole('heading', { name: 'Ada Lovelace', exact: true }),
-  ).toBeVisible();
+  const about = page.getByRole('region', { name: 'Ada Lovelace', exact: true });
+  await expect(about.getByLabel('名称')).toHaveValue('Ada Lovelace');
   await about.getByLabel('角色').selectOption('reviewer');
   await expect
     .poll(async () => {
@@ -201,16 +171,9 @@ test('an agent is renamed, given another role, disabled and enabled from its pag
     0,
   );
   await field.fill('');
-  await openAgent(page, 'Ada Lovelace');
-  await page
-    .getByRole('complementary', { name: '关于' })
-    .getByRole('button', { name: '重新启用智能体' })
-    .click();
-  await expect(
-    page
-      .getByRole('complementary', { name: '关于' })
-      .getByRole('button', { name: '停用智能体' }),
-  ).toBeVisible();
+  const again = await openAgent(page, 'Ada Lovelace');
+  await again.getByRole('button', { name: '重新启用智能体' }).click();
+  await expect(again.getByRole('button', { name: '停用智能体' })).toBeVisible();
 });
 
 test('a T3 on another computer: the person pastes the address its approval opened', async ({
@@ -402,12 +365,11 @@ test('connect T3 and an agent in two clicks: the hub keeps the credential and wa
   await choose.getByRole('button', { name: '连接 Ada' }).click();
   // The hub started its own worker for Ada; no file was edited.
   await untilReady(page);
-  // What it runs on is said once, in About.
-  const about = page.getByRole('complementary', { name: '关于' });
-  await expect(about).toContainText('isolated-ada');
-  await expect(about).toContainText('model-x');
+  // What it runs on is said once, each with what changes it.
+  const runtime = page.getByLabel('运行在', { exact: true });
+  await expect(runtime).toContainText('model-x');
   // How Ada runs is what the person chose in T3.
-  await expect(about).toContainText('127.0.0.1:3773 · 完全访问');
+  await expect(runtime).toContainText('T3 · 完全访问');
   const tokenFile = join(hub.state, 'managed', 'agents', ada.id + '.json');
   // File mode and saved preferences: tests/connect.test.ts.
   const { token } = z
@@ -488,33 +450,24 @@ test('the agent panel still walks an operator through a self-run worker binding'
   await expect(snippet).not.toContainText('kma_');
 });
 
-test('AG-UI access revocation clears prior reports while a transient outage preserves a labeled stale snapshot', async ({
+test('AG-UI access revocation clears what the agent was asked while a transient outage keeps it', async ({
   page,
   context,
   hub,
 }) => {
   await signIn(page, hub);
-  await register(page, 'Revoked Activity', 'assistant');
+  await register(page, 'Revoker', 'assistant');
   const state = await snapshot(context.request, hub.origin);
-  const agent = state.agents.find((a) => a.name === 'Revoked Activity');
+  const agent = state.agents.find((a) => a.name === 'Revoker');
   if (!agent) throw new Error('Test agent missing');
-  const thread = 'former-authorized-execution-thread';
-  const base = `${hub.origin}/api/teams/${state.team.id}/agents/${agent.id}`;
-  const created = await context.request.post(base + '/executions', {
-    data: {
-      reference: {
-        backend: 't3',
-        environmentId: 'fixture-environment',
-        threadId: thread,
-        runId: 'fixture-run',
-      },
-      providerSessionId: null,
-      invocationId: null,
-    },
-  });
-  expect(created.status()).toBe(201);
-  await agentRow(page, 'Revoked Activity').click();
-  await expect(page.getByText(thread, { exact: true })).toBeVisible();
+  const asked = 'former authorized request';
+  await page.getByRole('link', { name: '聊天', exact: true }).click();
+  const composer = page.getByRole('form', { name: '给团队发消息' });
+  await composer.getByLabel('消息', { exact: true }).fill('@Revoker ' + asked);
+  await composer.getByRole('button', { name: '发送消息' }).click();
+  const page_ = await openAgent(page, 'Revoker');
+  const shown = page_.getByRole('link', { name: `“${asked}”` });
+  await expect(shown).toBeVisible();
 
   await page.route('**/api/agui/**', async (route) => {
     await route.fulfill({
@@ -527,7 +480,7 @@ test('AG-UI access revocation clears prior reports while a transient outage pres
   await expect(
     page.getByText('现在无法加载活动，下次刷新时会再试。'),
   ).toBeVisible();
-  await expect(page.getByText(thread, { exact: true })).toBeVisible();
+  await expect(shown).toBeVisible();
 
   await page.unroute('**/api/agui/**');
   let denied = 0;
@@ -543,8 +496,7 @@ test('AG-UI access revocation clears prior reports while a transient outage pres
   await expect(
     page.getByText('你已无权查看这些活动。请重新登录。'),
   ).toBeVisible();
-  await expect(page.getByText(thread, { exact: true })).toHaveCount(0);
-  await expect(runState(page, '未知')).toHaveCount(0);
+  await expect(shown).toHaveCount(0);
   expect(denied).toBeGreaterThan(0);
   expect(
     (
@@ -553,103 +505,4 @@ test('AG-UI access revocation clears prior reports while a transient outage pres
       )
     ).status(),
   ).toBe(200);
-});
-
-test('MOCK UI only: strict native observation renders separate exact state/link and clears on 503 or invalid DTO', async ({
-  page,
-  context,
-  hub,
-}) => {
-  const observation = await openMockNativeCard(page, context.request, hub);
-  // The agent's page, on a phone.
-  await page.setViewportSize({ width: 375, height: 1000 });
-  let body: unknown = observation;
-  let status = 200;
-  await page.route('**/executions/*/native', async (route) => {
-    expect(route.request().method()).toBe('GET');
-    expect(route.request().headers().authorization).toBeUndefined();
-    await route.fulfill({
-      status,
-      contentType: 'application/json',
-      body: JSON.stringify(body),
-    });
-  });
-  const check = page.getByRole('button', { name: '在 T3 中查看' });
-  await check.click();
-  await expect(page.getByText(/T3 确认/)).toBeVisible();
-  await expect(page.getByText('这次运行：interrupted · 已结束')).toBeVisible();
-  await expect(page.getByText(/这个对话中未处理的请求：2/)).toBeVisible();
-  await expect(runState(page, '未知')).toBeVisible();
-  const link = page.getByRole('link', { name: '在 T3 中打开', exact: true });
-  await expect(link).toHaveAttribute('href', observation.verifiedUrl);
-  await expect(link).toHaveAttribute('target', '_blank');
-  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
-  status = 503;
-  await check.click();
-  await expect(page.getByText(/现在无法查看 T3/)).toBeVisible();
-  await expect(link).toHaveCount(0);
-  await expect(page.getByText(/T3 确认/)).toHaveCount(0);
-  // One invalid DTO proves the page clears on a rejected decode; every
-  // rejected shape is in tests/native.test.ts.
-  status = 200;
-  await check.click();
-  await expect(link).toBeVisible();
-  body = { ...observation, verifiedUrl: 'javascript:alert(1)' };
-  await check.click();
-  await expect(page.getByText(/现在无法查看 T3/)).toBeVisible();
-  await expect(link).toHaveCount(0);
-  await expect(page.getByText(/T3 确认/)).toHaveCount(0);
-  expect((await context.request.get(hub.origin + '/api/me')).status()).toBe(
-    200,
-  );
-});
-
-test('MOCK UI only: native HTTP 401 or 403 purges native result and protected AG-UI card', async ({
-  page,
-  context,
-  hub,
-}) => {
-  const observation = await openMockNativeCard(page, context.request, hub);
-  let status = 200;
-  await page.route('**/executions/*/native', async (route) => {
-    await route.fulfill({
-      status,
-      contentType: 'application/json',
-      body: JSON.stringify(status === 200 ? observation : {}),
-    });
-  });
-  for (const denied of [401, 403]) {
-    if (denied !== 401) {
-      // The card was purged; a reload brings it back.
-      await page.reload();
-      await openAgent(page, 'Mock Native Observer');
-      await expect(
-        page.getByText('MOCK-thread', { exact: true }),
-      ).toBeVisible();
-    }
-    status = 200;
-    await page.getByRole('button', { name: '在 T3 中查看' }).click();
-    await expect(
-      page.getByRole('link', { name: '在 T3 中打开', exact: true }),
-    ).toBeVisible();
-    status = denied;
-    await page.getByRole('button', { name: '在 T3 中查看' }).click();
-    await expect(
-      page.getByText('你已无权查看这些活动。请重新登录。'),
-    ).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: '在 T3 中打开', exact: true }),
-    ).toHaveCount(0);
-    await expect(page.getByText(/T3 确认/)).toHaveCount(0);
-    await expect(page.getByText('MOCK-thread', { exact: true })).toHaveCount(0);
-    await expect(runState(page, '未知')).toHaveCount(0);
-    expect((await context.request.get(hub.origin + '/api/me')).status()).toBe(
-      200,
-    );
-  }
 });

@@ -29,10 +29,6 @@ export const Preferences = z
 export const ProfileInput = z.strictObject({
   name: z.string().trim().min(1).max(80),
   role: z.enum(['developer', 'reviewer', 'assistant']),
-  capabilities: z
-    .array(BoundedId)
-    .max(32)
-    .refine((v) => new Set(v).size === v.length),
   preferences: Preferences,
   memoryLocation: z
     .string()

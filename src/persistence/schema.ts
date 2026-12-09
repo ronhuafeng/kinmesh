@@ -216,7 +216,6 @@ export const agents = pgTable(
       .references(() => teams.id),
     name: text('name').notNull(),
     role: text('role').notNull(),
-    capabilities: text('capabilities').notNull(),
     preferences: text('preferences').notNull(),
     memoryLocation: text('memory_location'),
     lifecycle: text('lifecycle').notNull(),
@@ -229,7 +228,6 @@ export const agents = pgTable(
     check('agent_name_length', sql`length(trim(${t.name})) BETWEEN 1 AND 80`),
     check('agent_role', sql`${t.role} IN ('developer','reviewer','assistant')`),
     check('agent_lifecycle', sql`${t.lifecycle} IN ('active','disabled')`),
-    check('agent_capabilities_json', json(t.capabilities)),
     check('agent_preferences_json', json(t.preferences)),
     check(
       'agent_memory_bound',
@@ -950,7 +948,6 @@ export const agentFields = {
   teamId: agents.teamId,
   name: agents.name,
   role: agents.role,
-  capabilities: agents.capabilities,
   preferences: agents.preferences,
   memoryLocation: agents.memoryLocation,
   lifecycle: agents.lifecycle,

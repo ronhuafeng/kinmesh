@@ -1945,12 +1945,6 @@ dd {
   margin-top: 0.75rem;
 }
 
-/* Agent page ------------------------------------------------------- */
-.activity {
-  display: grid;
-  gap: 0.6rem;
-}
-
 /* ------------------------------------------------------------------
  * System states (P8)
  * ------------------------------------------------------------------ */
@@ -2487,8 +2481,7 @@ button.quiet.subtle-danger:hover:not(:disabled) {
   line-height: inherit;
 }
 /* A refused stop says why under its line. */
-.delivery > .notice,
-.request > .notice {
+.delivery > .notice {
   flex-basis: 100%;
   grid-column: 2 / -1;
 }
@@ -2701,46 +2694,6 @@ a.button-link {
   padding-left: 1.1rem;
   font-size: 0.8125rem;
   color: var(--ink-muted);
-}
-.setup-status {
-  display: grid;
-  grid-template-columns: 1.25rem minmax(0, 1fr);
-  gap: 0.25rem 0.6rem;
-  align-items: start;
-  padding: 0.75rem 0.9rem;
-  border: var(--hairline-width) solid var(--hairline);
-  border-radius: var(--radius-lg);
-  background: var(--paper);
-}
-.setup-status p {
-  margin: 0;
-}
-.setup-status[data-ready] .setup-mark {
-  background: var(--ok);
-  border-color: var(--ok);
-}
-.setup-status[data-ready] .setup-mark::before {
-  content: '✓';
-}
-.setup-actions {
-  grid-column: 2;
-  display: flex;
-  gap: 0.9rem;
-  font-size: 0.8125rem;
-}
-.channel-note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.75rem;
-  font-size: 0.85rem;
-}
-.channel-note p {
-  margin: 0;
-}
-.channel-note button[type='submit'] {
-  padding: 0.25rem 0.6rem;
-  font-size: 0.8rem;
 }
 /* Main view: views in the sticky header, replies that read as answers.
    No visible title on any view: the views come first, on the content's
@@ -3488,13 +3441,6 @@ span.person {
   align-content: start;
   animation: none;
 }
-.agent-page h3 {
-  margin: 0 0 0.5rem;
-  padding-left: 1rem;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--ink-muted);
-}
 /* The agent and what it is doing now, first: its face, its name, and one
  * line in the colour of its state. */
 .agent-head {
@@ -3506,10 +3452,6 @@ span.person {
   display: grid;
   gap: 0.125rem;
   min-width: 0;
-}
-.agent-head strong {
-  font-size: 1.375rem;
-  font-weight: 600;
 }
 .agent-head-state {
   font-size: var(--text-ui);
@@ -3531,404 +3473,220 @@ span.person {
 .agent-head-state .muted {
   font-weight: 400;
 }
-/* How it is set up comes last, under one heading. */
-.agent-settings {
-  display: grid;
-  gap: 1rem;
-  padding-top: 1.5rem;
-  border-top: var(--hairline-width) solid var(--hairline);
-}
-.agent-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 18rem;
-  gap: 1.5rem;
-  align-items: start;
-}
-.agent-main {
-  display: grid;
-  gap: 1.75rem;
-  min-width: 0;
-}
-/* Status: what it is now, the three actions on the same line. */
-.agent-page .agent-setup {
-  display: grid;
-  gap: 0.6rem;
-}
-.agent-page .setup-status {
-  grid-template-columns: 1.25rem minmax(0, 1fr) auto;
-  align-items: start;
-  padding: 0.9rem 1rem;
-  background: var(--surface);
-}
-.agent-page .setup-status p {
-  display: grid;
-  gap: 0.3rem;
-}
-.agent-page .setup-status[data-ready] strong {
-  color: var(--ok);
-}
-.agent-page .setup-status p .muted {
-  font-size: 0.8125rem;
-}
-.agent-page .setup-actions {
-  grid-column: 3;
-  grid-row: 1;
-  gap: 0;
-}
-.agent-page .setup-actions .link-button {
-  padding: 0.1rem 0.5rem;
-  color: var(--ink-muted);
-}
-.agent-page .setup-actions .link-button + .link-button {
-  border-left: 1px solid var(--hairline);
-  border-radius: 0;
-}
-.agent-page .setup-actions .subtle-danger {
-  color: var(--danger);
-}
-.setup-t3 {
-  margin: 0;
-  font-size: 0.8125rem;
-}
-.setup-t3 .link-button {
-  padding: 0 0.25rem;
-}
-/* Requests and runs share one bordered list shape. */
-.requests,
-.runs {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  border: var(--hairline-width) solid var(--hairline);
-  border-radius: var(--radius-lg);
-  background: var(--paper);
-  overflow: hidden;
-}
-.request {
-  --tone: var(--ink-subtle);
-  display: grid;
-  /* The quote gives way (cut with an ellipsis) before the outcome wraps. */
-  grid-template-columns: 0.5rem minmax(0, 1fr) minmax(0, auto) auto auto;
-  align-items: center;
-  gap: 0.25rem 0.75rem;
-  padding: 0.7rem 1rem;
-  font-size: 0.9375rem;
-}
-.request-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-.request + .request {
-  border-top: var(--hairline-width) solid var(--hairline);
-}
-.request::before {
-  content: '';
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: var(--tone);
-}
-.request[data-tone='done'] {
-  --tone: var(--ok);
-}
-.request[data-tone='active'],
-.request[data-tone='waiting'],
-.request[data-tone='queued'] {
-  --tone: var(--agent);
-}
-.request[data-tone='problem'] {
-  --tone: var(--danger);
-}
-.request-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.request-outcome,
-.request-time {
-  font-size: 0.8125rem;
-  color: var(--ink-muted);
-}
-.request[data-tone='problem'] .request-outcome {
-  color: var(--danger);
-}
-.request .link-button {
-  padding: 0.1rem 0;
-  font-size: 0.85rem;
-}
-/* The outcome itself links to T3; it keeps the outcome's type. */
-.request-outcome .link-button {
-  padding: 0;
-  font-size: inherit;
-}
-.request-fix {
-  grid-column: 2 / -1;
-}
-.runs {
-  display: grid;
-  grid-template-columns:
-    minmax(6.5rem, auto) minmax(4.5rem, auto) minmax(0, auto)
-    minmax(0, 1fr) auto;
-}
-.run-head,
-.execution {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-  align-items: center;
-  column-gap: 1rem;
-  padding: 0.6rem 1rem;
-}
-.run-head {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--ink-muted);
-  background: var(--raised);
-  border-bottom: var(--hairline-width) solid var(--hairline);
-}
-.execution {
-  row-gap: 0.35rem;
-  font-size: 0.9375rem;
-}
-.execution + .execution {
-  border-top: var(--hairline-width) solid var(--hairline);
-}
-.run-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 500;
-}
-.run-state::before {
-  content: '';
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: var(--ink-subtle);
-}
-.execution[data-state='succeeded'] .run-state::before {
-  background: var(--ok);
-}
-.execution[data-state='active'] .run-state::before,
-.execution[data-state='waiting'] .run-state::before {
-  background: var(--agent);
-}
-.execution[data-state='active'] .run-state::before {
-  animation: breathe 2.4s ease-in-out infinite;
-}
-.execution[data-state='failed'] .run-state::before {
-  background: var(--danger);
-}
-.run-time,
-.run-by {
-  font-size: 0.8125rem;
-  color: var(--ink-muted);
-  white-space: nowrap;
-}
-.run-by {
-  font-size: 0.875rem;
-  color: var(--ink);
-}
-.run-ref {
-  font-family: var(--mono);
-  font-size: 0.72rem;
-  color: var(--ink-muted);
-  background: none;
-  border: 0;
-  padding: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* A run's T3 check sits in its row; what T3 says spans the row below. */
-.native-status {
-  display: contents;
-}
-.run-actions {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: 0.85rem;
-}
-.run-actions .link-button {
-  padding: 0.1rem 0;
-}
-.native-status > [role='status']:not(:empty) {
-  grid-column: 1 / -1;
-  justify-self: stretch;
-  margin-top: 0.25rem;
-  padding: 0.6rem 0.75rem;
-  border: 1.5px solid var(--primary);
-  border-radius: var(--radius);
-  font-size: 0.82rem;
-  animation: fade-rise 180ms var(--ease-out);
-}
-.native-status > [role='status'] p {
-  margin: 0 0 0.2rem;
-}
-.native-status > [role='status'] p:first-child {
-  font-weight: 650;
-  color: var(--primary);
-}
-/* About: one quiet card of facts, values right-aligned. */
-.agent-about {
-  display: grid;
-  gap: 0.9rem;
-  padding: 1rem 1.1rem;
-  border: var(--hairline-width) solid var(--hairline);
-  border-radius: var(--radius-lg);
-  background: var(--paper);
-}
-.agent-about dl {
-  display: grid;
-  align-items: baseline;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.6rem 1rem;
-  margin: 0;
-  font-size: 0.875rem;
-}
-.agent-about dt {
-  font-size: 0.875rem;
-  color: var(--ink-muted);
-}
-.agent-about dd {
-  margin: 0;
-  text-align: right;
-  overflow-wrap: anywhere;
-}
-.about-mcp {
-  display: grid;
-  gap: 0.5rem;
-  padding: 0.9rem 0;
-  border-block: var(--hairline-width) solid var(--hairline);
-}
-.about-mcp > button {
-  justify-self: stretch;
-  font-size: 0.85rem;
-}
-.agent-about dd.agent-id {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: -0.35rem;
-  padding: 0.35rem 0.6rem;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--fill);
-  text-align: left;
-}
-.agent-id code {
-  border: 0;
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.72rem;
-  background: none;
-  padding: 0;
-}
-.agent-id .link-button {
-  padding: 0;
-  font-size: 0.78rem;
-}
-/* Name and role change in place: they read as values until touched. */
-.agent-about .about-field {
-  width: 100%;
-  max-width: 12rem;
-  margin: -0.2rem -0.4rem;
-  padding: 0.2rem 0.4rem;
+/* Its name, typed where it is shown: it reads as the title until touched. */
+.agent-name {
+  justify-self: start;
+  max-width: 100%;
+  /* Its text on the edge of the lines under it, the frame outside. */
+  margin: -0.1rem calc(-0.35rem - var(--hairline-width));
+  padding: 0.1rem 0.35rem;
   border: var(--hairline-width) solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--ink);
   font: inherit;
-  text-align: right;
+  font-size: 1.375rem;
+  font-weight: 600;
+  width: auto;
+  field-sizing: content;
 }
-.agent-about .about-field:hover:not(:disabled) {
+.agent-name:hover:not(:disabled) {
   border-color: var(--hairline-strong);
 }
-.agent-about .about-field:focus-visible {
+.agent-name:focus-visible {
   border-color: var(--focus);
   outline: none;
   background: var(--paper);
 }
-.about-link[data-danger] {
-  color: var(--danger);
+.agent-head-state {
+  margin: 0;
 }
-.agent-about select.about-field {
+/* The role ends the state line, a value until opened. */
+.agent-role {
   appearance: none;
-  text-align-last: right;
+  margin: 0 -0.3rem;
+  padding: 0 1.1rem 0 0.3rem;
+  border: var(--hairline-width) solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E")
+    no-repeat right 0.3rem center;
+  color: var(--ink-muted);
+  font: inherit;
+  font-weight: 400;
+  width: auto;
+  field-sizing: content;
   cursor: pointer;
 }
-.about-link {
-  justify-self: start;
-  padding: 0.75rem 0 0;
-  border-top: var(--hairline-width) solid var(--hairline);
-  border-radius: 0;
-  width: 100%;
-  text-align: left;
-  font-weight: 600;
+.agent-role:hover:not(:disabled) {
+  border-color: var(--hairline-strong);
 }
-@container agent-page (max-width: 56rem) {
-  .agent-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.agent-role:focus-visible {
+  border-color: var(--focus);
+  outline: none;
+}
+.agent-channels {
+  margin: 0.15rem 0 0;
+  font-size: var(--text-ui);
+  color: var(--ink-muted);
+}
+.agent-channels a,
+a.work-asked {
+  color: inherit;
+  text-decoration: none;
+}
+.agent-channels a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.agent-channels .link-button {
+  padding: 0;
+  font-size: inherit;
+}
+/* What it runs on: each value with the action that changes it. */
+.agent-runtime {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  font-size: var(--text-ui);
+}
+.agent-runtime-part {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.agent-runtime .link-button,
+.agent-foot .link-button {
+  padding: 0;
+  font-size: inherit;
+}
+/* What it was asked, newest first: one line each, on a hairline. */
+.agent-work {
+  display: grid;
+  grid-template-columns:
+    minmax(4rem, max-content) minmax(0, 1fr) minmax(0, max-content)
+    max-content;
+  column-gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--hairline-width) solid var(--hairline);
+}
+.work-row {
+  --tone: var(--ink-muted);
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  row-gap: 0.35rem;
+  padding: 0.65rem 0;
+  border-bottom: var(--hairline-width) solid var(--hairline);
+  font-size: 0.9375rem;
+}
+.work-row:last-child {
+  border-bottom: 0;
+}
+.work-row[data-tone='done'] {
+  --tone: var(--ok);
+}
+.work-row[data-tone='active'],
+.work-row[data-tone='queued'] {
+  --tone: var(--agent);
+}
+.work-row[data-tone='waiting'] {
+  --tone: var(--decision-text);
+}
+.work-row[data-tone='stopped'] {
+  --tone: var(--ink-muted);
+}
+.work-row[data-tone='problem'] {
+  --tone: var(--danger);
+}
+.work-channel,
+.work-time {
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.work-channel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.work-asked {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+a.work-asked:hover {
+  text-decoration: underline;
+}
+.work-outcome {
+  font-size: 0.8125rem;
+  color: var(--tone);
+  white-space: nowrap;
+}
+.work-time {
+  text-align: right;
+}
+.work-actions,
+.work-fix {
+  grid-column: 2 / -1;
+}
+.work-actions {
+  display: flex;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+}
+.work-actions .link-button {
+  padding: 0;
+}
+/* What operators need, last: quiet lines, one value and its action each. */
+.agent-foot {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 1.25rem;
+  border-top: var(--hairline-width) solid var(--hairline);
+  font-size: var(--text-ui);
+  color: var(--ink-muted);
+}
+.agent-foot-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+}
+.agent-mcp {
+  display: grid;
+  gap: 0.5rem;
 }
 @container agent-page (max-width: 36rem) {
-  .agent-page .setup-status {
-    grid-template-columns: 1.25rem minmax(0, 1fr);
+  .agent-work {
+    grid-template-columns: minmax(0, 1fr) max-content;
   }
-  .agent-page .setup-actions {
-    grid-column: 2;
-    grid-row: auto;
-    margin-left: -0.5rem;
-  }
-  .request {
-    grid-template-columns: 0.5rem minmax(0, 1fr) auto;
-  }
-  .request-outcome {
-    grid-column: 2;
-  }
-  .request-time {
-    grid-column: 3;
-    grid-row: 1;
-  }
-  .request .link-button {
-    grid-column: 3;
-  }
-  .runs {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .run-head {
-    display: none;
-  }
-  .execution {
-    grid-template-columns: minmax(0, 1fr) auto;
+  .work-row {
     row-gap: 0.15rem;
   }
-  .run-state {
+  .work-channel {
     grid-column: 1;
+    grid-row: 1;
   }
-  .run-time {
+  .work-time {
     grid-column: 2;
     grid-row: 1;
-    text-align: right;
   }
-  .run-by {
-    grid-column: 1;
-    font-size: 0.8rem;
-    color: var(--ink-muted);
-  }
-  .run-ref {
+  .work-asked {
     grid-column: 1 / -1;
   }
-  .run-actions {
-    grid-column: 2;
-    grid-row: 2;
+  .work-outcome {
+    grid-column: 1 / -1;
+    white-space: normal;
+  }
+  .work-actions,
+  .work-fix {
+    grid-column: 1 / -1;
   }
 }
 /* Team: everyone as a tile, like a meeting's gallery, straight on the
@@ -4063,8 +3821,6 @@ button.roster-person:hover:not(:disabled) {
   display: grid;
   justify-items: center;
   gap: 0.35rem;
-  padding-bottom: 0.9rem;
-  border-bottom: var(--hairline-width) solid var(--hairline);
 }
 .avatar-change {
   padding: 0;

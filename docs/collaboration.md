@@ -34,7 +34,6 @@ A profile is:
 {
   "name": "Developer",
   "role": "developer",
-  "capabilities": ["coding", "review"],
   "preferences": {
     "environmentId": null,
     "providerId": "codex",
@@ -336,7 +335,7 @@ It also carries:
 - `managed`, `teamMcp` — agents the hub runs, and when an agent's credential last reached Team MCP. Team MCP presence is evidence, not authority.
 - `nativeT3Origin` — the origin of the team's T3 connection, used to [check a run](t3.md#checking-a-run), or null before T3 is connected (**连接 T3**).
 
-`GET /api/agui/:teamId/:memberId` returns one official AG-UI 1.0 `STATE_SNAPSHOT` event for an agent, validated on both ends with `@ag-ui/core` schemas: source `kinmesh-persisted-reports`, read time, the profile, up to 20 execution associations and 100 reports each, in persisted order. An AgentId is never an AG-UI invocation ID, and a ChannelId is never a T3 ThreadId.
+`GET /api/agui/:teamId/:memberId` returns one official AG-UI 1.0 `STATE_SNAPSHOT` event for an agent, validated on both ends with `@ag-ui/core` schemas: source `kinmesh-persisted-reports`, read time, the profile, the channels the agent is in, and what it was asked: its 20 newest deliveries, newest first, each with its channel, the first line (up to 200 characters) of the message that asked or the task's title (null once withdrawn), how its run ended once its reply was published, and the pull request last linked to its task, and whether there are more. Only channels the reader can read are included, in both lists. An AgentId is never an AG-UI invocation ID, and a ChannelId is never a T3 ThreadId.
 
 Both are HTTP snapshots, not run or token streams: no `RUN_STARTED`, text deltas or approval controls are synthesized.
 
