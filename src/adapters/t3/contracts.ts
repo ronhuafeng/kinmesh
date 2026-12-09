@@ -172,11 +172,36 @@ export const Projects = z.object({
   projects: z.array(
     z.object({
       id: z.string().min(1),
+      title: z.string().optional(),
       workspaceRoot: z.string(),
+      archivedAt: z.string().nullable().optional(),
       deletedAt: z.string().nullable().optional(),
     }),
   ),
   nextCursor: z.number().int().nonnegative().nullable().optional(),
+});
+/** A page of a project's threads, the most recently changed first. */
+export const Threads = z.object({
+  threads: z.array(
+    z.object({
+      threadId: z.string().min(1),
+      projectId: z.string(),
+      title: z.string(),
+      createdBy: z.enum(['user', 'agent', 'system']),
+      model: z.string(),
+      updatedAt: z.iso.datetime(),
+    }),
+  ),
+  nextCursor: z.number().int().nonnegative().nullable(),
+});
+/** A page of a thread's messages, read in order from a position. */
+export const ThreadMessages = Read.extend({
+  items: z.array(
+    Read.shape.items.element.extend({
+      createdBy: z.enum(['user', 'agent', 'system']).nullish(),
+      updatedAt: z.string().nullish(),
+    }),
+  ),
 });
 export const Waited = z.object({
   threadId: z.string(),

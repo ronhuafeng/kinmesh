@@ -292,20 +292,28 @@ export function channelRepository(
         });
       });
     },
+    /**
+     * A new channel; with `projectId`, a project in the team's T3 that the
+     * hub found there, claimed: its threads are mirrored into the channel
+     * and its agents' threads start in it.
+     */
     createChannel(
       p: Principal,
       teamId: TeamId,
       input: z.input<typeof ChannelInput>,
+      projectId?: string,
     ) {
       return atomic(async () => {
         await person(p, teamId);
         const data = ChannelInput.parse(input);
+        // A claim is kept with the project it claimed.
+        const asked = projectId === undefined ? data : { ...data, projectId };
         return mutation(
           p,
           teamId,
           teamId,
-          'channel.create',
-          data,
+          projectId === undefined ? 'channel.create' : 'channel.claim',
+          asked,
           ChannelView,
           async () => {
             const position =
@@ -325,6 +333,27 @@ export function channelRepository(
               visibility: data.visibility,
             });
             await q().insert(s.channels).values(channel);
+            if (projectId !== undefined) {
+              // A project of the team's T3, not a channel already.
+              const [connection] = await q()
+                .select({ environmentId: s.t3Connections.environmentId })
+                .from(s.t3Connections)
+                .where(eq(s.t3Connections.teamId, teamId))
+                .limit(1);
+              if (connection === undefined) throw new DomainError('invalid');
+              const [inserted] = await q()
+                .insert(s.channelProjects)
+                .values({
+                  channelId: channel.id,
+                  teamId,
+                  environmentId: connection.environmentId,
+                  projectId,
+                  claimed: true,
+                })
+                .onConflictDoNothing()
+                .returning({ channelId: s.channelProjects.channelId });
+              if (inserted === undefined) throw new DomainError('conflict');
+            }
             const target = member(p);
             await q()
               .insert(s.channelParticipants)

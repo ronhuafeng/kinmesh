@@ -195,7 +195,12 @@ export function messageRepository(
               throw new DomainError('invalid');
             if (data.attachments.length > 0 && p.kind !== 'human')
               throw new DomainError('invalid');
-            if (data.topicId !== null) await topic(channelId, data.topicId);
+            // A thread mirrored from T3 is continued in T3.
+            if (
+              data.topicId !== null &&
+              (await topic(channelId, data.topicId)).thread !== null
+            )
+              throw new DomainError('conflict');
             for (const target of data.mentions)
               await validTarget(teamId, channelId, target, true);
             if (data.sourceMessageId !== null)

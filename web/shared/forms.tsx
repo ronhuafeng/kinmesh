@@ -330,6 +330,10 @@ export function InlineField({
           onClose();
         }}
         onBlur={(event) => {
+          // What is offered beside the field is part of it.
+          const to = event.relatedTarget;
+          if (to instanceof Element && to.closest('[data-beside-field]'))
+            return;
           if (!event.currentTarget.value.trim() && !action.error) onClose();
         }}
       />

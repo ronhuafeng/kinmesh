@@ -100,6 +100,24 @@ export const Author = z.discriminatedUnion('kind', [
     grantId: z.uuid(),
   }),
 ]);
+/**
+ * Someone in T3 itself, in a thread of a channel's project that Kinmesh
+ * mirrors. T3 doesn't say which person wrote there, so every person is the
+ * one `user`; the agent answering is named by the model its thread runs.
+ */
+export const T3Author = z.strictObject({
+  kind: z.literal('t3'),
+  actor: z.enum(['user', 'agent']),
+  /** The thread's model, for the agent; null for a person. */
+  model: z.string().min(1).max(200).nullable(),
+});
+export type T3Author = z.infer<typeof T3Author>;
+/** Who wrote a message or opened a topic: a principal, or someone in T3. */
+export const MessageAuthor = z.discriminatedUnion('kind', [
+  ...Author.options,
+  T3Author,
+]);
+export type MessageAuthor = z.infer<typeof MessageAuthor>;
 export const Grant = GrantInput.omit({ lifetimeSeconds: true }).extend({
   id: z.uuid(),
   agentId: AgentId,

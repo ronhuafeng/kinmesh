@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import type { Author } from '../../src/domain/agents.js';
+import type { Author, MessageAuthor } from '../../src/domain/agents.js';
 import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 
 /** A member of the team by kind and ID, however a record writes it. */
@@ -18,10 +18,11 @@ export function someoneOf(who: Someone | z.infer<typeof Author>): Someone {
  * an agent's, or the plain word for its kind.
  */
 export function memberName(
-  who: Someone | z.infer<typeof Author> | null,
+  who: Someone | z.infer<typeof MessageAuthor> | null,
   data: WorkspaceSnapshot,
 ): string {
   if (!who) return '未分配';
+  if (who.kind === 't3') return t3Name(who);
   const { kind, id } = someoneOf(who);
   if (kind === 'human')
     return (
@@ -29,6 +30,27 @@ export function memberName(
       (id === data.human.id ? data.human.name : '成员')
     );
   return data.agents.find((agent) => agent.id === id)?.name ?? '智能体';
+}
+/**
+ * Someone in T3, whom T3 doesn't name: a person there is T3's user, the
+ * agent answering is the model its thread runs.
+ */
+function t3Name(who: Extract<z.infer<typeof MessageAuthor>, { kind: 't3' }>) {
+  return who.actor === 'user' ? 'T3 用户' : (who.model ?? 'T3 智能体');
+}
+/**
+ * The face a message's author shows: a member's own, found by their ID, or
+ * for someone in T3 the face of a person or an agent, without a picture.
+ */
+export function authorFace(who: z.infer<typeof MessageAuthor>): {
+  kind: 'human' | 'agent';
+  id?: string;
+} {
+  if (who.kind === 't3')
+    return { kind: who.actor === 'user' ? 'human' : 'agent' };
+  return who.kind === 'human'
+    ? { kind: 'human', id: who.humanId }
+    : { kind: 'agent', id: who.agentId };
 }
 /**
  * A topic's title wherever the workspace has it: among those it names (the

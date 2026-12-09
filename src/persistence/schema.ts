@@ -408,11 +408,24 @@ export const topics = pgTable(
     title: text('title').notNull(),
     author: text('author').notNull(),
     createdAt: text('created_at').notNull(),
+    /**
+     * For a thread people opened in T3 in the channel's project, which the
+     * hub mirrors: its environment and thread, and T3's position after the
+     * last item read. Null for every other topic.
+     */
+    t3EnvironmentId: text('t3_environment_id'),
+    t3ThreadId: text('t3_thread_id'),
+    t3AfterPosition: integer('t3_after_position'),
   },
   (t) => [
     unique('topic_channel_identity').on(t.id, t.channelId),
     index('topic_timeline').on(t.channelId, t.position),
     check('topic_title_bound', sql`length(trim(${t.title})) BETWEEN 1 AND 160`),
+    uniqueIndex('topic_t3_thread').on(t.t3EnvironmentId, t.t3ThreadId),
+    check(
+      'topic_t3_thread_whole',
+      sql`(${t.t3EnvironmentId} IS NULL) = (${t.t3ThreadId} IS NULL)`,
+    ),
   ],
 );
 export const messages = pgTable(
@@ -853,6 +866,34 @@ export const channelSpaces = pgTable(
       'channel_space_directory_name',
       sql`${t.directory} ~ '^[a-z0-9][a-z0-9-]{0,79}$'`,
     ),
+  ],
+);
+/**
+ * The T3 project a channel is: one claimed from T3, where it was first, or
+ * the channel's folder in the space, once a delivery found its project. The
+ * hub mirrors the threads people open in it.
+ */
+export const channelProjects = pgTable(
+  'channel_projects',
+  {
+    channelId: text('channel_id').primaryKey(),
+    teamId: text('team_id').notNull(),
+    environmentId: text('environment_id').notNull(),
+    projectId: text('project_id').notNull(),
+    /** Claimed from T3: its folder is the project's own, not the space's. */
+    claimed: boolean('claimed').notNull(),
+    /**
+     * The latest change to its threads the hub mirrored (T3's `updatedAt`);
+     * null until it first looked.
+     */
+    mirroredUntil: text('mirrored_until'),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.channelId, t.teamId],
+      foreignColumns: [channels.id, channels.teamId],
+    }).onDelete('cascade'),
+    uniqueIndex('channel_project_native').on(t.environmentId, t.projectId),
   ],
 );
 /** Worker liveness per configured binding: "a worker would claim this agent's wakes now". */

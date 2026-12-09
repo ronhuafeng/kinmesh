@@ -7,7 +7,7 @@ import { inline } from '../shared/attachments.js';
 import { Message } from '../../src/domain/communication.js';
 import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 import { threadLink } from '../../src/workspace/links.js';
-import { memberName } from '../shared/names.js';
+import { authorFace, memberName } from '../shared/names.js';
 import { Avatar } from '../shared/faces.js';
 import { clockTime, dayLabel, shortTime } from '../shared/format.js';
 import { useToday } from '../shared/clock.js';
@@ -308,11 +308,7 @@ export const MessageRow = memo(function MessageRow({
             {clockTime(m.createdAt)}
           </time>
         ) : (
-          <Avatar
-            kind={m.author.kind}
-            name={name}
-            id={m.author.kind === 'agent' ? m.author.agentId : m.author.humanId}
-          />
+          <Avatar {...authorFace(m.author)} name={name} />
         )}
         <div className="message-body">
           {!sameAuthor && (

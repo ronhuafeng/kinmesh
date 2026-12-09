@@ -3,7 +3,8 @@ import { ArchivedBar } from './channel-bars.js';
 import { Board } from '../tasks/board.js';
 import { Chat } from '../chat/chat.js';
 import { Files } from '../shared/files.js';
-import { JoinBar } from './channel-bars.js';
+import { JoinBar, T3Bar } from './channel-bars.js';
+import { threadLink } from '../../src/workspace/links.js';
 import { MutationPermission } from '../shared/api.js';
 import { Pins } from '../chat/pins.js';
 import * as Tabs from '@radix-ui/react-tabs';
@@ -50,6 +51,10 @@ export function Views() {
   // The topic the messages on screen were read for ('' for all).
   const shownTopic =
     new URLSearchParams(loadedPlace ?? '').get('topicId') ?? '';
+  // A topic that is a thread opened in T3 is read here, written to there.
+  const thread =
+    [...data.namedTopics, ...data.topics.items].find((t) => t.id === shownTopic)
+      ?.thread ?? null;
   return (
     <>
       {switchingSlowly && (
@@ -120,6 +125,16 @@ export function Views() {
                       onDone={refresh}
                     />
                   </MutationPermission>
+                ) : thread ? (
+                  <T3Bar
+                    href={
+                      data.nativeT3Origin &&
+                      threadLink(data.nativeT3Origin, {
+                        backend: 't3',
+                        ...thread,
+                      })
+                    }
+                  />
                 ) : null
               }
             />

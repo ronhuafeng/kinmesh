@@ -14,4 +14,6 @@ export const sameAuthorOf = (
 ) =>
   a.kind === 'human'
     ? b.kind === 'human' && a.humanId === b.humanId
-    : b.kind === 'agent' && a.agentId === b.agentId;
+    : a.kind === 'agent'
+      ? b.kind === 'agent' && a.agentId === b.agentId
+      : b.kind === 't3' && a.actor === b.actor && a.model === b.model;
