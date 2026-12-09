@@ -92,12 +92,15 @@ await test(
       const grants = async () =>
         z.object({ revision: z.string() }).parse(await get(f.path + '/grants'))
           .revision;
-      const post = async (body: string) => {
+      const post = async (
+        body: string,
+        mentions: { kind: 'agent'; id: typeof f.agent.id }[] = [],
+      ) => {
         const posted = await f.app.inject({
           method: 'POST',
           url: f.channelPath + '/messages',
           cookies: f.cookies,
-          payload: postInput({ body }),
+          payload: postInput({ body, mentions }),
         });
         assert.equal(posted.statusCode, 201);
       };
@@ -173,10 +176,6 @@ await test(
         workspace: await workspace(),
         grants: await grants(),
       });
-      // A new run is named as such.
-      await f.execution();
-      const ran = await agent.next();
-      assert.equal(ran?.runs, await runs());
       // A credential revoked elsewhere is named as such.
       const revoked = await f.app.inject({
         method: 'POST',
@@ -185,7 +184,18 @@ await test(
       });
       assert.equal(revoked.statusCode, 204);
       assert.deepEqual(await worker.next(), { grants: await grants() });
-      // A message changes the workspace alone. The run's own change to the
+      // A request to the agent is named as such: its page lists it.
+      const before = await runs();
+      await post('@agent check the release notes', [
+        { kind: 'agent', id: f.agent.id },
+      ]);
+      let asked = await agent.next();
+      while (asked !== null && asked.runs === undefined)
+        asked = await agent.next();
+      assert.ok(asked);
+      assert.equal(asked.runs, await runs());
+      assert.notEqual(asked.runs, before);
+      // A message changes the workspace alone. The request's own change to the
       // workspace may still be on its way: read through to this one.
       await post('Only the workspace');
       const posted = await workspace();
