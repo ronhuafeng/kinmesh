@@ -232,6 +232,13 @@
       "when": 1796816619457,
       "tag": "0032_t3_mirror",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796818385460,
+      "tag": "0033_t3_mirror_topics",
+      "breakpoints": true
     }
   ]
 }
