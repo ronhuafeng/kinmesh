@@ -5,6 +5,7 @@ import { useRequest } from '../shared/api.js';
 import { Notice } from '../shared/forms.js';
 import { Avatar } from '../shared/faces.js';
 import { composing } from '../shared/keys.js';
+import { SelectRow } from '../shared/list.js';
 
 /** A square, small picture from any image the browser can read. */
 async function avatarFrom(file: File): Promise<Blob> {
@@ -173,8 +174,13 @@ export function NameField({
     />
   );
 }
-/** The agent's role, chosen in place at the end of its state line. */
-export function RoleSelect({
+const ROLES = [
+  { id: 'developer', label: '开发' },
+  { id: 'reviewer', label: '审核' },
+  { id: 'assistant', label: '助手' },
+] as const satisfies readonly { id: Agent['role']; label: string }[];
+/** The agent's role, a row of its facts. */
+export function RoleRow({
   agent,
   profile,
 }: {
@@ -182,22 +188,15 @@ export function RoleSelect({
   profile: Profile;
 }) {
   return (
-    <select
-      className="agent-role"
-      aria-label="角色"
+    <SelectRow
+      label="角色"
+      options={ROLES}
       value={agent.role}
       disabled={profile.disabled}
-      onChange={(event) => {
-        const role = ProfileInput.shape.role.safeParse(
-          event.currentTarget.value,
-        );
-        if (role.success) profile.save({ role: role.data });
+      onChoose={(role) => {
+        profile.save({ role });
       }}
-    >
-      <option value="developer">开发</option>
-      <option value="reviewer">审核</option>
-      <option value="assistant">助手</option>
-    </select>
+    />
   );
 }
 /**

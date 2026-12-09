@@ -301,7 +301,7 @@ test('keyboard mention, and a message becomes a task in its topic', async ({
   await task.getByLabel('决定备注').fill('Superseded by the new form');
   await task.getByRole('button', { name: '取消任务', exact: true }).click();
   // Cancelled work leaves the board quietly; it is one click away in Done.
-  await expect(task.getByText('任务已关闭。')).toBeVisible();
+  await expect(task.getByText('已取消', { exact: true })).toBeVisible();
   await expect(card).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '显示已取消', exact: true }).click();

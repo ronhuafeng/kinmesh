@@ -8,6 +8,7 @@ import {
   ChartColumn,
   Check,
   ChevronLeft,
+  ChevronRight,
   CircleUserRound,
   Download,
   File,
@@ -80,6 +81,8 @@ export const AttachIcon = icon(Paperclip);
 export const FileIcon = icon(File);
 /** Back to the place above, on a phone. */
 export const BackIcon = icon(ChevronLeft);
+/** A row that opens what it names. */
+export const NextIcon = icon(ChevronRight);
 /** A phone's channels tab: the channels and the team. */
 export const HashIcon = icon(Hash);
 /** Settings: what each section is, in the settings map and your menu. */

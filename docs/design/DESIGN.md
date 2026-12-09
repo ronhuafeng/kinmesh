@@ -426,9 +426,8 @@ button text.
   32 px on a wide screen, 20 px on a tablet, 16 px on a phone.
   A conversation and its composer are one column of `--conversation` (960 px), its
   prose held to `--reading` (720 px) while code, tables and diagrams may use the
-  rest; a page (a task, the Inbox, a settings section) is one column of
-  `--reading`; all are fluid below it. An agent's page, which has a side column, is
-  at most 72rem. The board takes the whole width.
+  rest; a page (an agent, a task, the Inbox, a settings section) is one column of
+  `--reading`; all are fluid below it. The board takes the whole width.
 - **Top bar**: three parts beside the sidebar. Its start holds the way back from a
   page on a tablet (‹, its stroke on the content's edge; a task's way back is its
   看板 tab) and the sidebar icon when the sidebar is closed; the views' segmented
@@ -467,13 +466,35 @@ sidebar sits beside a content column of at least 360 px):
   the results above it with the best match nearest the thumb — the same results,
   keys and actions as beside a sidebar. A choice goes there and leaves search; Esc or
   Back returns to where it was opened.
-- **A channel** has the screen under a bar: back to Home, `# name`, then 聊天 | 看板 |
-  团队 (the same gallery as on a wider screen, its add tile included).
+- **A channel** has the screen under a bar: back to Home and the channel's whole
+  `# name`, then under them, edge to edge, its views 聊天 | 看板 | 成员 | 文件 (成员
+  the same gallery as on a wider screen, its add tile included).
   Its topics are pills above the conversation; there is no bottom bar.
+- **The board on a phone** is one stage at a time on the grey canvas: the five stages
+  as one segmented control, their names alone, and **我的** beside it, a toggle that
+  stands for the board's pickers (dark while on). The stage's tasks are one inset white
+  list: a row is the title (17 px), what it asks of you and its due day under it, and
+  its faces at the end; a new task is the last row of 待开始 (**+ 新任务**, in the
+  primary colour), and an empty stage shows nothing.
+- **A task on a phone** is a grouped page: where it is (its state, not the lifecycle
+  bar; a new task has none), the title and the description on the canvas — typed into
+  one white group on a new task — then the people, 截止 and 优先级 as one group of
+  rows, 完成标准, PR (its title, then which it is and what GitHub says) and 记录 (a
+  face, what happened, its time under it) as groups under their headings, and what
+  else you may do as one group of rows, cancelling last and red; 创建任务 spans the
+  column.
 - **Fingers and fields**: every target takes taps over 44 px, drawn no larger than it
   is; fields are 16 px, so nothing zooms.
 - **A page** (agent, task, a worker you run) opens under its own bar: back, then what it
-  is — the agent's name, or a task's channel since its title leads the page.
+  is — a task's channel, since its title leads the page; an agent's bar is only the
+  way back, its face and name leading the page.
+- **Grouped pages**: a page of rows (an agent, a task, a settings section) is an iOS grouped
+  page: its groups are white inset lists on the grey canvas, under a bar in the same
+  grey; a group's heading sits over it on the text's edge, its rows are 17 px and 44 px
+  tall, the hairlines between them start at the text, and a row that opens something
+  ends in a chevron. A choice among a few is a row showing its value that opens the
+  system's picker, never a segmented control squeezed into the row. An agent's face,
+  name and state are centred over its groups; 停用智能体 is a group of its own, centred.
 - **我** is the settings map (see **Settings**); 退出登录 is in 账户与设备.
 
 ### Tablet
@@ -744,8 +765,8 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   grey, the current one in its board column's colour, what is ahead a hairline; large
   title; the description, unless it only repeats the title; on the left, in order of
   importance, the decision waiting on you (orange rule) only when one does, then where
-  the task is now (its delivery lines, a reply linking to it in the chat, or
-  "任务已关闭。"), "完成标准" as a checklist, each criterion followed by what its owner offered for it when it last asked for review (its face and its words, then each piece as the thing itself: a PR as its PR row, a T3 run as its link, then its time, a message as "_name_ 的消息" that opens it in the conversation, then its time, each reading like the links beside it, an address as its host and path; nothing when it offered none), its PRs (a PR said under a criterion is not said again), history as one timeline with faces, and
+  the task is now (its delivery lines, or a reply linking to it in the chat; an ended
+  task says so in its state alone), "完成标准" as a checklist, each criterion followed by what its owner offered for it when it last asked for review (its face and its words, then each piece as the thing itself: a PR as its PR row, a T3 run as its link, then its time, a message as "_name_ 的消息" that opens it in the conversation, then its time, each reading like the links beside it, an address as its host and path; nothing when it offered none), its PRs (a PR said under a criterion is not said again), history as one timeline with faces, and
   last one quiet row of what else you may do; on the right owner, reviewer, acceptor,
   then 截止 and 优先级 only when set (a due day past and open in the danger colour;
   normal priority is not said), each led by its glyph (a calendar, a flag) where a face
@@ -793,26 +814,28 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   fails retries by itself, a little later each time, and says "暂时读不到记录。" only
   once it keeps failing; it reads again whenever the task changes.
 - **Agent page**: who the agent is and what it is doing come first, what operators
-  need last. It opens on the agent: its face (press it to change the picture), its
-  name as the 22 px semibold title, one line in the colour of its state — the request
-  it is on and whether that waits on an approval, 空闲 · 可以回复, or 未运行 — ending in
-  its role, and the channels it is in (在 # a · # b, each a link), with
-  **加入 #_channel_** when it isn't in the channel on screen. Name and role change in
-  place: they read as the title and a value until touched, Enter or leaving the field
-  keeps a new name, Esc puts it back, and a name refused (one the team already uses)
-  goes back to the one it has, the reason under it. One line says what it runs on, each
-  value with the action that changes it (the model, **更换**; T3 and its mode,
-  **重新连接**), or shows the next setup step. Under a hairline, what it was asked,
-  newest first, only from channels the reader can read: the channel, the request's
-  first line without the mentions that addressed it, what came of it (完成, 没有做完,
-  已停止, or where it is now) with its PR, and the time; the request is the link to the
-  agent's reply (else to what asked). One still under way carries **停止** and, when
-  it waits in T3, the approval; a blocked one, its fix. Last, under a hairline: Team
-  MCP and when it last connected (**签发凭据**; none to issue for an agent Kinmesh
-  connected whose Codex home it writes), its memory when set, **工作进程 →**,
-  and **停用智能体** (danger colour), which takes a second press that says what it
-  does (确认停用：_name_ 不再接新的请求); a disabled agent is left out of the @ list, and
-  **重新启用智能体** brings it back.
+  need last, as groups of rows (see **Settings**: a row is its label, then its value
+  ending on the column's edge). It opens on the agent: its face (press it to change
+  the picture), its name as the 22 px semibold title, and one line of its state — a
+  dot in the state's colour, the words in the muted ink: the request it is on and
+  whether that waits on an approval, 空闲 · 可以回复, or 未运行. The name changes in
+  place: it reads as the title until touched, Enter or leaving the field keeps a new
+  name, Esc puts it back, and a name refused (one the team already uses) goes back to
+  the one it has, the reason under it. Then one group: 角色, then what it runs on —
+  模型 and T3 with its mode — each row opening what changes it (the role's choices,
+  the model list, T3's connection), or the next setup step under the group. 频道: each
+  channel it is in, a row that opens it, and **加入 #_channel_** when it isn't in the
+  channel on screen. 最近的请求, newest first, only from channels the reader can read,
+  two lines each: the request's first line without the mentions that addressed it,
+  and its time; then a dot and what came of it (完成, 没有做完, 已停止, or where it is
+  now), its PR and the channel. The row leads to the agent's reply (else to what
+  asked). One still under way carries **停止** and, when it waits in T3, the approval;
+  a blocked one, its fix. Then Team MCP and when it last connected (**签发凭据**; none
+  to issue for an agent Kinmesh connected whose Codex home it writes), its memory when
+  set, and 工作进程 (由 Kinmesh 运行, 由你运行 or 未运行), which opens the worker page.
+  Last and alone, **停用智能体** in the danger colour, which takes a second press that
+  says what it does (确认停用：_name_ 不再接新的请求); a disabled agent is left out of
+  the @ list, and **重新启用智能体** brings it back.
 - **Agent setup**: one next step at a time. First **连接 T3**, once per team: a T3
   on this machine is found on its own, otherwise paste its MCP URL; approve in T3,
   choosing how agents may run (监督、自动或完全访问: supervised, auto or full access). When the workspace is reached over HTTPS, T3's approval ends on a
@@ -996,7 +1019,8 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   channels, its icon in the muted ink and how many things wait counted at its end; it
   is not among a channel's views. On a phone it is a bottom tab.
 - **文件** (a channel's view): the channel's files, newest first, as list rows (see
-  **Settings**, 文件与存储), the reading measure wide.
+  **Settings**, 文件与存储), the reading measure wide; with none, the Inbox's quiet mark
+  (a file) and "还没有文件。".
 - **The installed app**: Kinmesh installs as an app (its own window, the green "k" icon,
   a full-bleed version for Android). Its icon counts what waits on you, as 收件箱 does;
   a long press or right click offers 收件箱 and 通知设置; a Kinmesh link opens in the

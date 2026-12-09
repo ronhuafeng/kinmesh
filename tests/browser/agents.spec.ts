@@ -33,10 +33,14 @@ test("an agent's page lists what it was asked, each leading to the conversation"
   await composer.getByRole('button', { name: '发送消息' }).click();
   const agent = await openAgent(page, 'Observer');
   // Where it is, as links to the channel.
-  await expect(agent.getByText(/^在 # /)).toBeVisible();
+  await expect(
+    agent
+      .getByRole('region', { name: '频道', exact: true })
+      .getByRole('link', { name: /^# / }),
+  ).toBeVisible();
   const work = agent.getByRole('list', { name: '请求' });
   const asked = work.getByRole('link', {
-    name: '“please check the release notes”',
+    name: 'please check the release notes',
   });
   await expect(asked).toBeVisible();
   // Its own name goes without saying on its page.
@@ -365,11 +369,14 @@ test('connect T3 and an agent in two clicks: the hub keeps the credential and wa
   await choose.getByRole('button', { name: '连接 Ada' }).click();
   // The hub started its own worker for Ada; no file was edited.
   await untilReady(page);
-  // What it runs on is said once, each with what changes it.
-  const runtime = page.getByLabel('运行在', { exact: true });
-  await expect(runtime).toContainText('model-x');
+  // What it runs on is said once, each row opening what changes it.
+  await expect(
+    page.getByRole('button', { name: /^模型\s*model-x$/ }),
+  ).toBeVisible();
   // How Ada runs is what the person chose in T3.
-  await expect(runtime).toContainText('T3 · 完全访问');
+  await expect(
+    page.getByRole('button', { name: /^T3\s*完全访问$/ }),
+  ).toBeVisible();
   const tokenFile = join(hub.state, 'managed', 'agents', ada.id + '.json');
   // File mode and saved preferences: tests/connect.test.ts.
   const { token } = z
@@ -396,7 +403,7 @@ test('an operator runs the worker by hand: a credential, T3 access and the bindi
   // Running the worker by hand opens beside the agent's page.
   await page
     .getByRole('region', { name: 'Ada', exact: true })
-    .getByRole('button', { name: '工作进程 →' })
+    .getByRole('button', { name: /^工作进程/ })
     .click();
   const setup = page.getByRole('region', {
     name: '工作进程',
@@ -479,7 +486,7 @@ test('AG-UI access revocation clears what the agent was asked while a transient 
   await composer.getByLabel('消息', { exact: true }).fill('@Revoker ' + asked);
   await composer.getByRole('button', { name: '发送消息' }).click();
   const page_ = await openAgent(page, 'Revoker');
-  const shown = page_.getByRole('link', { name: `“${asked}”` });
+  const shown = page_.getByRole('link', { name: asked });
   await expect(shown).toBeVisible();
 
   await page.route('**/api/agui/**', async (route) => {

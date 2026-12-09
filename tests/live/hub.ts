@@ -365,10 +365,11 @@ export class Hub {
     await this.page?.reload();
     for (const role of roles) {
       // What it runs on is said once, on its page.
-      const runtime = (await this.openAgent(role)).getByLabel('运行在', {
-        exact: true,
-      });
-      await expect(runtime).toContainText(models[this.native.executor]);
+      await expect(
+        (await this.openAgent(role)).getByRole('button', {
+          name: '模型' + models[this.native.executor],
+        }),
+      ).toBeVisible();
       const profile = Agent.parse(
         await this.api(
           `/api/teams/${this.teamId}/agents/${this.agent(role).profile.id}`,

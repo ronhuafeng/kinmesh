@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Status } from '../shared/task-status.js';
 import { StatusChip } from './status.js';
 import { Lifecycle } from './status.js';
+import { usePhone } from '../shared/screen-size.js';
 
 /**
  * One layout for a task, new or existing: progress across the top, the
@@ -22,8 +23,11 @@ export function TaskLayout({
   topic,
   decision,
   children,
+  fresh = false,
 }: {
   status: Status;
+  /** Not created yet: on a phone it has no state to show. */
+  fresh?: boolean;
   lead?: ReactNode;
   title: ReactNode;
   description: ReactNode;
@@ -39,10 +43,14 @@ export function TaskLayout({
   decision?: ReactNode;
   children?: ReactNode;
 }) {
+  const phone = usePhone();
   return (
     <div className="task-layout" data-status={status}>
-      {/* Progress says where the task is; a cancelled one has none. */}
-      {status === 'cancelled' ? (
+      {/* Progress says where the task is; a cancelled one has none, and a
+          phone has room only for where it is. */}
+      {phone ? (
+        !fresh && <StatusChip status={status} />
+      ) : status === 'cancelled' ? (
         <StatusChip status={status} />
       ) : (
         <Lifecycle status={status} />

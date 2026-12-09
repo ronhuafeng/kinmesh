@@ -44,7 +44,7 @@ export function NewTaskPage({
     <Page
       label="新任务"
       onClose={onClose}
-      className="task-page"
+      className="task-page grouped"
       tabLeadsBack
       bar={data.channel ? '# ' + data.channel.name : '新任务'}
     >
@@ -102,6 +102,7 @@ export function NewTaskPage({
         >
           <TaskLayout
             status="proposed"
+            fresh
             lead={
               draft.from ? (
                 <p className="draft-source">来自 {draft.from} 的消息</p>
