@@ -1,16 +1,19 @@
 import { z } from 'zod';
-import { T3Author } from './agents.js';
 
-/** How often the hub looks at its channels' projects in T3. */
-export const MIRROR_EVERY_MS = 30_000;
 /**
- * When a channel's project is first found, the threads of it the hub brings
- * in: those changed in the last 14 days, the latest 20. Older ones stay in T3.
+ * Someone in a thread in T3. T3 doesn't say which person wrote there, so
+ * every person is the one `user`; the agent answering is named by the model
+ * its thread runs.
  */
-export const BACKFILL_MS = 14 * 24 * 60 * 60 * 1000;
-export const BACKFILL_THREADS = 20;
+export const T3Author = z.strictObject({
+  kind: z.literal('t3'),
+  actor: z.enum(['user', 'agent']),
+  /** The thread's model, for the agent; null for a person. */
+  model: z.string().min(1).max(200).nullable(),
+});
+export type T3Author = z.infer<typeof T3Author>;
 
-/** A thread in T3 as the mirror sees it. */
+/** A thread in T3 as it is read here. */
 export interface NativeThread {
   threadId: string;
   title: string;
@@ -18,7 +21,7 @@ export interface NativeThread {
   model: string;
   updatedAt: string;
 }
-/** A thread item as the mirror reads it. */
+/** A thread's item as it is read here. */
 export interface NativeItem {
   itemId: string;
   type: string;
@@ -28,8 +31,8 @@ export interface NativeItem {
   createdBy?: 'user' | 'agent' | 'system' | null | undefined;
   updatedAt?: string | null | undefined;
 }
-/** A message as it is mirrored. */
-export interface MirroredMessage {
+/** What was said in a thread, as it reads here. */
+export interface Said {
   itemId: string;
   author: T3Author;
   body: string;
@@ -37,13 +40,14 @@ export interface MirroredMessage {
 }
 
 /**
- * Whether the hub mirrors a thread: one a person opened in T3. Threads an
- * agent opened (Kinmesh's own conversations, delegated work) are not.
+ * Whether a thread is shown: one a person opened in T3. Threads an agent
+ * opened (Kinmesh's own conversations, delegated work) are not.
  */
-export const mirrors = (thread: NativeThread) => thread.createdBy === 'user';
+export const openedByPerson = (thread: NativeThread) =>
+  thread.createdBy === 'user';
 
-/** A topic's title from a thread's: trimmed and within a title's limit. */
-export function topicTitle(title: string) {
+/** A thread's title as shown: trimmed and within a title's limit. */
+export function threadTitle(title: string) {
   const trimmed = title.replace(/\s+/g, ' ').trim();
   if (trimmed === '') return 'T3';
   return trimmed.length > 160 ? trimmed.slice(0, 159) + '…' : trimmed;
@@ -58,7 +62,7 @@ export function itemMessage(
   item: NativeItem,
   thread: Pick<NativeThread, 'model'>,
   now: string,
-): MirroredMessage | 'wait' | 'skip' {
+): Said | 'wait' | 'skip' {
   const said =
     item.type === 'user_message' || item.type === 'assistant_message';
   if (!said) return 'skip';
@@ -95,8 +99,8 @@ export const folderOf = (workspaceRoot: string, directory: string) =>
   workspaceRoot.split('/').at(-1) === directory;
 
 /**
- * The team's projects in T3 that are no channel's, each with the threads
- * people opened in it, the most recently changed first.
+ * The team's projects in T3, each with the threads people opened in it,
+ * the most recently changed first.
  */
 export const T3Projects = z.strictObject({
   items: z.array(

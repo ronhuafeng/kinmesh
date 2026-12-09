@@ -25,21 +25,8 @@ type ChannelId = z.infer<typeof ChannelId>;
 export function messageViews(d: Database) {
   const { q } = transactional(d);
 
-  const topicOf = (row: typeof s.topics.$inferSelect) => {
-    const { t3EnvironmentId, t3ThreadId } = row;
-    return Topic.parse({
-      id: row.id,
-      channelId: row.channelId,
-      position: row.position,
-      title: row.title,
-      createdAt: row.createdAt,
-      author: decode(row.author),
-      thread:
-        t3EnvironmentId === null || t3ThreadId === null
-          ? null
-          : { environmentId: t3EnvironmentId, threadId: t3ThreadId },
-    });
-  };
+  const topicOf = (row: typeof s.topics.$inferSelect) =>
+    Topic.parse({ ...row, author: decode(row.author) });
   async function topic(channelId: ChannelId, id: TopicId) {
     const row = (
       await q()

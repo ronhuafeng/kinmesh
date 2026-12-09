@@ -1,66 +1,46 @@
-import { eq } from 'drizzle-orm';
-import type { z } from 'zod';
+import { and, eq } from 'drizzle-orm';
 import type { Database } from './database.js';
 import { transactional } from './transactional.js';
 import * as s from './schema.js';
-import { ChannelId, TeamId } from '../domain/contracts.js';
-
-type ChannelId = z.infer<typeof ChannelId>;
-
-/** A channel and the T3 project its folder is, as the hub mirrors it. */
-export interface MirroredChannel {
-  channelId: ChannelId;
-  teamId: TeamId;
-  environmentId: string;
-  projectId: string;
-  mirroredUntil: string | null;
-}
-
-/** A channel with a folder in the space, and its team's T3. */
-export type SpaceChannel = Omit<MirroredChannel, 'projectId'> & {
-  directory: string;
-  endpoint: string;
-  archived: boolean;
-};
+import type { TeamId } from '../domain/contracts.js';
+import type { Principal } from '../domain/agents.js';
+import { memberKey } from '../domain/communication.js';
+import { principalMember as member } from '../domain/tasks.js';
 
 /**
- * Channels' folders in the space, which say what T3 project each is, and
- * how far the hub has mirrored that project's threads.
+ * The team's channels' folders in the space, which say what T3 project each
+ * channel is.
  */
 export function projectRepository(d: Database) {
   const { q } = transactional(d);
   return {
-    /** Channels with a folder in the space, with their team's connection. */
-    async spaces(): Promise<SpaceChannel[]> {
+    /**
+     * Each folder by name, with its channel's name for someone in that
+     * channel while it is in use; null otherwise, so a channel one isn't in
+     * is not told.
+     */
+    async folders(p: Principal, teamId: TeamId) {
       const rows = await q()
         .select({
-          channelId: s.channelSpaces.channelId,
-          teamId: s.channelSpaces.teamId,
           directory: s.channelSpaces.directory,
-          mirroredUntil: s.channelSpaces.mirroredUntil,
+          name: s.channels.name,
           archivedAt: s.channels.archivedAt,
-          endpoint: s.t3Connections.endpoint,
-          environmentId: s.t3Connections.environmentId,
+          state: s.channelParticipants.state,
         })
         .from(s.channelSpaces)
         .innerJoin(s.channels, eq(s.channels.id, s.channelSpaces.channelId))
-        .innerJoin(
-          s.t3Connections,
-          eq(s.t3Connections.teamId, s.channelSpaces.teamId),
-        );
-      return rows.map(({ archivedAt, ...r }) => ({
-        ...r,
-        channelId: ChannelId.parse(r.channelId),
-        teamId: TeamId.parse(r.teamId),
-        archived: archivedAt !== null,
+        .leftJoin(
+          s.channelParticipants,
+          and(
+            eq(s.channelParticipants.channelId, s.channelSpaces.channelId),
+            eq(s.channelParticipants.memberKey, memberKey(member(p))),
+          ),
+        )
+        .where(eq(s.channelSpaces.teamId, teamId));
+      return rows.map((r) => ({
+        directory: r.directory,
+        channel: r.archivedAt === null && r.state === 'joined' ? r.name : null,
       }));
-    },
-    /** The latest change to a channel's project's threads now mirrored. */
-    async advance(channelId: ChannelId, mirroredUntil: string) {
-      await q()
-        .update(s.channelSpaces)
-        .set({ mirroredUntil })
-        .where(eq(s.channelSpaces.channelId, channelId));
     },
   };
 }

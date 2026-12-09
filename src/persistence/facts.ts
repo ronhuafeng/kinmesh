@@ -8,7 +8,7 @@ import type { z } from 'zod';
 import * as s from './schema.js';
 import type { agentRepository } from './agents.js';
 import { type ChannelId, type TeamId } from '../domain/contracts.js';
-import type { MessageAuthor, Principal } from '../domain/agents.js';
+import type { Principal } from '../domain/agents.js';
 import { DomainError } from '../domain/errors.js';
 import { principalAuthor as author } from '../domain/tasks.js';
 import { CommunicationFact, OutboxFact } from '../domain/communication.js';
@@ -33,24 +33,13 @@ export function factsOf(
     kind: z.infer<typeof CommunicationFact>['kind'],
     extra: Partial<z.infer<typeof CommunicationFact>> = {},
   ) {
-    await factBy(author(p), teamId, channelId, operationKey, kind, extra);
-  }
-  /** A fact by whoever wrote it, someone in T3 included. */
-  async function factBy(
-    by: MessageAuthor,
-    teamId: TeamId,
-    channelId: ChannelId,
-    operationKey: string,
-    kind: z.infer<typeof CommunicationFact>['kind'],
-    extra: Partial<z.infer<typeof CommunicationFact>> = {},
-  ) {
     const value = CommunicationFact.parse({
       version: 1,
       id: randomUUID(),
       teamId,
       channelId,
       createdAt: now(),
-      author: by,
+      author: author(p),
       kind,
       operationKey,
       topicId: null,
@@ -97,6 +86,6 @@ export function factsOf(
       }
     }
   }
-  return { fact, factBy, visibleEvent };
+  return { fact, visibleEvent };
 }
 export type Facts = ReturnType<typeof factsOf>;

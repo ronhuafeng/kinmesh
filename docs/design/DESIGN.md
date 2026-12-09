@@ -713,18 +713,18 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   channels you may join — public ones you were never in, then ones you left — each
   with **加入**. A public one opens by its name to read: the composer's place holds
   **加入 #_name_**, and nothing in it can be done until you join. New channels are
-  public. A topic that is a thread
-  someone opened in T3 reads like any other, its people as "T3 用户" and its agent by
-  its model, each with the face of a person or an agent; in place of the composer it
-  holds **在 T3 中继续 ↗**, opening the thread in T3. Under 收件箱, on a team that
-  uses T3, 项目 opens what people do in T3 outside any channel: a page of the
-  projects no channel is, each a group named for it of the threads people opened
+  public. Under 收件箱, on a team that
+  uses T3, 项目 opens what people do in T3 itself, which is never a topic of a
+  channel: a page of T3's projects, each a group named for it (a channel's project
+  by the channel's name, for those in the channel) of the threads people opened
   there, the latest first, every row a thread's title and how long ago it changed.
   The page is about the projects, so a project's name is a 17 px semibold heading in
   ink and its threads are 15 px regular rows, 40 px high, the time in 13 px muted
   ink: the weight a channel has over its topics.
   A thread opens as its own page: its title, then what was said, read like a
-  conversation, and **在 T3 中继续 ↗** under it. Nothing there is written, marked
+  conversation, its people as "T3 用户" and its agent by its model, each with the
+  face of a person or an agent, and **在 T3 中继续 ↗** under it, opening the thread
+  in T3. Nothing there is written, marked
   unread or notified; it is read from T3 as the page opens. A name too long for its row fades out at the row's edge and is said in full
   on hover. A channel someone else wrote in since you last read it has its name in
   semibold (the others medium); it reads as read once its newest message has been

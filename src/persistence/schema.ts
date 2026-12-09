@@ -408,24 +408,11 @@ export const topics = pgTable(
     title: text('title').notNull(),
     author: text('author').notNull(),
     createdAt: text('created_at').notNull(),
-    /**
-     * For a thread people opened in T3 in the channel's project, which the
-     * hub mirrors: its environment and thread, and T3's position after the
-     * last item read. Null for every other topic.
-     */
-    t3EnvironmentId: text('t3_environment_id'),
-    t3ThreadId: text('t3_thread_id'),
-    t3AfterPosition: integer('t3_after_position'),
   },
   (t) => [
     unique('topic_channel_identity').on(t.id, t.channelId),
     index('topic_timeline').on(t.channelId, t.position),
     check('topic_title_bound', sql`length(trim(${t.title})) BETWEEN 1 AND 160`),
-    uniqueIndex('topic_t3_thread').on(t.t3EnvironmentId, t.t3ThreadId),
-    check(
-      'topic_t3_thread_whole',
-      sql`(${t.t3EnvironmentId} IS NULL) = (${t.t3ThreadId} IS NULL)`,
-    ),
   ],
 );
 export const messages = pgTable(
@@ -855,11 +842,6 @@ export const channelSpaces = pgTable(
     channelId: text('channel_id').primaryKey(),
     teamId: text('team_id').notNull(),
     directory: text('directory').notNull(),
-    /**
-     * The latest change to the threads of the T3 project this folder is
-     * that the hub mirrored (T3's `updatedAt`); null until it first looked.
-     */
-    mirroredUntil: text('t3_mirrored_until'),
   },
   (t) => [
     foreignKey({
