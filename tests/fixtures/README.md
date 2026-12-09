@@ -12,4 +12,6 @@ Upstream references reviewed **before implementation**, pinned to `v0.1.5`:
 
 `t3-0.1.9-project-list.json` is the `t3_project_list` tool as T3 v0.1.9 advertises it, captured from the deployment's T3 on 2026-11-16 with a short-lived read-only session.
 
+`t3-0.1.15-thread-list.json` is the `t3_thread_list` tool as T3 v0.1.15 advertises it, captured from the deployment's T3 on 2026-12-09 with a short-lived read-only session.
+
 Tests named MOCK deliberately mutate these fixtures to exercise failure/timeout/waiting/interrupt-ack branches. Those synthetic variations are not additional captured live outcomes. Native denial fixtures preserve only the machine-readable error code, never native failure prose. No tokens, provider messages, pairing URLs/codes or real user/workspace data should be added. Record compatibility and paid live acceptance separately in PR evidence.
