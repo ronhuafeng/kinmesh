@@ -9,7 +9,8 @@ import { OpenTopics } from './open-topics.js';
 import { useNavigation, useScreen, useActions } from './contexts.js';
 
 /**
- * The others, people then agents; a row opens them. A person's row is your
+ * The others in the open channel and whoever else you have a conversation
+ * with, people then agents; a row opens them. A person's row is your
  * own conversation with them, the one place it is listed: unread in
  * semibold, muted in the muted ink, its topics under it while it is open.
  */
@@ -44,7 +45,11 @@ export function PeopleList() {
               },
             }
           : {})}
-        {...(channel && channelPath && !directWith.has(channel.id)
+        {...(channel &&
+        channelPath &&
+        !directWith.has(channel.id) &&
+        (member.kind === 'agent' ||
+          data.joinedHumanIds.some((id) => id === member.id))
           ? {
               removeFrom: {
                 channelName: channel.name,
@@ -59,6 +64,18 @@ export function PeopleList() {
       </MemberMenu>
     );
   };
+  // The open channel's people, then anyone else you have a conversation
+  // with: their row is the one place it is listed, whatever is open.
+  const here = otherPeople(data);
+  const people = [
+    ...here,
+    ...data.people.filter(
+      (p) =>
+        p.id !== data.human.id &&
+        conversationWith.has(p.id) &&
+        !here.some((h) => h.id === p.id),
+    ),
+  ];
   const unread = (channelId: string | undefined) =>
     data.latest.find((l) => l.channelId === channelId)?.unread === true;
   const muted = (channelId: string | undefined) =>
@@ -72,7 +89,7 @@ export function PeopleList() {
         {/* You know you are here: the list is the others. A
                         person has no page of their own: their row opens your
                         own conversation with them. */}
-        {otherPeople(data).map((person) => (
+        {people.map((person) => (
           <li key={person.id}>
             {memberRow(
               { kind: 'human', id: person.id },

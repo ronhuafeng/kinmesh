@@ -4128,7 +4128,12 @@ button.inbox-main:focus-visible::after {
 /* T3's projects: each a group of the threads people opened in it. A thread
  * reads as a conversation, as wide as one, under its title. */
 .projects {
+  display: grid;
+  gap: 2rem;
   padding-top: 0.5rem;
+}
+.projects.thread {
+  gap: 0;
 }
 .projects.thread {
   max-width: var(--conversation);
