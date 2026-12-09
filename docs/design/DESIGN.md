@@ -800,7 +800,8 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   change, Team MCP credential; none to issue for an agent Kinmesh connected whose
   Codex home it writes). In About its name and role change in place: they read
   as values until touched, Enter or leaving the field keeps a new name, Esc puts it
-  back. **停用智能体** (danger colour) takes a second press that says what it does
+  back, and a name refused (one the team already uses) goes back to the one it has,
+  the reason under it. **停用智能体** (danger colour) takes a second press that says what it does
   (确认停用：_name_ 不再接新的请求); a disabled agent is left out of the @ list, and
   **重新启用智能体** brings it back. Runs are a table, one T3 reference per run (its thread; the run on hover). A run shows what the agent last reported apart from what T3 confirms on
   **在 T3 中查看**; **在 T3 中打开** appears only when T3 supplied the link.

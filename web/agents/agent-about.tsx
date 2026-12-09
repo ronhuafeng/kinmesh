@@ -123,6 +123,7 @@ export function Identity({
   const action = useRequest({ 409: '已有同名的智能体。' });
   // Disabling takes a second press, which says what it does.
   const [asking, setAsking] = useState(false);
+  const nameField = useRef<HTMLInputElement>(null);
   const base = `/api/teams/${teamId}/agents/${agent.id}`;
   const save = (change: { name?: string; role?: Agent['role'] }) => {
     void action
@@ -140,6 +141,8 @@ export function Identity({
       )
       .then((done) => {
         if (done !== undefined) onDone();
+        // A refused name leaves the field showing the name the agent has.
+        else if (nameField.current) nameField.current.value = agent.name;
       });
   };
   const active = agent.lifecycle === 'active';
@@ -150,6 +153,7 @@ export function Identity({
         <dd>
           <input
             key={agent.name}
+            ref={nameField}
             className="about-field"
             aria-label="名称"
             defaultValue={agent.name}
