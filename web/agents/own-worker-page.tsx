@@ -12,6 +12,8 @@ import {
   usable,
   managedOf,
 } from '../shared/t3.js';
+import { workerConnected } from '../shared/format.js';
+import { ChooseModel } from './choose-model.js';
 import {
   Issued,
   WORKER_SCOPES,
@@ -22,28 +24,76 @@ import {
 import { Page } from '../shared/page.js';
 
 /**
- * Running a worker by hand: the operator owns its configuration file and
- * credential. Kept for deployments where the hub doesn't run the worker.
+ * While Kinmesh runs the worker there is one thing to do here: take it
+ * over. It takes a second press, which says what happens meanwhile.
  */
-export function OwnWorker({
+function RunByKinmesh({
   agent,
   data,
-  managedGrantId,
   onDone,
 }: {
   agent: Agent;
   data: WorkspaceSnapshot;
-  managedGrantId: string | null;
+  onDone: () => void;
+}) {
+  const { send, busy, error, permitted } = useSetupRequest();
+  const [asking, setAsking] = useState(false);
+  return (
+    <div className="own-worker">
+      <p>由 Kinmesh 运行。</p>
+      <p>
+        <button
+          type="button"
+          className="link-button"
+          disabled={!permitted || busy}
+          onBlur={() => {
+            setAsking(false);
+          }}
+          onClick={() => {
+            if (!asking) {
+              setAsking(true);
+              return;
+            }
+            setAsking(false);
+            void send(
+              `/api/teams/${data.team.id}/agents/${agent.id}/disconnect`,
+            ).then((done) => {
+              if (done !== undefined) onDone();
+            });
+          }}
+        >
+          {asking
+            ? `确认改为自己运行：你的工作进程连上前，${agent.name} 收到的请求会等着`
+            : '改为自己运行'}
+        </button>
+      </p>
+      {error && <Notice>{error}</Notice>}
+    </div>
+  );
+}
+/**
+ * Running a worker by hand: the operator owns its configuration file and
+ * credential. Three steps until the worker reports in; then one line, its
+ * credential, and the way back to Kinmesh running it.
+ */
+export function OwnWorker({
+  agent,
+  data,
+  onDone,
+}: {
+  agent: Agent;
+  data: WorkspaceSnapshot;
   onDone: () => void;
 }) {
   const { send, busy, error, permitted } = useSetupRequest();
   const base = `/api/teams/${data.team.id}/agents/${agent.id}`;
   const [grants, setGrants] = useState<ListedGrant[] | null>(null);
-  // When the credentials were read: whether one is live is as of then.
-  const [readAt, setReadAt] = useState(0);
   const [token, setToken] = useState<string | null>(null);
   const [loadError, setLoadError] = useState('');
   const [editing, setEditing] = useState(false);
+  const [returning, setReturning] = useState(false);
+  // Revoking stops the worker that uses it: a second press says so.
+  const [revoking, setRevoking] = useState<string | null>(null);
   const { begin, settle, drop, reads } = useLive();
   const load = useCallback(() => {
     begin('grants');
@@ -51,7 +101,6 @@ export function OwnWorker({
       .then((raw) => {
         const next = Grants.parse(raw);
         setGrants(next.grants);
-        setReadAt(Date.now());
         setLoadError('');
         settle('grants', next.revision);
       })
@@ -86,9 +135,9 @@ export function OwnWorker({
     prefs.environmentId !== null &&
     prefs.providerId !== null &&
     prefs.modelId !== null;
-  const credential = grants?.find(
-    (g) => g.id !== managedGrantId && usable(g, WORKER_SCOPES),
-  );
+  // Only worker credentials that still work: Team MCP's live with Team MCP.
+  const credentials = (grants ?? []).filter((g) => usable(g, WORKER_SCOPES));
+  const connected = workerConnected(data.wake, agent.id);
   const binding = JSON.stringify(
     {
       agentId: agent.id,
@@ -101,111 +150,109 @@ export function OwnWorker({
     null,
     2,
   );
-  return (
-    <ol className="setup-steps">
-      {managedGrantId !== null && (
-        // Kinmesh runs it now: switching takes back Kinmesh's credentials,
-        // so no worker of the hub's answers once a person's does.
-        <Row step="todo" title="由 Kinmesh 运行">
-          <p className="muted">
+  const credentialList = credentials.length > 0 && (
+    <ul className="grant-list" aria-label="凭据">
+      {credentials.map((g) => (
+        <li key={g.id}>
+          <span>
+            工作进程凭据 · {new Date(g.expiresAt).toLocaleDateString('zh-CN')}{' '}
+            到期
+          </span>
+          <span className="grant-actions">
             <button
               type="button"
               className="link-button"
               disabled={!permitted || busy}
               onClick={() => {
-                mutate(base + '/disconnect');
+                mutate(`${base}/grants/${g.id}/rotate`, issueInput);
               }}
             >
-              改为自己运行
+              轮换
             </button>
-          </p>
-        </Row>
-      )}
-      <Row step={configured ? 'done' : 'todo'} title="运行偏好">
-        {configured && !editing ? (
-          <p className="muted">
-            {prefs.environmentId} · {prefs.providerId}/{prefs.modelId}{' '}
             <button
               type="button"
-              className="link-button"
+              className="link-button subtle-danger"
+              disabled={!permitted || busy}
+              onBlur={() => {
+                setRevoking(null);
+              }}
               onClick={() => {
-                setEditing(true);
+                if (revoking !== g.id) {
+                  setRevoking(g.id);
+                  return;
+                }
+                setRevoking(null);
+                mutate(`${base}/grants/${g.id}/revoke`);
               }}
             >
-              编辑
+              {revoking === g.id ? '确认吊销：用它的工作进程会停下' : '吊销'}
             </button>
-          </p>
-        ) : (
-          <ActionForm
-            title="运行偏好"
-            method="PUT"
-            keyed={false}
-            path={base}
-            submit="保存偏好"
-            onDone={() => {
-              setEditing(false);
-              onDone();
-            }}
-            build={(f) => {
-              const read = (key: string) => value(f, key).trim() || null;
-              return ProfileInput.parse({
-                name: agent.name,
-                role: agent.role,
-                memoryLocation: agent.memoryLocation,
-                preferences: {
-                  environmentId: read('environmentId'),
-                  providerId: read('providerId'),
-                  modelId: read('modelId'),
-                },
-              });
-            }}
-          >
-            <Field label="T3 环境 ID">
-              <input
-                name="environmentId"
-                {...asTyped}
-                required
-                defaultValue={prefs.environmentId ?? ''}
-              />
-            </Field>
-            <div className="field-row">
-              <Field label="隔离的提供方 ID">
-                <input
-                  name="providerId"
-                  {...asTyped}
-                  required
-                  defaultValue={prefs.providerId ?? ''}
-                />
-              </Field>
-              <Field label="模型 ID">
-                <input
-                  name="modelId"
-                  {...asTyped}
-                  required
-                  defaultValue={prefs.modelId ?? ''}
-                />
-              </Field>
-            </div>
-          </ActionForm>
-        )}
-      </Row>
-      <Row step={credential ? 'done' : 'todo'} title="工作进程凭据">
-        {token && (
-          <TokenOnce
-            token={token}
-            agent={agent}
-            where={
-              <>
-                把它保存为工作进程的 <code>tokenFile</code>（权限 0600）。
-              </>
-            }
-            onDismiss={() => {
-              setToken(null);
-            }}
-          />
-        )}
-        {!credential && !token && (
-          <>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+  const shownOnce = token && (
+    <TokenOnce
+      token={token}
+      agent={agent}
+      where={
+        <>
+          把它保存为工作进程的 <code>tokenFile</code>（权限 0600）。
+        </>
+      }
+      onDismiss={() => {
+        setToken(null);
+      }}
+    />
+  );
+  const notice = (error || loadError) && <Notice>{error || loadError}</Notice>;
+  // Back to Kinmesh: choosing the model connects it, and the credentials
+  // above are revoked as Kinmesh's worker takes over.
+  const back = returning ? (
+    <ChooseModel
+      agent={agent}
+      data={data}
+      onDone={() => {
+        setReturning(false);
+        onDone();
+      }}
+      onCancel={() => {
+        setReturning(false);
+      }}
+    />
+  ) : (
+    <p>
+      <button
+        type="button"
+        className="link-button"
+        disabled={agent.lifecycle !== 'active'}
+        onClick={() => {
+          setReturning(true);
+        }}
+      >
+        改回由 Kinmesh 运行
+      </button>
+    </p>
+  );
+  if (connected && !token)
+    return (
+      <div className="own-worker">
+        <p className="own-worker-state">由你运行，已连接。</p>
+        {credentialList}
+        {notice}
+        {back}
+      </div>
+    );
+  return (
+    <div className="own-worker">
+      <ol className="setup-steps">
+        <Row
+          step={credentials.length > 0 ? 'done' : 'todo'}
+          title="工作进程凭据"
+        >
+          {shownOnce}
+          {credentials.length === 0 && !token && (
             <button
               type="button"
               disabled={!permitted || busy || agent.lifecycle !== 'active'}
@@ -215,80 +262,104 @@ export function OwnWorker({
             >
               签发工作进程凭据
             </button>
-          </>
-        )}
-        {grants && grants.length > 0 && (
-          <ul className="grant-list" aria-label="凭据">
-            {grants.map((g) => {
-              const live =
-                g.revokedAt === null && Date.parse(g.expiresAt) > readAt;
-              const hubs = g.id === managedGrantId;
-              return (
-                <li key={g.id} data-live={live ? 'true' : undefined}>
-                  <span>
-                    {/* The label is stored with the credential, in English. */}
-                    {g.label === 'Inbox worker' ? '工作进程' : g.label} ·{' '}
-                    {g.revokedAt
-                      ? '已吊销'
-                      : live
-                        ? new Date(g.expiresAt).toLocaleDateString('zh-CN') +
-                          ' 到期'
-                        : '已过期'}
-                  </span>
-                  {live && (
-                    <span>
-                      {/* The hub rotates its own credential by reconnecting. */}
-                      {!hubs && (
-                        <button
-                          type="button"
-                          className="quiet"
-                          disabled={!permitted || busy}
-                          onClick={() => {
-                            mutate(`${base}/grants/${g.id}/rotate`, issueInput);
-                          }}
-                        >
-                          轮换
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="quiet subtle-danger"
-                        disabled={!permitted || busy}
-                        onClick={() => {
-                          mutate(`${base}/grants/${g.id}/revoke`);
-                        }}
-                      >
-                        吊销
-                      </button>
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {(error || loadError) && <Notice>{error || loadError}</Notice>}
-      </Row>
-      <Row step="manual" title="T3 访问（在工作进程所在的机器上）">
-        <p className="muted">
-          在那台机器的浏览器中批准工作进程的 T3 OAuth 访问：
-          <code>npm run t3:auth</code>。
-        </p>
-      </Row>
-      <Row step="manual" title="收件箱工作进程绑定">
-        <p className="muted">
-          把这段加到工作进程私有的 <code>inbox.json</code>{' '}
-          绑定中，替换占位内容，然后启动工作进程。
-        </p>
-        <pre className="binding-snippet">
-          <code>{binding}</code>
-        </pre>
-        <CopyButton text={binding} label="复制绑定" />
-      </Row>
-    </ol>
+          )}
+          {credentialList}
+          {notice}
+        </Row>
+        <Row step="manual" title="T3 访问（在工作进程所在的机器上）">
+          <p className="muted">
+            在那台机器的浏览器中批准工作进程的 T3 OAuth 访问：
+            <code>npm run t3:auth</code>。
+          </p>
+        </Row>
+        <Row
+          step={configured && !editing ? 'manual' : 'todo'}
+          title="收件箱工作进程绑定"
+        >
+          {configured && !editing ? (
+            <>
+              <p className="muted">
+                它在 T3 环境 <code>{prefs.environmentId}</code> 中用{' '}
+                {prefs.modelId} 运行{' '}
+                <button
+                  type="button"
+                  className="link-button"
+                  onClick={() => {
+                    setEditing(true);
+                  }}
+                >
+                  编辑
+                </button>
+              </p>
+              <p className="muted">
+                把这段加到工作进程私有的 <code>inbox.json</code>{' '}
+                绑定中，替换占位内容，然后启动工作进程。
+              </p>
+              <pre className="binding-snippet">
+                <code>{binding}</code>
+              </pre>
+              <CopyButton text={binding} label="复制绑定" />
+            </>
+          ) : (
+            <ActionForm
+              title="运行偏好"
+              method="PUT"
+              keyed={false}
+              path={base}
+              submit="保存偏好"
+              onDone={() => {
+                setEditing(false);
+                onDone();
+              }}
+              build={(f) => {
+                const read = (key: string) => value(f, key).trim() || null;
+                return ProfileInput.parse({
+                  name: agent.name,
+                  role: agent.role,
+                  memoryLocation: agent.memoryLocation,
+                  preferences: {
+                    environmentId: read('environmentId'),
+                    providerId: read('providerId'),
+                    modelId: read('modelId'),
+                  },
+                });
+              }}
+            >
+              <Field label="T3 环境 ID">
+                <input
+                  name="environmentId"
+                  {...asTyped}
+                  required
+                  defaultValue={prefs.environmentId ?? ''}
+                />
+              </Field>
+              <div className="field-row">
+                <Field label="隔离的提供方 ID">
+                  <input
+                    name="providerId"
+                    {...asTyped}
+                    required
+                    defaultValue={prefs.providerId ?? ''}
+                  />
+                </Field>
+                <Field label="模型 ID">
+                  <input
+                    name="modelId"
+                    {...asTyped}
+                    required
+                    defaultValue={prefs.modelId ?? ''}
+                  />
+                </Field>
+              </div>
+            </ActionForm>
+          )}
+        </Row>
+      </ol>
+      {back}
+    </div>
   );
 }
-/** Running the worker by hand is a task of its own, on a page of its own. */
+/** Who runs the agent's worker, and running it by hand, on a page of its own. */
 export function OwnWorkerPage({
   agent,
   data,
@@ -300,17 +371,16 @@ export function OwnWorkerPage({
   onClose: () => void;
   onDone: () => void;
 }) {
-  const managed = managedOf(data, agent.id);
+  const managed = managedOf(data, agent.id) !== null;
   return (
-    <Page label="自己运行工作进程" onClose={onClose}>
+    <Page label="工作进程" onClose={onClose}>
       <div className="page-body">
-        <h2>自己运行 {agent.name} 的工作进程</h2>
-        <OwnWorker
-          agent={agent}
-          data={data}
-          managedGrantId={managed?.grantId ?? null}
-          onDone={onDone}
-        />
+        <h2>{agent.name} 的工作进程</h2>
+        {managed ? (
+          <RunByKinmesh agent={agent} data={data} onDone={onDone} />
+        ) : (
+          <OwnWorker agent={agent} data={data} onDone={onDone} />
+        )}
       </div>
     </Page>
   );

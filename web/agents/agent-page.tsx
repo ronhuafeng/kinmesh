@@ -187,7 +187,7 @@ export function AgentPage({
         )}
         <p className="agent-foot-line">
           <button type="button" className="link-button" onClick={onOwnWorker}>
-            自己运行工作进程 →
+            工作进程 →
           </button>
         </p>
         <div className="agent-foot-line">

@@ -125,7 +125,8 @@ export function managedRepository(
      * Point the agent at the connected T3 environment and the chosen provider
      * and model. An agent the worker already serves keeps its credential, so
      * a run under way can still post its answer; otherwise the worker gets a
-     * new one, whose token the caller writes to its private file.
+     * new one, whose token the caller writes to its private file, and the
+     * worker credentials a person issued for running it by hand are revoked.
      */
     connect(
       p: Principal,
@@ -170,6 +171,16 @@ export function managedRepository(
           return null;
         }
         const issued = await agents.issue(p, teamId, agentId, input);
+        // Kinmesh runs it from now on: a worker a person ran with their own
+        // credential stops, so never two answer for the agent.
+        if (old === null)
+          for (const g of await agents.grants(p, teamId, agentId))
+            if (
+              g.id !== issued.grant.id &&
+              g.revokedAt === null &&
+              g.scopes.includes('executions:write')
+            )
+              await agents.revoke(p, teamId, agentId, g.id);
         const row = { grantId: issued.grant.id, providerId };
         await q()
           .insert(s.managedBindings)

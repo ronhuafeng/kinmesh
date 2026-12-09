@@ -378,7 +378,11 @@ test('connect T3 and an agent in two clicks: the hub keeps the credential and wa
   expect(await page.content()).not.toContain(token);
 });
 
-test('the agent panel still walks an operator through a self-run worker binding', async ({
+/**
+ * Proves running the worker by hand is three steps, lists only credentials
+ * that work, and never shows a token twice.
+ */
+test('an operator runs the worker by hand: a credential, T3 access and the binding', async ({
   page,
   context,
   hub,
@@ -392,15 +396,19 @@ test('the agent panel still walks an operator through a self-run worker binding'
   // Running the worker by hand opens beside the agent's page.
   await page
     .getByRole('region', { name: 'Ada', exact: true })
-    .getByRole('button', { name: '自己运行工作进程 →' })
+    .getByRole('button', { name: '工作进程 →' })
     .click();
   const setup = page.getByRole('region', {
-    name: '自己运行工作进程',
+    name: '工作进程',
     exact: true,
   });
   const step = (title: string) =>
     setup.getByRole('listitem').filter({ hasText: title });
-  await expect(step('运行偏好')).toContainText('（待完成）');
+  // Kinmesh doesn't run it, so there is nothing to take over.
+  await expect(setup.getByRole('button', { name: '改为自己运行' })).toHaveCount(
+    0,
+  );
+  await expect(step('收件箱工作进程绑定')).toContainText('（待完成）');
   // IDs are typed as they are: a phone neither capitalises, corrects nor
   // marks them misspelt.
   for (const label of ['T3 环境 ID', '隔离的提供方 ID', '模型 ID']) {
@@ -413,10 +421,9 @@ test('the agent panel still walks an operator through a self-run worker binding'
   await setup.getByLabel('隔离的提供方 ID').fill('isolated-ada');
   await setup.getByLabel('模型 ID').fill('model-x');
   await setup.getByRole('button', { name: '保存偏好' }).click();
-  await expect(step('运行偏好')).toContainText(
-    'env-primary · isolated-ada/model-x',
+  await expect(step('收件箱工作进程绑定')).toContainText(
+    '它在 T3 环境 env-primary 中用 model-x 运行',
   );
-  await expect(step('运行偏好')).toContainText('（已完成）');
   await setup
     .getByRole('button', { name: '签发工作进程凭据', exact: true })
     .click();
@@ -432,13 +439,19 @@ test('the agent panel still walks an operator through a self-run worker binding'
   expect(listed).not.toContain(token);
   expect(listed).not.toContain('"token"');
   expect(await page.content()).not.toContain(token);
+  // Rotating replaces it: only the credential that works is listed.
   const credentials = setup.getByRole('list', { name: '凭据' });
   await credentials.getByRole('button', { name: '轮换' }).click();
   await expect(shown).toHaveText(/^kma_/);
   await expect(shown).not.toHaveText(token);
   await setup.getByRole('button', { name: '我已保存' }).click();
-  await expect(credentials).toContainText('已吊销');
+  await expect(credentials.getByRole('listitem')).toHaveCount(1);
+  await expect(setup).not.toContainText('已吊销');
+  // Revoking stops the worker that uses it: a second press says so.
   await credentials.getByRole('button', { name: '吊销' }).click();
+  await credentials
+    .getByRole('button', { name: /^确认吊销：用它的工作进程会停下/ })
+    .click();
   await expect(step('工作进程凭据')).toContainText('（待完成）');
   await expect(
     setup.getByRole('button', { name: '签发工作进程凭据' }),

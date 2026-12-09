@@ -283,9 +283,37 @@ await test('connecting an agent gives the hub’s worker a private credential th
     await f.call('POST', f.team + '/t3/connect', { endpoint, replace: false });
     f.approve();
     await settle(f);
+    // Someone ran it by hand first: Kinmesh taking over stops that worker,
+    // so never two answer for the agent; Team MCP's credential stays.
+    const issue = async (scopes: string[]) =>
+      z.object({ grant: z.object({ id: z.string() }) }).parse(
+        (
+          await f.call('POST', f.agentPath + '/grants', {
+            label: 'x',
+            scopes,
+            lifetimeSeconds: 600,
+          })
+        ).json<unknown>(),
+      ).grant.id;
+    const byHand = await issue([
+      'channels:read',
+      'channels:write',
+      'tasks:read',
+      'tasks:write',
+      'executions:read',
+      'executions:write',
+    ]);
+    const teamMcp = await issue(['channels:read', 'tasks:read']);
     const first = await connect();
     assert.equal(first.statusCode, 200);
     assert.doesNotMatch(first.body, /kma_/);
+    const ended = new Map(
+      (await f.store.agents.grants(f.principal, f.teamId, f.agent.id)).map(
+        (g) => [g.id, g.revokedAt !== null],
+      ),
+    );
+    assert.equal(ended.get(byHand), true);
+    assert.equal(ended.get(teamMcp), false);
     assert.equal(f.workers.length, 1);
     const tokenFile = agentTokenFile(f.directory, f.agent.id);
     assert.equal(mode(tokenFile), 0o600);
