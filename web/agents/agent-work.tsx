@@ -113,8 +113,9 @@ export function outcomeOf(w: AgentWork, agent: Agent, connected: boolean) {
 }
 
 /**
- * What the agent was asked, newest first: where, the request's first line,
- * what came of it and when. The row leads to the answer, or to what asked.
+ * What the agent was asked, newest first, two lines each: the request's
+ * first line and when; then what came of it, its PR and where. The row
+ * leads to the answer, or to what asked.
  */
 export function WorkList({
   agent,
@@ -146,9 +147,9 @@ export function WorkList({
             : w.messageId
               ? { kind: 'message' as const, id: w.messageId }
               : null;
+        const said = asked || '一个请求';
         return (
           <li key={w.id} className="work-row" data-tone={tone}>
-            <span className="work-channel">{channelLabel(w, data)}</span>
             {to ? (
               <PlaceLink
                 className="work-asked"
@@ -162,15 +163,16 @@ export function WorkList({
                   else links.openMessage(w.channelId, to.id);
                 }}
               >
-                {asked ? `“${asked}”` : '一个请求'}
+                {said}
               </PlaceLink>
             ) : (
-              <span className="work-asked">
-                {asked ? `“${asked}”` : '一个请求'}
-              </span>
+              <span className="work-asked">{said}</span>
             )}
+            <span className="work-time">
+              {when && <time dateTime={when}>{shortTime(when)}</time>}
+            </span>
             <span className="work-outcome">
-              {text}
+              <span className="work-state">{text}</span>
               {w.pullRequest && (
                 <>
                   {' · '}
@@ -183,9 +185,8 @@ export function WorkList({
                   </a>
                 </>
               )}
-            </span>
-            <span className="work-time">
-              {when && <time dateTime={when}>{shortTime(when)}</time>}
+              {' · '}
+              {channelLabel(w, data)}
             </span>
             {stoppable(w) && (
               <span className="work-actions">

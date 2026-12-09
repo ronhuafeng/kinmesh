@@ -50,7 +50,7 @@ export function TaskPage({
 }) {
   const topic = topicTitle(data, task.topicId);
   const acceptor = { kind: 'human', id: task.acceptorHumanId } satisfies Member;
-  const { lead, rest, done } = taskActions(task, data);
+  const { lead, rest } = taskActions(task, data);
   const judging = lead.some((i) => i === 'approve' || i === 'accept');
   // Deciding, the PRs not already under a criterion are part of the
   // decision; otherwise they follow the criteria.
@@ -79,7 +79,7 @@ export function TaskPage({
       <Page
         label={task.title}
         onClose={onClose}
-        className="task-page"
+        className="task-page grouped"
         tabLeadsBack
         bar={data.channel ? '# ' + data.channel.name : ''}
       >
@@ -103,7 +103,7 @@ export function TaskPage({
     <Page
       label={task.title}
       onClose={onClose}
-      className="task-page"
+      className="task-page grouped"
       tabLeadsBack
       // The title is the page's own first line; the bar says where it is.
       bar={data.channel ? '# ' + data.channel.name : ''}
@@ -190,7 +190,6 @@ export function TaskPage({
                   ))}
                 </ul>
               )}
-              {done && <p className="muted decision-none">任务已关闭。</p>}
             </>
           }
         >

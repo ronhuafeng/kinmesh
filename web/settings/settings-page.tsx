@@ -109,7 +109,7 @@ export function SettingsPage({
           : onClose
       }
       bar={phone ? undefined : false}
-      className="settings-page"
+      className="settings-page grouped"
     >
       <div className="page-body settings-body">
         <SettingsSection id={id} data={data} {...rest} />

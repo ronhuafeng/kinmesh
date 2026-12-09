@@ -1,4 +1,7 @@
 import { type ReactNode, useId } from 'react';
+import { NextIcon } from './icons.js';
+import { PlaceLink } from './place-link.js';
+import { usePhone } from './screen-size.js';
 
 /**
  * A settings group: a small heading over its rows, which hairlines divide.
@@ -44,6 +47,86 @@ export function Row({
     <div className="you-row">
       <span className="you-row-label">{label}</span>
       <span className="you-row-end">{children}</span>
+    </div>
+  );
+}
+/**
+ * A row that opens what it names: its label, then its value and a chevron
+ * at the column's end; the whole row is the target. A place is a link to
+ * its address; anything else (a choice, a step) is a button.
+ */
+export function OpenRow({
+  label,
+  value,
+  href,
+  onOpen,
+}: {
+  label: ReactNode;
+  value?: ReactNode;
+  href?: string;
+  onOpen: () => void;
+}) {
+  const body = (
+    <>
+      <span className="you-row-label">{label}</span>
+      <span className="open-row-end">
+        {value}
+        <NextIcon />
+      </span>
+    </>
+  );
+  return href ? (
+    <PlaceLink className="you-row open-row" href={href} onOpen={onOpen}>
+      {body}
+    </PlaceLink>
+  ) : (
+    <button type="button" className="you-row open-row" onClick={onOpen}>
+      {body}
+    </button>
+  );
+}
+/**
+ * A row whose value is one of a few: it reads as the value and a chevron,
+ * and a press anywhere on the row opens the choices (the system's own
+ * picker on a phone).
+ */
+export function SelectRow<T extends string>({
+  label,
+  options,
+  value,
+  disabled,
+  onChoose,
+}: {
+  label: string;
+  options: readonly { id: T; label: string }[];
+  value: T;
+  disabled?: boolean;
+  onChoose: (id: T) => void;
+}) {
+  return (
+    <div className="you-row select-row">
+      <span className="you-row-label">{label}</span>
+      <span className="open-row-end">
+        {options.find((o) => o.id === value)?.label}
+        <NextIcon />
+      </span>
+      <select
+        aria-label={label}
+        value={value}
+        disabled={disabled}
+        onChange={(event) => {
+          const chosen = options.find(
+            (o) => o.id === event.currentTarget.value,
+          );
+          if (chosen) onChoose(chosen.id);
+        }}
+      >
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.label}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }
@@ -111,6 +194,20 @@ export function ChoiceRow<T extends string>({
   onChoose: (id: T) => void;
 }) {
   const id = useId();
+  // A phone has no room beside the label: the row opens the system's picker.
+  const phone = usePhone();
+  if (phone)
+    return (
+      <SelectRow
+        label={label}
+        options={options}
+        value={value}
+        disabled={disabled}
+        onChoose={(chosen) => {
+          if (chosen !== value) onChoose(chosen);
+        }}
+      />
+    );
   return (
     <div className="you-row">
       <span id={id} {...(title ? { title } : {})}>

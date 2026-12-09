@@ -7,6 +7,7 @@ import { useSetupRequest } from '../shared/t3.js';
 import { TEAM_MCP_SCOPES, Issued } from './setup-parts.js';
 import { TokenOnce } from './setup-parts.js';
 import { useCodexHome } from './codex-home.js';
+import { Row } from '../shared/list.js';
 
 /**
  * Optional: let the agent read and act in Kinmesh while it works (Team MCP).
@@ -32,9 +33,9 @@ export function TeamMcp({
   if (url === null) return null;
   const issuable = !(managed && codexHome !== null);
   return (
-    <div className="agent-mcp">
-      <p className="agent-foot-line">
-        <span>Team MCP · {seen ? `${ago(seen)}连接过` : '未设置'}</span>
+    <>
+      <Row label="Team MCP">
+        <span>{seen ? `${ago(seen)}连接过` : '未设置'}</span>
         {issuable && !token && (
           <button
             type="button"
@@ -56,7 +57,7 @@ export function TeamMcp({
             签发凭据
           </button>
         )}
-      </p>
+      </Row>
       {issuable && token && (
         <TokenOnce
           token={token}
@@ -73,6 +74,6 @@ export function TeamMcp({
         />
       )}
       {error && <Notice>{error}</Notice>}
-    </div>
+    </>
   );
 }

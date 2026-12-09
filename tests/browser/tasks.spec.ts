@@ -103,7 +103,11 @@ test('two independent task cards: real agent handoff, human review, acceptance a
     await alphaPage
       .getByRole('button', { name: '验收通过', exact: true })
       .click();
-    await expect(alphaPage.getByText('任务已关闭。')).toBeVisible();
+    await expect(
+      alphaPage
+        .getByRole('list', { name: '任务进度' })
+        .locator('[aria-current="step"]'),
+    ).toHaveText('已完成');
     await backToBoard(page);
     await expect(inStage(page, '已完成', 'Ship alpha')).toBeVisible();
     await beta.getByRole('link', { name: 'Ship beta' }).click();
@@ -772,9 +776,10 @@ test('a card moving on the board leaves the page still and taking clicks', async
 
 /**
  * Proves a phone's board shows all five stages in its pills, each wholly
- * inside the board, with nothing to scroll sideways.
+ * inside the board, with nothing to scroll sideways, and beside them one
+ * narrowing, yours, in place of the board's pickers.
  */
-test('a phone’s board shows every stage in its pills', async ({
+test('a phone’s board shows every stage in its pills, and yours beside them', async ({
   page,
   context,
   hub,
@@ -798,4 +803,13 @@ test('a phone’s board shows every stage in its pills', async ({
   expect(await pills.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true,
   );
+  const mine = page.getByRole('button', { name: '我的', exact: true });
+  await expect(mine).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('group', { name: '筛选任务' })).toHaveCount(0);
+  const edge = await mine.boundingBox();
+  expect((edge?.x ?? 0) + (edge?.width ?? 0)).toBeLessThanOrEqual(
+    375 - 16 + 0.5,
+  );
+  await mine.click();
+  await expect(mine).toHaveAttribute('aria-pressed', 'true');
 });

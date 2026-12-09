@@ -128,11 +128,12 @@ export function Files({
   if (files === null) return failed ? retry : null;
   if (files.length === 0)
     return (
-      <p className="muted">
-        {channelId
-          ? '这个频道里分享的文件会在这里。'
-          : '频道里分享的文件会在这里。'}
-      </p>
+      <div className="empty-state">
+        <span className="empty-state-mark" aria-hidden="true">
+          <FileIcon size={24} />
+        </span>
+        <p>还没有文件。</p>
+      </div>
     );
   const channelName = (id: string) =>
     data.channels.items.find((c) => c.id === id)?.name ?? '频道';

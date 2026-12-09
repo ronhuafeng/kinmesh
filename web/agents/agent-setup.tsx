@@ -5,21 +5,26 @@ import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 import { ConnectT3 } from './connect-t3.js';
 import { workerConnected } from '../shared/format.js';
 import { ChooseModel } from './choose-model.js';
+import { Group, OpenRow, Row } from '../shared/list.js';
 
 /**
- * The agent's setup shows one thing at a time: the next step, or, once it is
- * set up, one line of what it runs on, each with the action that changes it.
+ * The agent's facts as one group of rows, led by `children`: once it is set
+ * up, what it runs on, each row opening what changes it; until then, the
+ * next step under the group, one at a time.
  */
 export function AgentSetup({
   agent,
   data,
   t3,
   onDone,
+  children,
 }: {
   agent: Agent;
   data: WorkspaceSnapshot;
   t3: ReturnType<typeof useT3>;
   onDone: () => void;
+  /** The rows that lead the group: who the agent is. */
+  children: ReactNode;
 }) {
   const [changing, setChanging] = useState(false);
   // Reconnecting lasts until T3's connection is made again.
@@ -34,7 +39,7 @@ export function AgentSetup({
   const reconnecting =
     reconnectFrom !== null && reconnectFrom.connectedAt === connectedAt;
   // Disabled, it runs on nothing: its state line says so.
-  if (agent.lifecycle !== 'active') return null;
+  if (agent.lifecycle !== 'active') return <Group>{children}</Group>;
   // A worker a person runs by hand answers: its model is changed there.
   const handRun = managed === null && workerConnected(data.wake, agent.id);
   let next: ReactNode = null;
@@ -74,48 +79,41 @@ export function AgentSetup({
       />
     );
   const where = connection && t3Where(connection);
-  // What it runs on, each with the action that changes it.
-  const t3Line = where && (
-    <span className="agent-runtime-part">
-      <span>T3{where.access ? ` · ${where.access}` : ` · ${where.host}`}</span>
-      <button
-        type="button"
-        className="link-button"
-        onClick={() => {
-          setReconnectFrom({ connectedAt });
-        }}
-      >
-        重新连接
-      </button>
-    </span>
+  // What it runs on, each row opening what changes it.
+  const t3Row = where && t3Ready && !reconnecting && (
+    <OpenRow
+      label="T3"
+      value={where.access ?? where.host}
+      onOpen={() => {
+        setReconnectFrom({ connectedAt });
+      }}
+    />
   );
-  if (next)
-    return (
-      <section className="agent-setup" aria-label="配置">
-        {next}
-        {t3Ready && !reconnecting && <p className="agent-runtime">{t3Line}</p>}
-      </section>
-    );
+  const modelRow =
+    next === null &&
+    (handRun ? (
+      <Row label="模型">{agent.preferences.modelId} · 自己运行</Row>
+    ) : (
+      <OpenRow
+        label="模型"
+        value={agent.preferences.modelId}
+        onOpen={() => {
+          setChanging(true);
+        }}
+      />
+    ));
   return (
-    <p className="agent-runtime" aria-label="运行在">
-      <span className="agent-runtime-part">
-        <span>
-          {agent.preferences.modelId}
-          {handRun && ' · 自己运行'}
-        </span>
-        {!handRun && (
-          <button
-            type="button"
-            className="link-button"
-            onClick={() => {
-              setChanging(true);
-            }}
-          >
-            更换
-          </button>
-        )}
-      </span>
-      {t3Line}
-    </p>
+    <>
+      <Group>
+        {children}
+        {modelRow}
+        {t3Row}
+      </Group>
+      {next && (
+        <section className="agent-setup" aria-label="配置">
+          {next}
+        </section>
+      )}
+    </>
   );
 }

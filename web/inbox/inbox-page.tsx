@@ -136,8 +136,8 @@ export function InboxPage({
   return (
     <Page label="收件箱" onClose={onClose} className="inbox" bar={false}>
       {items.length === 0 ? (
-        <div className="inbox-empty">
-          <span className="inbox-empty-mark" aria-hidden="true">
+        <div className="empty-state">
+          <span className="empty-state-mark" aria-hidden="true">
             <InboxIcon size={24} />
           </span>
           <p>都处理完了。</p>

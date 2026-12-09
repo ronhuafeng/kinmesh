@@ -1941,9 +1941,6 @@ dd {
   font-size: 0.8125rem;
   color: var(--ink-muted);
 }
-.decision-none {
-  margin-top: 0.75rem;
-}
 
 /* ------------------------------------------------------------------
  * System states (P8)
@@ -3455,20 +3452,18 @@ span.person {
   margin: 2rem 0;
   color: var(--ink-muted);
 }
-/* Agent page: status, requests and runs on the left; every other fact in
- * sight on the right. Nothing folds. It is as wide as the main column, and
- * its tab panel already eases it in. */
+/* Agent page: the agent first — its face, its name and one line of its
+ * state — then its facts as groups of rows (who it is and what it runs on,
+ * its channels, what it was asked, what operators need) and, alone,
+ * disabling it. One column of the reading measure; its tab panel already
+ * eases it in. */
 .page.agent-page {
-  container: agent-page / inline-size;
   display: grid;
-  gap: 1.75rem;
-  max-width: 72rem;
+  gap: 2rem;
   padding-top: 0.5rem;
   align-content: start;
   animation: none;
 }
-/* The agent and what it is doing now, first: its face, its name, and one
- * line in the colour of its state. */
 .agent-head {
   display: flex;
   align-items: center;
@@ -3479,25 +3474,38 @@ span.person {
   gap: 0.125rem;
   min-width: 0;
 }
+/* Its state: a dot in the state's colour, the words in the muted ink. */
 .agent-head-state {
-  font-size: var(--text-ui);
-  font-weight: 500;
-}
-.agent-head-state[data-tone='active'],
-.agent-head-state[data-tone='done'] {
-  color: var(--primary);
-}
-.agent-head-state[data-tone='waiting'] {
-  color: var(--decision-text);
-}
-.agent-head-state[data-tone='problem'] {
-  color: var(--danger);
-}
-.agent-head-state[data-tone='queued'] {
+  --tone: var(--ink-subtle);
+  margin: 0;
   color: var(--ink-muted);
+  font-size: var(--text-ui);
 }
-.agent-head-state .muted {
-  font-weight: 400;
+.agent-head-state::before,
+.work-state::before {
+  content: '';
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.4rem;
+  border-radius: var(--radius-pill);
+  background: var(--tone);
+  vertical-align: 0.05em;
+}
+:is(.agent-head-state, .work-row)[data-tone='done'] {
+  --tone: var(--ok);
+}
+:is(.agent-head-state, .work-row):is(
+  [data-tone='active'],
+  [data-tone='queued']
+) {
+  --tone: var(--agent);
+}
+:is(.agent-head-state, .work-row)[data-tone='waiting'] {
+  --tone: var(--decision);
+}
+:is(.agent-head-state, .work-row)[data-tone='problem'] {
+  --tone: var(--danger);
 }
 /* Its name, typed where it is shown: it reads as the title until touched. */
 .agent-name {
@@ -3524,196 +3532,99 @@ span.person {
   outline: none;
   background: var(--paper);
 }
-.agent-head-state {
-  margin: 0;
-}
-/* The role ends the state line, a value until opened. */
-.agent-role {
-  appearance: none;
-  margin: 0 -0.3rem;
-  padding: 0 1.1rem 0 0.3rem;
-  border: var(--hairline-width) solid transparent;
-  border-radius: var(--radius-sm);
-  background: transparent
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E")
-    no-repeat right 0.3rem center;
+.agent-memory {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--ink-muted);
-  font: inherit;
-  font-weight: 400;
-  width: auto;
-  field-sizing: content;
-  cursor: pointer;
+  font-family: var(--mono);
+  font-size: var(--text-small);
 }
-.agent-role:hover:not(:disabled) {
-  border-color: var(--hairline-strong);
-}
-.agent-role:focus-visible {
-  border-color: var(--focus);
-  outline: none;
-}
-.agent-channels {
-  margin: 0.15rem 0 0;
-  font-size: var(--text-ui);
-  color: var(--ink-muted);
-}
-.agent-channels a,
-a.work-asked {
-  color: inherit;
-  text-decoration: none;
-}
-.agent-channels a:hover {
-  color: var(--ink);
-  text-decoration: underline;
-}
-.agent-channels .link-button {
-  padding: 0;
-  font-size: inherit;
-}
-/* What it runs on: each value with the action that changes it. */
-.agent-runtime {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 1.5rem;
-  margin: 0;
-  font-size: var(--text-ui);
-}
-.agent-runtime-part {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 0.5rem;
-}
-.agent-runtime .link-button,
-.agent-foot .link-button {
-  padding: 0;
-  font-size: inherit;
-}
-/* What it was asked, newest first: one line each, on a hairline. */
+/* What it was asked, newest first, two lines each: the request and when,
+ * then what came of it, its PR and where. The row is the target. */
 .agent-work {
   display: grid;
-  grid-template-columns:
-    minmax(4rem, max-content) minmax(0, 1fr) minmax(0, max-content)
-    max-content;
-  column-gap: 1rem;
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: var(--hairline-width) solid var(--hairline);
 }
 .work-row {
-  --tone: var(--ink-muted);
+  --tone: var(--ink-subtle);
+  position: relative;
   display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
+  grid-template-columns: minmax(0, 1fr) max-content;
   align-items: baseline;
-  row-gap: 0.35rem;
-  padding: 0.65rem 0;
-  border-bottom: var(--hairline-width) solid var(--hairline);
-  font-size: 0.9375rem;
+  column-gap: 1rem;
+  row-gap: 0.125rem;
+  padding: 0.6rem 0;
 }
-.work-row:last-child {
-  border-bottom: 0;
-}
-.work-row[data-tone='done'] {
-  --tone: var(--ok);
-}
-.work-row[data-tone='active'],
-.work-row[data-tone='queued'] {
-  --tone: var(--agent);
-}
-.work-row[data-tone='waiting'] {
-  --tone: var(--decision-text);
-}
-.work-row[data-tone='stopped'] {
-  --tone: var(--ink-muted);
-}
-.work-row[data-tone='problem'] {
-  --tone: var(--danger);
-}
-.work-channel,
-.work-time {
-  font-size: 0.8125rem;
-  color: var(--ink-muted);
-  white-space: nowrap;
-}
-.work-channel {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.work-row + .work-row {
+  border-top: var(--hairline-width) solid var(--hairline);
 }
 .work-asked {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+a.work-asked::after {
+  content: '';
+  position: absolute;
+  inset: 0;
 }
 a.work-asked:hover {
   text-decoration: underline;
 }
+.work-time,
 .work-outcome {
-  font-size: 0.8125rem;
-  color: var(--tone);
-  white-space: nowrap;
+  color: var(--ink-muted);
+  font-size: var(--text-small);
 }
 .work-time {
   text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.work-outcome {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* What is pressed inside the row sits over the row's own target. */
+.work-outcome a,
+.work-actions,
+.work-fix {
+  position: relative;
+  z-index: 1;
+}
+.work-outcome a {
+  color: inherit;
 }
 .work-actions,
 .work-fix {
-  grid-column: 2 / -1;
+  grid-column: 1 / -1;
 }
 .work-actions {
   display: flex;
   gap: 0.75rem;
-  font-size: 0.85rem;
+  margin-top: 0.25rem;
+  font-size: var(--text-small);
 }
 .work-actions .link-button {
   padding: 0;
 }
-/* What operators need, last: quiet lines, one value and its action each. */
-.agent-foot {
-  display: grid;
-  gap: 0.6rem;
-  padding-top: 1.25rem;
-  border-top: var(--hairline-width) solid var(--hairline);
-  font-size: var(--text-ui);
-  color: var(--ink-muted);
-}
-.agent-foot-line {
+/* Disabling it stands alone, last, the page's one red. */
+.agent-lifecycle {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.25rem 0.75rem;
-  margin: 0;
-}
-.agent-mcp {
-  display: grid;
   gap: 0.5rem;
 }
-@container agent-page (max-width: 36rem) {
-  .agent-work {
-    grid-template-columns: minmax(0, 1fr) max-content;
-  }
-  .work-row {
-    row-gap: 0.15rem;
-  }
-  .work-channel {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .work-time {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .work-asked {
-    grid-column: 1 / -1;
-  }
-  .work-outcome {
-    grid-column: 1 / -1;
-    white-space: normal;
-  }
-  .work-actions,
-  .work-fix {
-    grid-column: 1 / -1;
-  }
+.agent-lifecycle .link-button {
+  padding: 0;
 }
 /* Team: everyone as a tile, like a meeting's gallery, straight on the
  * page; a tile shows a ground only under the pointer. Faces of 56 px fill
@@ -4013,6 +3924,39 @@ button.roster-person:hover:not(:disabled) {
   background: transparent;
   color: var(--ink);
 }
+/* Its word shows only where the card is a row (a phone). */
+.add-card-label {
+  display: none;
+}
+/* The stages, and on a phone yours beside them. */
+.board-stages {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+}
+.board-stages > .column-switcher {
+  flex: 1;
+  min-width: 0;
+}
+.mine-toggle {
+  flex: none;
+  margin: 0 0 0.75rem;
+  padding: 0.3rem 0.75rem;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--fill);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.mine-toggle:hover:not(:disabled) {
+  background: var(--fill);
+}
+.mine-toggle[aria-pressed='true'],
+.mine-toggle[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
 /* The people in a channel follow it after a line, not a heading, spaced as
  * the channels' heading is: the sidebar's gap above; below, the heading's
  * margin and the 1px gap of the channel list. */
@@ -4137,15 +4081,16 @@ button.inbox-main:focus-visible::after {
   z-index: 1;
   grid-column: 2 / -1;
 }
-/* Nothing waiting: a quiet, centred all-clear. */
-.inbox-empty {
+/* Nothing there (nothing waiting, no files yet): a quiet, centred mark and
+ * one line. */
+.empty-state {
   display: grid;
   justify-items: center;
   gap: 0.75rem;
   padding: 5rem 0;
   color: var(--ink-muted);
 }
-.inbox-empty-mark {
+.empty-state-mark {
   display: grid;
   place-items: center;
   width: 3.5rem;
@@ -4153,10 +4098,10 @@ button.inbox-main:focus-visible::after {
   border-radius: 50%;
   background: var(--fill);
 }
-.inbox-empty p {
+.empty-state p {
   margin: 0;
 }
-.inbox:has(.inbox-empty) {
+.inbox:has(.empty-state) {
   max-width: none;
 }
 /* A task, new or existing, is one page: progress on top, the title large,
@@ -4973,6 +4918,63 @@ button.list-row-main:hover:not(:disabled) .list-row-title {
   background: var(--fill);
   color: var(--ink-muted);
 }
+/* A row that opens what it names: the whole row is the target, its value
+ * and a chevron at the column's end. */
+.open-row {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+}
+button.open-row:hover:not(:disabled) {
+  background: none;
+}
+.open-row:hover .you-row-label {
+  text-decoration: underline;
+}
+.open-row-end {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  color: var(--ink-muted);
+  font-weight: 400;
+  white-space: nowrap;
+}
+.open-row-end .icon {
+  flex: none;
+  color: var(--ink-subtle);
+}
+/* A row of one choice among a few: the system's picker over the whole row,
+ * unseen; the row shows the value. */
+.select-row {
+  position: relative;
+}
+.select-row select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.select-row:hover .you-row-label {
+  text-decoration: underline;
+}
+.select-row:has(select:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.row-action {
+  padding: 0;
+}
 /* ------------------------------------------------------------------
  * Phone: the places stack. Home is the sidebar (the channels and the
  * team); a channel or a page has the screen under a bar that leads back;
@@ -5146,14 +5148,20 @@ button.list-row-main:hover:not(:disabled) .list-row-title {
   /* A channel's bar: back, where you are, then its views. */
   /* Bars run edge to edge, as on iOS: past the gutter, with it inside. */
   .workspace-header {
-    flex-wrap: nowrap;
-    gap: 0.4rem;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.4rem;
     min-height: 0;
     margin-inline: -1rem;
-    padding: 0.5rem 1rem;
+    padding: 0.25rem 1rem 0.5rem;
   }
+  /* The channel's whole name on the bar; its views under it, edge to edge. */
   .workspace-header > .view-switch {
+    flex: 1 0 100%;
+    order: 3;
     height: auto;
+  }
+  .workspace-header > .view-switch a {
+    flex: 1;
   }
   .workspace-header button.header-back {
     width: 44px;
@@ -5230,6 +5238,340 @@ button.list-row-main:hover:not(:disabled) .list-row-title {
     text-overflow: ellipsis;
     white-space: nowrap;
     font-weight: 600;
+  }
+  /* A grouped page (an agent, a task, a settings section): its groups are
+   * iOS inset lists on the grey canvas, under its bar in the same grey. A
+   * group's heading sits over it on the text's edge; its rows are 17 px,
+   * the hairlines between them starting at the text. */
+  :root:has(.page.grouped),
+  :root:has(.page.grouped) body,
+  .workspace-main:has(.page.grouped),
+  .workspace-main:has(.page.grouped) .view-content,
+  .page.grouped .page-bar {
+    background: var(--canvas);
+  }
+  .page.grouped {
+    gap: 1.75rem;
+    padding-bottom: 2rem;
+  }
+  .page.grouped .settings-group-title {
+    margin: 0 0 0.375rem 1rem;
+    font-weight: 400;
+  }
+  .page.grouped .settings-group > :not(.settings-group-title) {
+    padding-inline: 1rem;
+    background: var(--surface);
+    font-size: 1.0625rem;
+  }
+  .page.grouped .settings-group > :not(.settings-group-title):first-child,
+  .page.grouped .settings-group-title + * {
+    border-top-left-radius: var(--radius-lg);
+    border-top-right-radius: var(--radius-lg);
+  }
+  .page.grouped .settings-group > :last-child {
+    border-bottom-left-radius: var(--radius-lg);
+    border-bottom-right-radius: var(--radius-lg);
+  }
+  .page.grouped .settings-group > .you-row + .you-row {
+    border-top: 0;
+    background:
+      linear-gradient(var(--hairline), var(--hairline)) 1rem 0 / 100%
+        var(--hairline-width) no-repeat,
+      var(--surface);
+  }
+  /* A list that is a section's only group. */
+  .page.grouped .settings-body > .list-rows {
+    padding-inline: 1rem;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  /* The label keeps its line; a long state wraps beside it, smaller. */
+  .page.grouped .you-row {
+    min-height: 2.75rem;
+    padding-block: 0.375rem;
+  }
+  .page.grouped .you-row-label {
+    flex: none;
+    white-space: nowrap;
+  }
+  .page.grouped .you-row-end > .muted {
+    font-size: var(--text-small);
+  }
+  .page.grouped .work-asked {
+    font-weight: 400;
+  }
+  .page.grouped .work-row {
+    padding-block: 0.7rem;
+  }
+  /* The request has the line; what came of it and when share the next. */
+  .work-asked {
+    grid-column: 1 / -1;
+  }
+  .work-outcome {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .work-time {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  /* A task on a phone: its state, title and description on the canvas,
+   * then its people, criteria, PRs and record as inset groups, each heading
+   * over its group on the text's edge. */
+  .page.task-page .task-columns,
+  .page.task-page .task-main {
+    gap: 1.75rem;
+  }
+  .page.task-page :is(.task-criteria, .task-pull-requests, .task-history) {
+    gap: 0.375rem;
+    margin-top: 0;
+  }
+  .page.task-page :is(.task-criteria, .task-pull-requests, .task-history) h3 {
+    margin: 0 0 0 1rem;
+    font-weight: 400;
+  }
+  .page.task-page
+    :is(.people-list, .criteria, .criteria-input, .history, .route-buttons) {
+    padding-inline: 1rem;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+  .page.task-page .people-list {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0;
+  }
+  .page.task-page .people-list :is(dt, dd) {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    margin: 0;
+    font-size: 1.0625rem;
+  }
+  .page.task-page .people-list dt {
+    color: var(--ink);
+  }
+  .page.task-page .people-list dd {
+    justify-content: flex-end;
+    padding-left: 1rem;
+  }
+  .page.task-page .people-list .member-chip {
+    font-size: inherit;
+    font-weight: 400;
+  }
+  .page.task-page .people-list dd + dt,
+  .page.task-page .people-list dd + dt + dd {
+    border-top: var(--hairline-width) solid var(--hairline);
+  }
+  .page.task-page .criteria,
+  .page.task-page .history {
+    gap: 0;
+  }
+  .page.task-page :is(.criteria, .history) > li {
+    min-height: 2.75rem;
+    padding-block: 0.6rem;
+    font-size: 1.0625rem;
+  }
+  .page.task-page :is(.criteria, .history) > li + li {
+    border-top: var(--hairline-width) solid var(--hairline);
+  }
+  /* A new task: its title and description typed into one group. */
+  .page.task-page :is(.task-title .title-input, .description-input) {
+    padding: 0.7rem 1rem;
+    border: 0;
+    background: var(--surface);
+  }
+  .page.task-page .task-title .title-input {
+    border-top-left-radius: var(--radius-lg);
+    border-top-right-radius: var(--radius-lg);
+    font-size: 1.375rem;
+  }
+  .page.task-page .task-layout .description-input {
+    display: block;
+    border-bottom-left-radius: var(--radius-lg);
+    border-bottom-right-radius: var(--radius-lg);
+    background:
+      linear-gradient(var(--hairline), var(--hairline)) 1rem 0 / 100%
+        var(--hairline-width) no-repeat,
+      var(--surface);
+  }
+  .page.task-page .task-title:has(.title-input) {
+    margin-bottom: -0.75rem;
+  }
+  .page.task-page .create-task {
+    justify-self: stretch;
+    min-height: 2.75rem;
+  }
+  /* A record line: the face, then what happened over when. */
+  .page.task-page .history li {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0.125rem;
+  }
+  .page.task-page .history li > :nth-child(2) {
+    grid-row: 1 / 3;
+    align-self: start;
+  }
+  .page.task-page .history li > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .page.task-page .history time {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  /* A PR: its title, then which it is and what GitHub says. */
+  .page.task-page .task-pull-requests .history time {
+    display: none;
+  }
+  .page.task-page .pull-meta {
+    display: flex;
+    margin: 0.125rem 0 0;
+  }
+  .page.task-page .task-pull-requests .history a {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .page.task-page .pull-meta code {
+    border: 0;
+  }
+  /* What else you may do: one row each, cancelling last and red. */
+  .page.task-page .route-buttons {
+    display: grid;
+    gap: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .page.task-page .route-buttons > button {
+    justify-content: flex-start;
+    min-height: 2.75rem;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    color: var(--primary);
+    font-size: 1.0625rem;
+    font-weight: 400;
+    text-align: left;
+  }
+  .page.task-page .route-buttons > button:hover:not(:disabled) {
+    background: none;
+  }
+  .page.task-page .route-buttons > button + button {
+    border-top: var(--hairline-width) solid var(--hairline);
+  }
+  .page.task-page .route-buttons > button.subtle-danger {
+    color: var(--danger);
+  }
+  /* A phone's board: one stage at a time, its tasks one inset list on the
+   * grey canvas, a new task its last row; an empty stage shows nothing. */
+  :root:has([role='tabpanel'][data-state='active'] .board),
+  :root:has([role='tabpanel'][data-state='active'] .board) body,
+  .workspace-main:has([role='tabpanel'][data-state='active'] .board)
+    .view-content {
+    background: var(--canvas);
+  }
+  /* Five stages and yours in one row: the names alone, each on one line. */
+  .column-switcher button {
+    white-space: nowrap;
+  }
+  .column-switcher button::before {
+    display: none;
+  }
+  .board-column[data-current] {
+    gap: 0;
+    padding: 0 1rem;
+    background: var(--surface);
+  }
+  .board-column[data-status='awaiting-human']:has(> .task-card) {
+    background: var(--surface);
+    box-shadow: none;
+  }
+  .board-column::after {
+    display: none;
+  }
+  .board-column[data-current]:not(
+      :has(> .task-card, > .add-card, > .column-toggle)
+    ) {
+    display: none;
+  }
+  .board-column > .task-card,
+  .board-column > .task-card:hover {
+    gap: 0.25rem;
+    padding: 0.7rem 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    translate: none;
+  }
+  .board-column > .task-card h4 {
+    font-size: 1.0625rem;
+    font-weight: 400;
+  }
+  /* Its people beside it; what it asks and when it is due under the title. */
+  .board-column > .task-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    align-items: center;
+  }
+  .board-column > .task-card > :not(footer),
+  .board-column > .task-card footer > :not(.card-people) {
+    grid-column: 1;
+  }
+  .board-column > .task-card footer {
+    display: contents;
+  }
+  .board-column > .task-card .card-people {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    margin: 0;
+  }
+  .board-column > :is(.add-card, .column-toggle),
+  .board-column > :is(.add-card, .column-toggle):hover:not(:disabled) {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    justify-self: stretch;
+    width: 100%;
+    color: var(--primary);
+    font-size: 1.0625rem;
+    font-weight: 400;
+  }
+  .add-card-label {
+    display: inline;
+  }
+  .board-column
+    > :is(.task-card, .add-card, .column-toggle)
+    + :is(.task-card, .add-card, .column-toggle) {
+    border-top: var(--hairline-width) solid var(--hairline);
+  }
+  /* An agent's page opens on the agent, centred over its groups. */
+  .agent-head {
+    flex-direction: column;
+    gap: 0.5rem;
+    text-align: center;
+  }
+  .agent-head-text {
+    justify-items: center;
+  }
+  .agent-name {
+    justify-self: center;
+    text-align: center;
+  }
+  /* Disabling it is a group of its own, its one row centred. */
+  .agent-lifecycle {
+    justify-content: center;
+    align-items: center;
+    min-height: 2.75rem;
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    font-size: 1.0625rem;
+  }
+  .agent-lifecycle .link-button {
+    font-size: inherit;
   }
   /* Channels, Search, Inbox and You, at the bottom of Home and of their
    * pages: icons only, the current one in the primary colour, on a

@@ -18,6 +18,7 @@ import { memberName, topicTitle } from '../shared/names.js';
 import { ALL_TASKS, type BoardFilter } from '../shared/board-filter.js';
 import { PlaceLink } from '../shared/place-link.js';
 import { untilFound } from '../shared/until-found.js';
+import { usePhone } from '../shared/screen-size.js';
 
 /**
  * The channel's finished tasks older than those the board starts with
@@ -180,6 +181,7 @@ export function Board({
           : t.state.owner !== null && memberKey(t.state.owner) === who)) &&
       (topic === '' || t.topicId === topic),
   );
+  const phone = usePhone();
   const [showCancelled, setShowCancelled] = useState(false);
   const cancelled = items.filter((t) => t.state.status === 'cancelled');
   const byStage = new Map<StageId, Task[]>(stages.map((s) => [s.id, []]));
@@ -202,74 +204,94 @@ export function Board({
   }
   return (
     <section aria-label="任务看板">
-      <div className="board-filter" role="group" aria-label="筛选任务">
-        <div className="segmented" role="group" aria-label="谁的任务">
-          {(
-            [
-              ['all', '全部'],
-              ['mine', '我的'],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={who === value}
-              onClick={() => {
-                onFilter({ ...filter, who: value });
+      {/* A phone has room for the stages and one narrowing: yours. */}
+      {!phone && (
+        <div className="board-filter" role="group" aria-label="筛选任务">
+          <div className="segmented" role="group" aria-label="谁的任务">
+            {(
+              [
+                ['all', '全部'],
+                ['mine', '我的'],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={who === value}
+                onClick={() => {
+                  onFilter({ ...filter, who: value });
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {owners.size > 1 && (
+            <select
+              aria-label="负责人"
+              value={owners.has(who) ? who : ''}
+              onChange={(event) => {
+                onFilter({
+                  ...filter,
+                  who: event.currentTarget.value || 'all',
+                });
               }}
             >
-              {label}
+              <option value="">所有负责人</option>
+              {[...owners].map(([key, name]) => (
+                <option key={key} value={key}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
+          {topics.length > 0 && (
+            <select
+              aria-label="话题"
+              value={topic}
+              onChange={(event) => {
+                onFilter({ ...filter, topic: event.currentTarget.value });
+              }}
+            >
+              <option value="">所有话题</option>
+              {topics.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.title}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
+      {/* A narrow board shows one stage at a time. */}
+      <div className="board-stages">
+        <div className="column-switcher" role="group" aria-label="阶段">
+          {stages.map((s) => (
+            <button
+              key={s.id}
+              type="button"
+              data-status={s.tone}
+              aria-pressed={column === s.id}
+              onClick={() => {
+                setColumn(s.id);
+              }}
+            >
+              {s.label}
             </button>
           ))}
         </div>
-        {owners.size > 1 && (
-          <select
-            aria-label="负责人"
-            value={owners.has(who) ? who : ''}
-            onChange={(event) => {
-              onFilter({ ...filter, who: event.currentTarget.value || 'all' });
-            }}
-          >
-            <option value="">所有负责人</option>
-            {[...owners].map(([key, name]) => (
-              <option key={key} value={key}>
-                {name}
-              </option>
-            ))}
-          </select>
-        )}
-        {topics.length > 0 && (
-          <select
-            aria-label="话题"
-            value={topic}
-            onChange={(event) => {
-              onFilter({ ...filter, topic: event.currentTarget.value });
-            }}
-          >
-            <option value="">所有话题</option>
-            {topics.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.title}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-      {/* A narrow board shows one stage at a time. */}
-      <div className="column-switcher" role="group" aria-label="阶段">
-        {stages.map((s) => (
+        {phone && (
           <button
-            key={s.id}
             type="button"
-            data-status={s.tone}
-            aria-pressed={column === s.id}
+            className="mine-toggle"
+            aria-pressed={who === 'mine'}
             onClick={() => {
-              setColumn(s.id);
+              onFilter({ ...filter, who: who === 'mine' ? 'all' : 'mine' });
             }}
           >
-            {s.label}
+            我的
           </button>
-        ))}
+        )}
       </div>
       <div className="board">
         {stages.map((s) => {
@@ -311,6 +333,7 @@ export function Board({
                   onClick={onNewTask}
                 >
                   <PlusIcon />
+                  <span className="add-card-label">新任务</span>
                 </button>
               )}
               {s.id === 'done' && cancelled.length > 0 && (
