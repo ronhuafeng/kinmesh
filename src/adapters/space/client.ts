@@ -128,8 +128,12 @@ export function spacePlacer(space: SpaceProvisioner): FilePlacer {
           'x-kinmesh-sha256': sha256,
         },
         body,
-        // A minute, and a second more for each megabyte.
-        AbortSignal.any([signal, AbortSignal.timeout(60_000 + size / 1000)]),
+        // A minute, and a second more for each megabyte, in whole
+        // milliseconds: a timeout of a fraction is refused.
+        AbortSignal.any([
+          signal,
+          AbortSignal.timeout(60_000 + Math.ceil(size / 1000)),
+        ]),
       );
     } catch {
       body.destroy();

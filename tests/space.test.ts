@@ -17,7 +17,9 @@ import { join } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readdirSync } from 'node:fs';
 import { z } from 'zod';
+import { Readable } from 'node:stream';
 import { spaceServer } from '../deploy/t3/space.js';
+import { spacePlacer } from '../src/adapters/space/client.js';
 
 /**
  * The provisioner's contract (docs/operations.md#the-space), with a stand-in
@@ -193,6 +195,62 @@ await test('the provisioner places a message’s file in the channel’s attachm
         200,
       );
     assert.equal(existsSync(path), false);
+  } finally {
+    server.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/**
+ * Proves the hub's placer sends a file of any size whole: a size that isn't
+ * a round number of kilobytes is placed like any other.
+ */
+await test('the hub places a file of any size in the channel’s folder', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kinmesh-space-'));
+  const space = join(dir, 'space');
+  const t3 = join(dir, 't3');
+  writeFileSync(t3, '#!/bin/sh\nexit 0\n');
+  chmodSync(t3, 0o755);
+  execFileSync('mkdir', ['-p', space]);
+  const tokenFile = join(dir, 'token');
+  writeFileSync(tokenFile, 'right\n');
+  const server = spaceServer({ space, token: 'right', t3 });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address !== null && typeof address === 'object');
+  const endpoint = `http://127.0.0.1:${String(address.port)}`;
+  try {
+    const made = await fetch(`${endpoint}/projects`, {
+      method: 'POST',
+      headers: { authorization: 'Bearer right' },
+      body: JSON.stringify({ directory: 'notes-8d7af9c9', title: 'notes' }),
+    });
+    assert.equal(made.status, 200);
+    const place = spacePlacer({ endpoint, tokenFile });
+    // 49,204 bytes, as a meeting's notes might be.
+    const bytes = Buffer.alloc(49_204, 'm');
+    const id = randomUUID();
+    const path = await place(
+      'notes-8d7af9c9',
+      { id, name: '会议记录.md' },
+      {
+        body: Readable.from([bytes]),
+        size: bytes.length,
+        sha256: createHash('sha256').update(bytes).digest('hex'),
+      },
+      AbortSignal.timeout(10_000),
+    );
+    assert.equal(
+      path,
+      join(
+        space,
+        'notes-8d7af9c9',
+        'attachments',
+        `${id.slice(0, 8)}-会议记录.md`,
+      ),
+    );
+    assert.deepEqual(readFileSync(path), bytes);
   } finally {
     server.close();
     rmSync(dir, { recursive: true, force: true });
