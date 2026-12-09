@@ -5,7 +5,7 @@ import { ChannelIcon, Avatar } from '../shared/faces.js';
 import { listTime } from '../shared/format.js';
 import { ActionForm, AddButton, InlineField } from '../shared/forms.js';
 import { ChannelMenu } from './menus.js';
-import { ChannelTopics } from '../chat/topics.js';
+import { OpenTopics } from './open-topics.js';
 import { Fragment, useState } from 'react';
 import { SettingsIcons } from '../shared/icons.js';
 import { levelOf } from '../shared/levels.js';
@@ -129,15 +129,7 @@ export function JoinableChannels({
 export function ChannelList() {
   const navigation = useNavigation();
   const hrefs = hrefsOf(navigation);
-  const {
-    selection,
-    setSelection,
-    setView,
-    setCursors,
-    next,
-    selectChannel,
-    leavePage,
-  } = navigation;
+  const { next, selectChannel } = navigation;
   const {
     data,
     phone,
@@ -180,9 +172,12 @@ export function ChannelList() {
             }}
           />
         </div>
+        {/* Beside the people, your own conversation with one is their
+                    row there, said once. A phone's Home is one list, by
+                    what was said last, and keeps them in it. */}
         {(phone
           ? byActivity(data.channels.items, data.latest)
-          : data.channels.items
+          : data.channels.items.filter((c) => !directWith.has(c.id))
         ).map((c) => (
           <Fragment key={c.id}>
             {renaming === c.id && channelPath !== null ? (
@@ -252,16 +247,7 @@ export function ChannelList() {
                     />
                   ) : (
                     <>
-                      {directWith.has(c.id) ? (
-                        <Avatar
-                          kind="human"
-                          name={c.name}
-                          id={directWith.get(c.id) ?? ''}
-                          size="sm"
-                        />
-                      ) : (
-                        <ChannelIcon id={c.id} name={c.name} />
-                      )}
+                      <ChannelIcon id={c.id} name={c.name} />
                       <span className="channel-name" title={c.name}>
                         {c.name}
                       </span>
@@ -297,21 +283,7 @@ export function ChannelList() {
                 </PlaceLink>
               </ChannelMenu>
             )}
-            {channel?.id === c.id && channelPath && (
-              <ChannelTopics
-                data={data}
-                channelPath={channelPath}
-                topic={selection.topic}
-                current={tabValue === 'chat' || tabValue === 'board'}
-                onTopic={(topic) => {
-                  leavePage();
-                  setView('chat');
-                  setSelection((old) => ({ ...old, topic }));
-                  setCursors({});
-                }}
-                next={next}
-              />
-            )}
+            {channel?.id === c.id && <OpenTopics />}
           </Fragment>
         ))}
         {addingChannel && (

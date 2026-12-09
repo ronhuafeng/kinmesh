@@ -818,7 +818,7 @@ textarea {
   gap: 1px;
 }
 /* Every line of the tree is one height, text or "+". */
-.sidebar nav .channel-topics button {
+.sidebar :is(nav, .people) .channel-topics button {
   display: block;
   width: 100%;
   height: 2rem;
@@ -831,11 +831,11 @@ textarea {
   font-size: 0.875rem;
   font-weight: 450;
 }
-.sidebar nav .channel-topics button[aria-pressed='true'] {
+.sidebar :is(nav, .people) .channel-topics button[aria-pressed='true'] {
   background: var(--hover);
   color: var(--ink);
 }
-.sidebar nav .channel-topics .add-button {
+.sidebar :is(nav, .people) .channel-topics .add-button {
   display: inline-grid;
   place-items: center;
   width: auto;
@@ -874,6 +874,14 @@ button.person:hover:not(:disabled),
 button.person[aria-pressed='true'] {
   background: var(--hover);
   border-color: transparent;
+}
+/* Your own conversation with a person reads on their row as a channel
+ * does on its own: unread in semibold, muted in the muted ink. */
+button.person[data-unread] .person-name {
+  font-weight: 600;
+}
+button.person[data-muted] .person-name {
+  color: var(--ink-muted);
 }
 .person-name {
   flex: 1;
@@ -5720,7 +5728,7 @@ button.open-row:hover:not(:disabled) {
   .person {
     min-height: 44px;
   }
-  .sidebar nav .channel-topics button {
+  .sidebar :is(nav, .people) .channel-topics button {
     height: 44px;
     line-height: calc(44px - 2px);
   }

@@ -34,8 +34,9 @@ test('a desktop workspace loads without sideways scrolling', async ({
   ).toBe(true);
 });
 /**
- * Proves a person's face opens your own conversation with them, listed by
- * their face and name, and the other person finds it under yours.
+ * Proves a person's row is your own conversation with them, listed there
+ * alone and never among the channels, and the other person finds it, unread,
+ * on yours.
  */
 test('a person’s face opens your own conversation with them', async ({
   page,
@@ -47,27 +48,31 @@ test('a person’s face opens your own conversation with them', async ({
   try {
     const grace = await theirs.newPage();
     await signIn(grace, hub, 'grace@example.com');
-    await page
+    const row = page
       .getByRole('region', { name: '本频道成员' })
       .locator('.person')
-      .filter({ hasText: 'Grace Hopper' })
-      .click();
-    const row = page
-      .locator('aside.sidebar')
-      .getByRole('link', { name: 'Grace Hopper', exact: true });
-    await expect(row).toHaveAttribute('aria-current', 'page');
+      .filter({ hasText: 'Grace Hopper' });
+    await row.click();
+    await expect(row).toHaveAttribute('aria-pressed', 'true');
     await expect(row.locator('.avatar')).toBeVisible();
+    await expect(
+      page
+        .getByRole('navigation', { name: '频道' })
+        .getByRole('link', { name: 'Grace Hopper', exact: true }),
+    ).toHaveCount(0);
     const composer = page.getByRole('form', { name: '给团队发消息' });
     await composer.getByLabel('消息', { exact: true }).fill('Just between us');
     await composer.getByRole('button', { name: '发送消息' }).click();
     const said = (p: typeof page) =>
       p.getByRole('list', { name: '频道消息' }).getByText('Just between us');
     await expect(said(page)).toBeVisible();
-    // Grace finds it under Ada's name; it is theirs alone.
-    await grace
-      .locator('aside.sidebar')
-      .getByRole('link', { name: 'ada', exact: true })
-      .click();
+    // Grace finds it on Ada's row, unread; it is theirs alone.
+    const ada = grace
+      .getByRole('region', { name: '本频道成员' })
+      .locator('.person')
+      .filter({ hasText: 'ada' });
+    await expect(ada).toHaveAttribute('data-unread', 'true');
+    await ada.click();
     await expect(said(grace)).toBeVisible();
     await expect(
       grace.getByRole('region', { name: '本频道成员' }).locator('.person'),
