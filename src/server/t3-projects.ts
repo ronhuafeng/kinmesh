@@ -56,8 +56,10 @@ export function registerT3Projects(
   open: OpenReader,
 ) {
   /** The team's projects in T3, read for a person of the team. */
-  const read = async (request: Parameters<typeof principal>[0]) => {
-    const { teamId } = TeamPath.parse(request.params);
+  const read = async (
+    request: Parameters<typeof principal>[0],
+    teamId: TeamId,
+  ) => {
     const connection = await store.t3Connections.connection(
       principal(request),
       teamId,
@@ -82,11 +84,13 @@ export function registerT3Projects(
     taken.directories.has(posix.basename(p.workspaceRoot));
   app.get('/api/teams/:teamId/t3/projects', async (request, reply) => {
     reply.header('Cache-Control', 'no-store');
+    const { teamId } = TeamPath.parse(request.params);
     let found;
     try {
-      found = await read(request);
+      found = await read(request, teamId);
     } catch (error) {
       if (error instanceof DomainError) throw error;
+      request.log.warn({ error }, 't3_projects_unavailable');
       return reply.code(503).send({ error: 'T3 projects unavailable' });
     }
     const { projects, taken } = found;
@@ -103,9 +107,10 @@ export function registerT3Projects(
       const { operationKey } = Mutation.parse(request.body);
       let found;
       try {
-        found = await read(request);
+        found = await read(request, teamId);
       } catch (error) {
         if (error instanceof DomainError) throw error;
+        request.log.warn({ error }, 't3_projects_unavailable');
         return reply.code(503).send({ error: 'T3 projects unavailable' });
       }
       const project = found.projects.find((p) => p.id === projectId);

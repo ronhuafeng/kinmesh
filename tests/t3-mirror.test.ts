@@ -188,6 +188,21 @@ await test('the thread tools match what T3 0.1.15 advertises', () => {
 await test('a claimed project mirrors the threads people opened in T3, read only here', async () => {
   const f = await communicationFixture();
   try {
+    // Without T3, there is nothing to list or claim: a conflict to the
+    // person, not T3 out of reach.
+    const projectsPath = `/api/teams/${f.teamId}/t3/projects`;
+    for (const asked of [
+      { method: 'GET' as const, url: projectsPath },
+      {
+        method: 'POST' as const,
+        url: `${projectsPath}/project-1/claim`,
+        payload: { operationKey: key() },
+      },
+    ])
+      assert.equal(
+        (await f.app.inject({ ...asked, cookies: f.cookies })).statusCode,
+        409,
+      );
     await f.store.t3Connections.saveConnection(
       f.principal,
       f.teamId,
