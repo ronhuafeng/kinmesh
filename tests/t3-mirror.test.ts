@@ -11,7 +11,7 @@ import type {
   ThreadSummary,
 } from '../src/adapters/t3/projects.js';
 import { itemMessage, topicTitle } from '../src/domain/t3-mirror.js';
-import { linkProjects, mirrorChannel } from '../src/server/t3-mirror.js';
+import { mirrorProjects } from '../src/server/t3-mirror.js';
 import {
   listProjects,
   notChannels,
@@ -362,20 +362,16 @@ await test("a channel mirrors the threads people opened in its projects; the oth
       'project-3',
     );
 
-    // The channel's project is found, once however often asked.
-    for (let again = 0; again < 2; again++)
-      await linkProjects(f.store, t3.reader, await f.store.projects.spaces());
-    const mine = async () =>
-      (await f.store.projects.mirrored()).filter(
-        (c) => c.channelId === channel.id,
-      );
-    assert.deepEqual(
-      (await mine()).map((c) => c.projectId),
-      ['project-1'],
-    );
+    // One look mirrors the channel's project and no other.
     const look = async () => {
-      for (const mirrored of await mine())
-        await mirrorChannel(f.store, t3.reader, mirrored, NOW);
+      await mirrorProjects(
+        f.store,
+        t3.reader,
+        (await f.store.projects.spaces()).filter(
+          (c) => c.channelId === channel.id,
+        ),
+        NOW,
+      );
     };
     await look();
 
@@ -487,7 +483,7 @@ await test("a channel mirrors the threads people opened in its projects; the oth
     // with a thread a person opened, and what was said in it.
     const open = notChannels(
       projects,
-      await f.store.projects.directories(f.teamId),
+      (await f.store.projects.spaces()).map((c) => c.directory),
     );
     assert.deepEqual(
       open.map((p) => p.id),

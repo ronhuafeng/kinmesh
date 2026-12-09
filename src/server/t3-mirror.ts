@@ -11,7 +11,7 @@ import {
   type NativeThread,
 } from '../domain/t3-mirror.js';
 import type { ProjectReader } from '../adapters/t3/projects.js';
-import type { MirroredChannel } from '../persistence/projects.js';
+import type { MirroredChannel, SpaceChannel } from '../persistence/projects.js';
 import type { Store } from '../persistence/store.js';
 import { describeFailure } from '../diagnostics.js';
 import type { OpenReader } from './t3-projects.js';
@@ -118,43 +118,43 @@ export async function mirrorChannel(
     signal,
   );
   // What was there before the channel's project was found comes in
-  // quietly;
-  // what people write in T3 after, like any message.
+  // quietly; what people write in T3 after, like any message.
   for (const thread of threads)
     await mirrorThread(store, reader, channel, thread, !first, signal);
   if (latest !== null && latest !== channel.mirroredUntil)
-    await store.projects.advance(channel, latest);
+    await store.projects.advance(channel.channelId, latest);
 }
 
 /**
- * A team's channels with a folder in the space, each made the channel of
- * the project that folder is.
+ * One look at a team's T3: each of its channels in use whose folder in the
+ * space is a project there has that project's changed threads mirrored.
  */
-export async function linkProjects(
+export async function mirrorProjects(
   store: Store,
   reader: ProjectReader,
-  channels: Awaited<ReturnType<Store['projects']['spaces']>>,
+  channels: SpaceChannel[],
+  now: number,
   signal?: AbortSignal,
 ) {
   for (const project of await reader.projects(signal)) {
     const channel = channels.find((c) =>
       folderOf(project.workspaceRoot, c.directory),
     );
-    if (channel)
-      await store.projects.link(
-        channel.channelId,
-        channel.teamId,
-        channel.environmentId,
-        project.id,
-      );
+    if (channel === undefined || channel.archived) continue;
+    await mirrorChannel(
+      store,
+      reader,
+      { ...channel, projectId: project.id },
+      now,
+      signal,
+    );
   }
 }
 
 /**
  * Keeps the channels that are T3 projects in step with T3 while the hub
- * runs: each look links the space's channels to their projects, then
- * mirrors the threads people opened in every channel's project. One team's
- * T3 being away keeps the others going.
+ * runs: each look mirrors the threads people opened in every channel's
+ * project. One team's T3 being away keeps the others going.
  */
 export function startT3Mirror(
   app: FastifyInstance,
@@ -163,58 +163,31 @@ export function startT3Mirror(
 ) {
   const stop = new AbortController();
   let looking = false;
-  /** One reader per team's T3 for a look, closed after it. */
-  const withReader = async (
-    endpoint: string,
-    environmentId: string,
-    use: (reader: ProjectReader) => Promise<void>,
-  ) => {
-    const reader = await open(endpoint, environmentId, stop.signal);
-    try {
-      await use(reader);
-    } finally {
-      await reader.close();
-    }
-  };
   const look = async () => {
     if (looking || stop.signal.aborted) return;
     looking = true;
     try {
-      const spaces = Map.groupBy(
-        await store.projects.spaces(),
-        (c) => c.teamId,
-      );
-      for (const channels of spaces.values()) {
+      const teams = Map.groupBy(await store.projects.spaces(), (c) => c.teamId);
+      for (const channels of teams.values()) {
         const [one] = channels;
         if (one === undefined) continue;
-        const { endpoint, environmentId } = one;
         try {
-          await withReader(endpoint, environmentId, (reader) =>
-            linkProjects(store, reader, channels, stop.signal),
+          const reader = await open(
+            one.endpoint,
+            one.environmentId,
+            stop.signal,
           );
-        } catch (error) {
-          app.log.warn(describeFailure(error), 't3_mirror_link_failed');
-        }
-      }
-      const mirrored = Map.groupBy(
-        await store.projects.mirrored(),
-        (c) => c.teamId,
-      );
-      for (const channels of mirrored.values()) {
-        const [one] = channels;
-        if (one === undefined) continue;
-        const { endpoint, environmentId } = one;
-        try {
-          await withReader(endpoint, environmentId, async (reader) => {
-            for (const channel of channels)
-              await mirrorChannel(
-                store,
-                reader,
-                channel,
-                Date.now(),
-                stop.signal,
-              );
-          });
+          try {
+            await mirrorProjects(
+              store,
+              reader,
+              channels,
+              Date.now(),
+              stop.signal,
+            );
+          } finally {
+            await reader.close();
+          }
         } catch (error) {
           app.log.warn(describeFailure(error), 't3_mirror_failed');
         }
