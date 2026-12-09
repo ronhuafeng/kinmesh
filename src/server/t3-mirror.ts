@@ -6,7 +6,7 @@ import {
   itemMessage,
   mirrors,
   topicTitle,
-  within,
+  folderOf,
   type MirroredMessage,
   type NativeThread,
 } from '../domain/t3-mirror.js';
@@ -117,8 +117,8 @@ export async function mirrorChannel(
     now,
     signal,
   );
-  // What was there before the project was found to be the channel's comes
-  // in quietly;
+  // What was there before the channel's project was found comes in
+  // quietly;
   // what people write in T3 after, like any message.
   for (const thread of threads)
     await mirrorThread(store, reader, channel, thread, !first, signal);
@@ -128,7 +128,7 @@ export async function mirrorChannel(
 
 /**
  * A team's channels with a folder in the space, each made the channel of
- * its folder's project and of any project made inside that folder.
+ * the project that folder is.
  */
 export async function linkProjects(
   store: Store,
@@ -138,7 +138,7 @@ export async function linkProjects(
 ) {
   for (const project of await reader.projects(signal)) {
     const channel = channels.find((c) =>
-      within(project.workspaceRoot, c.directory),
+      folderOf(project.workspaceRoot, c.directory),
     );
     if (channel)
       await store.projects.link(

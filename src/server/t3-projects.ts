@@ -9,7 +9,7 @@ import {
   itemMessage,
   mirrors,
   topicTitle,
-  within,
+  folderOf,
 } from '../domain/t3-mirror.js';
 import {
   openProjectReader,
@@ -53,15 +53,10 @@ const projectName = (p: Project) =>
     ?.replace(/\s+/g, ' ')
     .trim() ?? 'T3';
 
-/** The projects no channel is: neither linked to one nor in its folder. */
-export const notChannels = (
-  projects: Project[],
-  taken: { projectIds: Set<string>; directories: Set<string> },
-) =>
+/** The projects that are no channel's folder in the space. */
+export const notChannels = (projects: Project[], directories: string[]) =>
   projects.filter(
-    (p) =>
-      !taken.projectIds.has(p.id) &&
-      ![...taken.directories].some((d) => within(p.workspaceRoot, d)),
+    (p) => !directories.some((d) => folderOf(p.workspaceRoot, d)),
   );
 
 /** Each project with the threads people opened in it, the latest first. */
@@ -160,7 +155,7 @@ export function registerT3Projects(
       teamId,
     );
     if (connection === null) throw new DomainError('conflict');
-    const taken = await store.projects.taken(teamId);
+    const directories = await store.projects.directories(teamId);
     let reader;
     try {
       reader = await open(
@@ -175,7 +170,7 @@ export function registerT3Projects(
     try {
       return await read(
         reader,
-        notChannels(await reader.projects(), taken),
+        notChannels(await reader.projects(), directories),
         connection.environmentId,
       );
     } catch (error) {
