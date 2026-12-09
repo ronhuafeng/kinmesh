@@ -565,7 +565,6 @@ await test('another model starts a new conversation', async () => {
     await f.store.agents.update(f.principal, f.teamId, f.agent.id, {
       name: profile.name,
       role: profile.role,
-      capabilities: profile.capabilities,
       memoryLocation: profile.memoryLocation,
       preferences: { ...profile.preferences, modelId: OTHER_MODEL },
     });

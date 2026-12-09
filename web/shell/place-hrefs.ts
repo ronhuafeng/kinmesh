@@ -35,6 +35,27 @@ export function hrefsOf(place: Place) {
         focus: { kind: 'task', id },
         newTask: false,
       }),
+    /** A message in its channel's conversation, from any channel. */
+    message: (channelId: string, id: string) =>
+      routeUrl({
+        ...here,
+        channel: channelId,
+        topic: '',
+        view: 'chat',
+        focus: null,
+        newTask: false,
+        target: { channel: channelId, topic: '', id },
+      }),
+    /** A task's page in any channel, on that channel's board. */
+    taskIn: (channelId: string, id: string) =>
+      routeUrl({
+        ...here,
+        channel: channelId,
+        topic: '',
+        view: 'board',
+        focus: { kind: 'task', id },
+        newTask: false,
+      }),
     /** A settings section. */
     settings: (section: string) =>
       routeUrl({

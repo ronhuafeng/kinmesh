@@ -98,7 +98,6 @@ await test('a blocked delivery records the precondition it lost, not one catch-a
       await f.store.agents.update(f.principal, f.teamId, f.agent.id, {
         name: profile.name,
         role: profile.role,
-        capabilities: profile.capabilities,
         memoryLocation: profile.memoryLocation,
         preferences: { ...profile.preferences, modelId: null },
       });

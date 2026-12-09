@@ -43,7 +43,6 @@ export function RegisterAgent({
                 ProfileInput.parse({
                   name: value(form, 'name').trim(),
                   role: value(form, 'role'),
-                  capabilities: [],
                   preferences: {
                     environmentId: null,
                     providerId: null,

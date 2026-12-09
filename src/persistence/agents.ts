@@ -1,6 +1,6 @@
 import type { Database } from './database.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { and, eq, isNull, asc, desc } from 'drizzle-orm';
+import { and, eq, isNull, asc } from 'drizzle-orm';
 import { z } from 'zod';
 import * as s from './schema.js';
 import { referenceKey, transactional } from './transactional.js';
@@ -9,7 +9,6 @@ import {
   Agent,
   Grant,
   Correlation,
-  RuntimeEvent,
   AuditEvent,
   ProfileInput,
   Principal,
@@ -43,10 +42,9 @@ export function avatarType(bytes: Buffer) {
 }
 export function agentRepository(d: Database) {
   const { q, atomic } = transactional(d);
-  const agentOf = (row: { capabilities: string; preferences: string }) =>
+  const agentOf = (row: { preferences: string }) =>
     Agent.parse({
       ...row,
-      capabilities: parseJson(row.capabilities),
       preferences: parseJson(row.preferences),
     });
   async function profile(teamId: TeamId, agentId: AgentId) {
@@ -341,7 +339,6 @@ export function agentRepository(d: Database) {
           .insert(s.agents)
           .values({
             ...agent,
-            capabilities: JSON.stringify(agent.capabilities),
             preferences: JSON.stringify(agent.preferences),
           });
         await audit(p, teamId, agent.id, 'created', agent);
@@ -377,50 +374,6 @@ export function agentRepository(d: Database) {
         };
       });
     },
-    /** Append order is authoritative for persisted reports, even if wall-clock timestamps tie. */
-    workspaceExecutions(p: Principal, teamId: TeamId, agentId: AgentId) {
-      return atomic(async () => {
-        const agent = await access(p, teamId, agentId, 'executions:read');
-        const rows = await q()
-          .select({ id: s.agentCorrelations.id })
-          .from(s.agentCorrelations)
-          .where(
-            and(
-              eq(s.agentCorrelations.agentId, agentId),
-              eq(s.agentCorrelations.teamId, teamId),
-            ),
-          )
-          .orderBy(desc(s.agentCorrelations.position))
-          .limit(21);
-        return {
-          agent,
-          executionsTruncated: rows.length > 20,
-          executions: await Promise.all(
-            rows.slice(0, 20).map(async (row) => {
-              const events = await q()
-                .select(s.runtimeEventFields)
-                .from(s.agentRuntimeEvents)
-                .where(eq(s.agentRuntimeEvents.correlationId, row.id))
-                .orderBy(desc(s.agentRuntimeEvents.position))
-                .limit(101);
-              return {
-                correlation: await correlation(teamId, agentId, row.id),
-                eventsTruncated: events.length > 100,
-                events: events
-                  .slice(0, 100)
-                  .reverse()
-                  .map((event) =>
-                    RuntimeEvent.parse({
-                      ...event,
-                      author: parseJson(event.author),
-                    }),
-                  ),
-              };
-            }),
-          ),
-        };
-      });
-    },
     update(
       p: Principal,
       teamId: TeamId,
@@ -435,7 +388,6 @@ export function agentRepository(d: Database) {
           .update(s.agents)
           .set({
             ...data,
-            capabilities: JSON.stringify(data.capabilities),
             preferences: JSON.stringify(data.preferences),
             updatedAt: now(),
           })

@@ -4,7 +4,6 @@ import { rawDatabase } from '../raw.js';
 import { Grant } from '../../src/domain/agents.js';
 import { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 import { expect } from './fixture.js';
-import { agentRow, register, signIn } from './ui.js';
 /**
  * Records what the page hands the clipboard: CI's headless browser has no
  * system clipboard to read back, and what a button copies is the point.
@@ -92,9 +91,6 @@ export function contrast(page: Page, selector: string) {
   }, selector);
 }
 /** A run's state as its row says it. */
-export function runState(page: Page, label: string) {
-  return page.locator('.run-state').getByText(label, { exact: true });
-}
 export async function agentGrant(
   request: APIRequestContext,
   origin: string,
@@ -121,66 +117,6 @@ export async function agentGrant(
   return z
     .strictObject({ grant: Grant, token: z.string() })
     .parse(await response.json()).token;
-}
-
-// All fulfilled observations below are local browser mocks, never live native acceptance.
-export async function openMockNativeCard(
-  page: Page,
-  request: APIRequestContext,
-  hub: { origin: string },
-) {
-  // The workspace comes only from reads, which carry the mock origin.
-  await withoutStream(page);
-  await page.route('**/api/workspace**', async (route) => {
-    // A read after the test's hub has stopped is simply lost.
-    const response = await route.fetch().catch(() => null);
-    if (!response) {
-      await route.abort();
-      return;
-    }
-    if (!response.ok()) {
-      await route.fulfill({ response });
-      return;
-    }
-    const data = WorkspaceSnapshot.parse(await response.json());
-    await route.fulfill({
-      response,
-      json: { ...data, nativeT3Origin: 'https://native-mock.invalid' },
-    });
-  });
-  await signIn(page, hub);
-  await register(page, 'Mock Native Observer', 'assistant');
-  const state = await snapshot(request, hub.origin);
-  const agent = state.agents.find(
-    (item) => item.name === 'Mock Native Observer',
-  );
-  if (!agent) throw new Error('Mock agent missing');
-  const reference = {
-    backend: 't3',
-    environmentId: 'MOCK-environment',
-    threadId: 'MOCK-thread',
-    runId: 'MOCK-run',
-  };
-  const created = await request.post(
-    `${hub.origin}/api/teams/${state.team.id}/agents/${agent.id}/executions`,
-    {
-      data: { reference, providerSessionId: null, invocationId: null },
-    },
-  );
-  expect(created.status()).toBe(201);
-  await agentRow(page, 'Mock Native Observer').click();
-  await expect(page.getByText('MOCK-thread', { exact: true })).toBeVisible();
-  return {
-    source: 't3-native-verified',
-    observedAt: '2026-10-30T12:00:00.000Z',
-    reference,
-    status: 'interrupted',
-    terminal: true,
-    threadPendingRequests: 2,
-    providerId: 'MOCK-provider',
-    modelId: 'MOCK-model',
-    verifiedUrl: 'https://native-mock.invalid/MOCK-environment/MOCK-thread',
-  };
 }
 
 /** `count` messages by `humanId` in a channel, "Message 1" oldest, written below the API so a long history needs no rate-limited posts. */

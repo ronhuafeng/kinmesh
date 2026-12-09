@@ -6,6 +6,7 @@ import { FileIcon } from '../shared/icons.js';
 import { inline } from '../shared/attachments.js';
 import { Message } from '../../src/domain/communication.js';
 import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
+import { threadLink } from '../../src/workspace/links.js';
 import { memberName } from '../shared/names.js';
 import { Avatar } from '../shared/faces.js';
 import { clockTime, dayLabel, shortTime } from '../shared/format.js';
@@ -27,10 +28,16 @@ export const MessageText = memo(function MessageText({
 });
 /**
  * Under an agent reply, only an exception is said: a run that failed or
- * stopped, or an answer that was shortened. What ran it is on the agent's
- * page, with the run.
+ * stopped, or an answer that was shortened. The ending links to the run's
+ * thread on the team's T3, where what went wrong can be seen.
  */
-export function ReplyOrigin({ reply }: { reply: ReplyView | undefined }) {
+export function ReplyOrigin({
+  reply,
+  t3Origin,
+}: {
+  reply: ReplyView | undefined;
+  t3Origin: string | null;
+}) {
   if (!reply) return null;
   const ending =
     reply.answered && reply.state !== 'succeeded'
@@ -38,9 +45,30 @@ export function ReplyOrigin({ reply }: { reply: ReplyView | undefined }) {
         ? '运行失败'
         : '运行已停止'
       : null;
-  const said = [ending, reply.excerpt ? '内容有删减' : null].filter(Boolean);
-  if (said.length === 0) return null;
-  return <p className="reply-origin">{said.join(' · ')}</p>;
+  const thread =
+    ending && t3Origin
+      ? threadLink(t3Origin, {
+          backend: 't3',
+          environmentId: reply.environmentId,
+          threadId: reply.threadId,
+          runId: reply.runId,
+        })
+      : null;
+  if (!ending && !reply.excerpt) return null;
+  return (
+    <p className="reply-origin">
+      {ending &&
+        (thread ? (
+          <a href={thread} target="_blank" rel="noopener noreferrer">
+            {ending}
+          </a>
+        ) : (
+          ending
+        ))}
+      {ending && reply.excerpt && ' · '}
+      {reply.excerpt && '内容有删减'}
+    </p>
+  );
 }
 /**
  * A message's files: images as they are, at most 240 px tall, each taking
@@ -374,7 +402,9 @@ export const MessageRow = memo(function MessageRow({
               onDone={act.done}
             />
           )}
-          {reply && <ReplyOrigin reply={reply} />}
+          {reply && (
+            <ReplyOrigin reply={reply} t3Origin={data.nativeT3Origin} />
+          )}
           {mentions.length > 0 && !withdrawn && (
             <ul className="mentions" aria-label="已提及">
               {mentions.map((member) => (

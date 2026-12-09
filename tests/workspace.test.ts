@@ -1,15 +1,19 @@
 import { test } from 'node:test';
+import type { z } from 'zod';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { EventType, PROTOCOL_VERSION } from '@ag-ui/core';
 import { StateSnapshotEventSchema } from '@ag-ui/core/schemas';
 import { agentFixture } from './agent-helpers.js';
-import { AgentId } from '../src/domain/contracts.js';
+import { AgentId, type ChannelId } from '../src/domain/contracts.js';
+import { key, postInput } from './communication-helpers.js';
+import { taskFixture } from './task-helpers.js';
+import { feishuPerson, signInAs } from './feishu.js';
 import {
   WorkspaceSnapshot,
   decodeExecutionEvent,
 } from '../src/workspace/contracts.js';
-await test('protected workspace and AG-UI 1.0 snapshots reconstruct persisted reports without native or fabricated lifecycle events', async () => {
+await test('protected workspace and AG-UI 1.0 snapshots carry no native or fabricated lifecycle events', async () => {
   const f = await agentFixture();
   try {
     const unauthorized = await f.app.inject({ url: '/api/workspace' });
@@ -30,14 +34,6 @@ await test('protected workspace and AG-UI 1.0 snapshots reconstruct persisted re
     assert.equal(snapshot.nativeT3Origin, null);
     assert.deepEqual(snapshot.joinedAgentIds, []);
     assert.equal(snapshot.agents[0]?.id, f.agent.id);
-    const execution = await f.execution();
-    await f.store.agentEvents.runtimeEvent(
-      f.principal,
-      f.teamId,
-      f.agent.id,
-      execution.id,
-      'waiting',
-    );
     const url = `/api/agui/${f.teamId}/${f.agent.id}`;
     assert.equal((await f.app.inject({ url })).statusCode, 401);
     assert.equal(
@@ -51,8 +47,9 @@ await test('protected workspace and AG-UI 1.0 snapshots reconstruct persisted re
     const state = decodeExecutionEvent(response.json<unknown>());
     assert.equal(state.protocolVersion, PROTOCOL_VERSION);
     assert.equal(state.source, 'kinmesh-persisted-reports');
-    assert.equal(state.executions[0]?.events[0]?.state, 'waiting');
-    assert.equal(state.executions[0].correlation.reference.runId, 'run-one');
+    assert.equal(state.agent.id, f.agent.id);
+    assert.deepEqual(state.work, []);
+    assert.equal(state.workTruncated, false);
     assert.equal(
       (
         await f.app.inject({
@@ -114,52 +111,84 @@ await test('web assets cannot shadow protected API, health or private repository
   }
 });
 
-await test('execution projection bounds SQL history and preserves last appended state and truncation', async () => {
-  const f = await agentFixture();
+/**
+ * Proves the agent page's work list: what the agent was asked, newest first,
+ * as the asking message's first line, and only where the reader can read.
+ */
+await test("an agent's work is what it was asked, newest first, only from channels the reader can read", async () => {
+  const f = await taskFixture();
   try {
-    let latestId = '';
-    for (let i = 0; i < 22; i++) {
-      const correlation = await f.store.agents.correlate(
+    const ask = (channelId: z.infer<typeof ChannelId>, body: string) =>
+      f.store.messages.post(
         f.principal,
         f.teamId,
-        f.agent.id,
-        {
-          reference: {
-            backend: 't3',
-            environmentId: 'local-fixture',
-            threadId: 'local-fixture-thread',
-            runId: `local-fixture-${String(i)}`,
-          },
-          providerSessionId: null,
-          invocationId: null,
-        },
+        channelId,
+        postInput({ body, mentions: [{ kind: 'agent', id: f.agent.id }] }),
       );
-      latestId = correlation.id;
-    }
-    for (let i = 0; i < 102; i++)
-      await f.store.agentEvents.runtimeEvent(
-        f.principal,
-        f.teamId,
-        f.agent.id,
-        latestId,
-        i === 101 ? 'waiting' : 'active',
-      );
-    const result = await f.store.agents.workspaceExecutions(
+    await ask(f.channelId, '\n  Check the release notes  \nsecond line');
+    const closed = await f.store.channels.createChannel(f.principal, f.teamId, {
+      operationKey: key(),
+      name: 'closed',
+    });
+    await f.store.channels.enroll(
+      f.principal,
+      f.teamId,
+      closed.id,
+      { operationKey: key(), member: { kind: 'agent', id: f.agent.id } },
+      'invite',
+    );
+    await ask(closed.id, 'Private question');
+    const mine = await f.store.inboxViews.agentWork(
       f.principal,
       f.teamId,
       f.agent.id,
     );
-    assert.equal(result.executions.length, 20);
-    assert.equal(result.executionsTruncated, true);
-    const latest = result.executions[0];
-    assert.ok(latest);
-    assert.equal(latest.correlation.id, latestId);
-    assert.equal(latest.events.length, 100);
-    assert.equal(latest.eventsTruncated, true);
-    assert.equal(latest.events.at(-1)?.state, 'waiting');
-    await assert.rejects(async () =>
-      f.store.agents.workspaceExecutions(
-        await f.store.agents.resolveToken(f.grant.token),
+    assert.deepEqual(
+      mine.work.map((w) => [w.channelName, w.asked, w.state, w.outcome]),
+      [
+        ['closed', 'Private question', 'ready', null],
+        [mine.work[1]?.channelName, 'Check the release notes', 'ready', null],
+      ],
+    );
+    assert.ok(mine.channels.some((c) => c.id === closed.id));
+    assert.equal(mine.workTruncated, false);
+    // Grace is of the team but not in the private channel: none of it shows.
+    await signInAs(f.app, 'grace@example.com');
+    const grace = {
+      kind: 'human',
+      humanId: (await f.store.signIn(feishuPerson('grace@example.com'))).id,
+    } as const;
+    const hers = await f.store.inboxViews.agentWork(
+      grace,
+      f.teamId,
+      f.agent.id,
+    );
+    assert.deepEqual(
+      hers.work.map((w) => w.asked),
+      ['Check the release notes'],
+    );
+    assert.ok(!hers.channels.some((c) => c.id === closed.id));
+    // An agent reads no one's work list.
+    const grant = await f.store.agents.issue(
+      f.principal,
+      f.teamId,
+      f.agent.id,
+      {
+        label: 'Work list test',
+        scopes: ['agents:read'],
+        lifetimeSeconds: 600,
+      },
+    );
+    await assert.rejects(
+      f.store.inboxViews.agentWork(
+        await f.store.agents.resolveToken(grant.token),
+        f.teamId,
+        f.agent.id,
+      ),
+    );
+    await assert.rejects(
+      f.store.inboxViews.agentWork(
+        f.principal,
         f.teamId,
         AgentId.parse(randomUUID()),
       ),

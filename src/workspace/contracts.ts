@@ -6,7 +6,7 @@ import {
 import { ChannelLevel, NotifyHours } from '../domain/notify.js';
 import { EventType, PROTOCOL_VERSION } from '@ag-ui/core';
 import { StateSnapshotEventSchema } from '@ag-ui/core/schemas';
-import { Agent, Correlation, RuntimeEvent } from '../domain/agents.js';
+import { Agent } from '../domain/agents.js';
 import { Reference } from '../domain/execution.js';
 import { nativeThreadUrl, trustedLinkOrigin } from './links.js';
 import { RUNTIME_MODES, Status, TERMINAL } from '../adapters/t3/contracts.js';
@@ -273,22 +273,51 @@ export const WorkspaceSnapshot = z.strictObject({
   taskPullRequests: z.array(TaskPullRequestView).max(TASK_PULL_REQUESTS_MOST),
 });
 export type WorkspaceSnapshot = z.infer<typeof WorkspaceSnapshot>;
+/** How many of an agent's requests its page shows. */
+export const AGENT_WORK_MOST = 20;
+/**
+ * One thing an agent was asked, as its page shows it: the delivery, where it
+ * came from and what came of it. Only from channels the reader can read.
+ */
+export const AgentWork = DeliveryView.extend({
+  channelId: ChannelId,
+  channelName: z.string().max(80),
+  /** The other person, when the channel is two people's own conversation. */
+  directWith: HumanId.nullable(),
+  /** The first line of the message that asked, or the task's title; null once withdrawn. */
+  asked: z.string().max(200).nullable(),
+  /** How its run ended, once its reply was published. */
+  outcome: z.enum(['succeeded', 'failed', 'stopped']).nullable(),
+  /** The pull request last linked to its task. */
+  pullRequest: z
+    .strictObject({
+      repository: z.string().max(201),
+      number: z.number().int().positive(),
+    })
+    .nullable(),
+});
+export type AgentWork = z.infer<typeof AgentWork>;
+/**
+ * An agent as its page shows it: the profile, the channels it is in and
+ * what it was asked, newest first. Only what the reader can read.
+ */
 export const ExecutionSnapshot = z.strictObject({
   protocolVersion: z.literal(PROTOCOL_VERSION),
   source: z.literal('kinmesh-persisted-reports'),
   observedAt: z.iso.datetime(),
   revision: Revision,
   agent: Agent,
-  executions: z
+  channels: z
     .array(
       z.strictObject({
-        correlation: Correlation,
-        events: z.array(RuntimeEvent).max(100),
-        eventsTruncated: z.boolean(),
+        id: ChannelId,
+        name: z.string().max(80),
+        directWith: HumanId.nullable(),
       }),
     )
-    .max(20),
-  executionsTruncated: z.boolean(),
+    .max(100),
+  work: z.array(AgentWork).max(AGENT_WORK_MOST),
+  workTruncated: z.boolean(),
 });
 export type ExecutionSnapshot = z.infer<typeof ExecutionSnapshot>;
 /** AG-UI 1.0 state snapshots only: no lifecycle, token or approval events. */

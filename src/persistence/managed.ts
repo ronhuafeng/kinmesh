@@ -143,7 +143,6 @@ export function managedRepository(
         await agents.update(p, teamId, agentId, {
           name: profile.name,
           role: profile.role,
-          capabilities: profile.capabilities,
           memoryLocation: profile.memoryLocation,
           preferences: {
             environmentId: t3.environmentId,

@@ -45,7 +45,8 @@ export function Views() {
     pageAgent,
     loadedPlace,
   } = useScreen();
-  const { openMessageIn, openDirect, incoming, refresh } = useActions();
+  const { openMessageIn, openTaskIn, openDirect, incoming, refresh } =
+    useActions();
   // The topic the messages on screen were read for ('' for all).
   const shownTopic =
     new URLSearchParams(loadedPlace ?? '').get('topicId') ?? '';
@@ -195,9 +196,17 @@ export function Views() {
             onOwnWorker={() => {
               setFocus({ kind: 'worker', id: pageAgent.id });
             }}
-            onReply={(id) => {
-              // The reply is in the conversation, however far back.
-              if (channel) openMessageIn(channel.id, id);
+            links={{
+              channel: hrefs.channel,
+              message: hrefs.message,
+              task: hrefs.taskIn,
+              openChannel: (id) => {
+                if (id !== channel?.id) selectChannel(id);
+                setView('chat');
+              },
+              // A reply is in the conversation, however far back.
+              openMessage: openMessageIn,
+              openTask: openTaskIn,
             }}
             onDone={refresh}
           />

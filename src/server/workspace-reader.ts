@@ -19,6 +19,8 @@ import {
 } from '../workspace/contracts.js';
 
 type Person = Extract<Principal, { kind: 'human' }>;
+const isoOf = (ms: number | null) =>
+  ms === null ? null : new Date(ms).toISOString();
 /** How long a snapshot is reused at most, with no change announced. */
 const REUSE_MS = 10_000;
 /** How long an in-page notice stays in the snapshot after its cause. */
@@ -423,20 +425,34 @@ export function workspaceReader(
       }),
     );
   };
-  /** An agent's runs as Kinmesh recorded them; the read time is not part of what they show. */
+  /**
+   * An agent as its page shows it, in one consistent read: the profile, the
+   * channels it is in and what it was asked, where the reader can see them.
+   * The read time is not part of what it shows.
+   */
   const runs = async (principal: Person, teamId: TeamId, agentId: AgentId) => {
-    // Membership and current identity are rechecked by each repository call.
-    const executions = await store.agents.workspaceExecutions(
-      principal,
-      teamId,
-      agentId,
-    );
+    const shown = await store.read(async () => {
+      const [agent, activity] = await together([
+        store.agents.get(principal, teamId, agentId),
+        store.inboxViews.agentWork(principal, teamId, agentId),
+      ]);
+      return {
+        agent,
+        channels: activity.channels,
+        work: activity.work.map(({ queuedAt, updatedAt, ...w }) => ({
+          ...w,
+          queuedAt: isoOf(queuedAt),
+          updatedAt: isoOf(updatedAt),
+        })),
+        workTruncated: activity.workTruncated,
+      };
+    });
     return ExecutionSnapshot.parse({
       protocolVersion: PROTOCOL_VERSION,
       source: 'kinmesh-persisted-reports',
       observedAt: new Date().toISOString(),
-      revision: fingerprint(executions),
-      ...executions,
+      revision: fingerprint(shown),
+      ...shown,
     });
   };
   return { snapshot, runs, forget };

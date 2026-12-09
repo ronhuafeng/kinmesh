@@ -27,6 +27,7 @@ import {
 } from './proof.js';
 import { readActivity } from './activity.js';
 import { threadLink } from '../../src/workspace/links.js';
+import { NativeObservation } from '../../src/workspace/contracts.js';
 import { requireLiveDispatch } from './safety.js';
 import { until, ready } from './processes.js';
 import { SdkWire } from '../../src/adapters/t3/sdk.js';
@@ -859,17 +860,26 @@ test('complete real two-agent workflow, Human rework/acceptance, recovery and au
     const page = hub.page;
     assert.ok(page);
     await hub.openAgent('developer');
-    await page
-      .getByRole('button', { name: '在 T3 中查看', exact: true })
-      .first()
-      .click();
-    const link = page
-      .getByRole('link', { name: '在 T3 中打开', exact: true })
-      .first();
-    await link.waitFor();
-    const popupPromise = page.waitForEvent('popup');
-    await link.click();
-    const popup = await popupPromise;
+    // The developer's latest run, checked through the team's T3 connection;
+    // the thread link it verified opens the run in T3.
+    assert.ok(db);
+    const run = z
+      .object({ id: z.string() })
+      .parse(
+        await db
+          .prepare(
+            'select id from agent_correlations where agent_id=? order by position desc limit 1',
+          )
+          .get(developer.profile.id),
+      );
+    const observed = NativeObservation.parse(
+      await hub.api(
+        `/api/teams/${hub.teamId}/agents/${developer.profile.id}/executions/${run.id}/native`,
+      ),
+    );
+    assert.ok(observed.verifiedUrl);
+    const popup = await page.context().newPage();
+    await popup.goto(observed.verifiedUrl);
     await popup.getByRole('heading', { name: /^Kinmesh inbox / }).waitFor();
     await popup.close();
     checks.realNativeObserverAndAuthenticatedThreadLink = true;

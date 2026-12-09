@@ -364,12 +364,11 @@ export class Hub {
     }
     await this.page?.reload();
     for (const role of roles) {
-      // What it runs on is said once, in About.
-      const about = (await this.openAgent(role)).getByRole('complementary', {
-        name: '关于',
+      // What it runs on is said once, on its page.
+      const runtime = (await this.openAgent(role)).getByLabel('运行在', {
+        exact: true,
       });
-      await expect(about).toContainText(this.native.provider(role));
-      await expect(about).toContainText(models[this.native.executor]);
+      await expect(runtime).toContainText(models[this.native.executor]);
       const profile = Agent.parse(
         await this.api(
           `/api/teams/${this.teamId}/agents/${this.agent(role).profile.id}`,

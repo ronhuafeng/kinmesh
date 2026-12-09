@@ -82,11 +82,7 @@ export async function openAgent(page: Page, name: string) {
 }
 /** The worker reports in on its own; the hub pushes it to the page. */
 export async function untilReady(page: Page, timeout = 20000) {
-  await expect(
-    page
-      .getByRole('region', { name: '配置', exact: true })
-      .getByText('可以回复了'),
-  ).toBeVisible({ timeout });
+  await expect(page.getByText('空闲 · 可以回复')).toBeVisible({ timeout });
 }
 export interface TaskFields {
   title: string;

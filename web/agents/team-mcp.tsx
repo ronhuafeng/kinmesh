@@ -30,13 +30,34 @@ export function TeamMcp({
   const url = data.teamMcpUrl;
   // Without Team MCP served there is nowhere for a token to go.
   if (url === null) return null;
+  const issuable = !(managed && codexHome !== null);
   return (
-    <div className="about-mcp">
-      <dl>
-        <dt>Team MCP</dt>
-        <dd>{seen ? `${ago(seen)}连接过` : '未设置'}</dd>
-      </dl>
-      {managed && codexHome !== null ? null : token ? (
+    <div className="agent-mcp">
+      <p className="agent-foot-line">
+        <span>Team MCP · {seen ? `${ago(seen)}连接过` : '未设置'}</span>
+        {issuable && !token && (
+          <button
+            type="button"
+            className="link-button"
+            disabled={!permitted || busy || agent.lifecycle !== 'active'}
+            onClick={() => {
+              void send(
+                `/api/teams/${data.team.id}/agents/${agent.id}/grants`,
+                {
+                  label: 'Team MCP',
+                  scopes: TEAM_MCP_SCOPES,
+                  lifetimeSeconds: 90 * 86400,
+                },
+              ).then((raw) => {
+                if (raw !== undefined) setToken(Issued.parse(raw).token);
+              });
+            }}
+          >
+            签发凭据
+          </button>
+        )}
+      </p>
+      {issuable && token && (
         <TokenOnce
           token={token}
           agent={agent}
@@ -50,23 +71,6 @@ export function TeamMcp({
             setToken(null);
           }}
         />
-      ) : (
-        <button
-          type="button"
-          className="secondary"
-          disabled={!permitted || busy || agent.lifecycle !== 'active'}
-          onClick={() => {
-            void send(`/api/teams/${data.team.id}/agents/${agent.id}/grants`, {
-              label: 'Team MCP',
-              scopes: TEAM_MCP_SCOPES,
-              lifetimeSeconds: 90 * 86400,
-            }).then((raw) => {
-              if (raw !== undefined) setToken(Issued.parse(raw).token);
-            });
-          }}
-        >
-          签发 Team MCP 凭据
-        </button>
       )}
       {error && <Notice>{error}</Notice>}
     </div>

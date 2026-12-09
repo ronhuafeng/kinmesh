@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, max, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, max, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import * as s from './schema.js';
 import type { agentRepository } from './agents.js';
@@ -7,12 +7,14 @@ import type { Database } from './database.js';
 import type { Principal } from '../domain/agents.js';
 import { DomainError } from '../domain/errors.js';
 import type {
+  AgentId,
   ChannelId as ChannelIdSchema,
   TeamId,
 } from '../domain/contracts.js';
 import { FrozenLaunch, InboxState, PublishedOutcome } from '../domain/inbox.js';
 import { REACH } from '../domain/communication.js';
 import { BOARD_OPEN_MOST } from '../domain/tasks.js';
+import { AGENT_WORK_MOST } from '../workspace/contracts.js';
 
 type ChannelId = z.infer<typeof ChannelIdSchema>;
 const decode = (value: string): unknown => JSON.parse(value);
@@ -157,7 +159,6 @@ export function inboxViews(
         const rows = await q()
           .select({
             id: t.id,
-            position: t.position,
             agentId: t.agentId,
             channelId: t.channelId,
             channelName: s.channels.name,
@@ -259,6 +260,126 @@ export function inboxViews(
             runId: outcome.reference.runId,
           };
         });
+      });
+    },
+    /**
+     * What one agent was asked, newest first, and the channels it is in:
+     * only in channels the caller reads (joined, or public and not removed
+     * from). Each request says where it came from and what came of it.
+     */
+    agentWork(p: Principal, teamId: TeamId, agentId: AgentId) {
+      return atomic(async () => {
+        const { humanId } = await person(p, teamId);
+        await agents.authorize(p, teamId, agentId, 'agents:read');
+        const me = `human:${humanId}`;
+        const readable = sql`(EXISTS (SELECT 1 FROM channel_participants j WHERE j.channel_id = ${s.channels.id} AND j.member_key = ${me} AND j.state = 'joined') OR (${s.channels.visibility} = 'public' AND NOT EXISTS (SELECT 1 FROM channel_participants r WHERE r.channel_id = ${s.channels.id} AND r.member_key = ${me} AND r.state = 'removed')))`;
+        const other = (directKey: string | null) =>
+          directKey === null
+            ? null
+            : (directKey.split(' ').find((id) => id !== humanId) ?? humanId);
+        const channels = await q()
+          .select({
+            id: s.channels.id,
+            name: s.channels.name,
+            directKey: s.channels.directKey,
+          })
+          .from(s.channelParticipants)
+          .innerJoin(
+            s.channels,
+            eq(s.channels.id, s.channelParticipants.channelId),
+          )
+          .where(
+            and(
+              eq(s.channels.teamId, teamId),
+              eq(s.channelParticipants.memberKey, `agent:${agentId}`),
+              eq(s.channelParticipants.state, 'joined'),
+              isNull(s.channels.archivedAt),
+              readable,
+            ),
+          )
+          .orderBy(asc(s.channels.position))
+          .limit(100);
+        const rows = await q()
+          .select({
+            id: t.id,
+            agentId: t.agentId,
+            channelId: t.channelId,
+            channelName: s.channels.name,
+            directKey: s.channels.directKey,
+            messageId: t.messageId,
+            taskId: t.taskId,
+            state: t.state,
+            reason: t.reason,
+            resultMessageId: t.resultMessageId,
+            stopRequestedAt: t.stopRequestedAt,
+            step: t.step,
+            stepWaiting: t.stepWaiting,
+            body: s.messages.body,
+            withdrawnAt: s.messages.withdrawnAt,
+            title: s.tasks.title,
+            result: s.inboxResults.result,
+          })
+          .from(t)
+          .innerJoin(s.channels, eq(s.channels.id, t.channelId))
+          .leftJoin(s.messages, eq(s.messages.id, t.messageId))
+          .leftJoin(s.tasks, eq(s.tasks.id, t.taskId))
+          .leftJoin(s.inboxResults, eq(s.inboxResults.deliveryId, t.id))
+          .where(and(eq(t.teamId, teamId), eq(t.agentId, agentId), readable))
+          .orderBy(desc(t.position))
+          .limit(AGENT_WORK_MOST + 1);
+        const shown = rows.slice(0, AGENT_WORK_MOST);
+        const tasks = [
+          ...new Set(shown.flatMap((r) => (r.taskId ? [r.taskId] : []))),
+        ];
+        // Each task's pull request linked last.
+        const pulls = new Map<string, { repository: string; number: number }>();
+        if (tasks.length > 0)
+          for (const pr of await q()
+            .select({
+              taskId: s.taskPullRequests.taskId,
+              repository: s.taskPullRequests.repository,
+              number: s.taskPullRequests.number,
+            })
+            .from(s.taskPullRequests)
+            .where(inArray(s.taskPullRequests.taskId, tasks))
+            .orderBy(asc(s.taskPullRequests.position)))
+            pulls.set(pr.taskId, {
+              repository: pr.repository,
+              number: pr.number,
+            });
+        const firstLine = (body: string) =>
+          body
+            .split('\n')
+            .map((line) => line.trim())
+            .find((line) => line !== '')
+            ?.slice(0, 200) ?? null;
+        const work = await withTimes(
+          shown.map(
+            ({ body, withdrawnAt, title, result, directKey, ...row }) => ({
+              ...row,
+              directWith: other(directKey),
+              asked:
+                body !== null
+                  ? withdrawnAt === null
+                    ? firstLine(body)
+                    : null
+                  : (title?.slice(0, 200) ?? null),
+              outcome:
+                result === null
+                  ? null
+                  : PublishedOutcome.parse(decode(result)).state,
+              pullRequest: row.taskId ? (pulls.get(row.taskId) ?? null) : null,
+            }),
+          ),
+        );
+        return {
+          channels: channels.map(({ directKey, ...c }) => ({
+            ...c,
+            directWith: other(directKey),
+          })),
+          work,
+          workTruncated: rows.length > AGENT_WORK_MOST,
+        };
       });
     },
     /** When a worker last vouched for each of the team's agents. */

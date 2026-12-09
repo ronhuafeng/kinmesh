@@ -15,7 +15,6 @@ import { feishuPerson, signInAs, standInFeishu } from './feishu.js';
 export const profileInput = ProfileInput.parse({
   name: 'Developer',
   role: 'developer',
-  capabilities: ['coding', 'review'],
   preferences: {
     environmentId: 'env-one',
     providerId: 'codex',

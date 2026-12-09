@@ -35,7 +35,6 @@ async function chooseModel(f: Fixture, modelId: string) {
   await f.store.agents.update(f.principal, f.teamId, f.agent.id, {
     name: profile.name,
     role: profile.role,
-    capabilities: profile.capabilities,
     memoryLocation: profile.memoryLocation,
     preferences: { ...profile.preferences, modelId },
   });
@@ -133,7 +132,6 @@ await test('a new provider waits for the worker to serve it, instead of blocking
     await f.store.agents.update(f.principal, f.teamId, f.agent.id, {
       name: profile.name,
       role: profile.role,
-      capabilities: profile.capabilities,
       memoryLocation: profile.memoryLocation,
       preferences: { ...profile.preferences, providerId: 'another' },
     });
