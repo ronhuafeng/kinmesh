@@ -674,14 +674,19 @@ textarea {
 /* The Inbox tab carries how many things wait on you, in the decision colour. */
 /* 收件箱 at the top of the sidebar: a row like a channel's, its icon in the
  * muted ink and what waits on you counted at its end. */
-.sidebar-inbox button {
+.sidebar-inbox :is(button, a) {
   display: flex;
   align-items: center;
   gap: 0.625rem;
   width: 100%;
   min-height: 2.5rem;
+  /* A link takes a button's transparent edge and line, so the two rows
+     line up. */
+  border: 1px solid transparent;
+  line-height: 1.25rem;
+  text-decoration: none;
 }
-.sidebar-inbox button .icon {
+.sidebar-inbox :is(button, a) .icon {
   color: var(--ink-muted);
 }
 .sidebar-inbox .count {
@@ -4108,8 +4113,22 @@ button.inbox-main:focus-visible::after {
 .empty-state p {
   margin: 0;
 }
-.inbox:has(.empty-state) {
+.inbox:has(.empty-state),
+.projects:has(.empty-state) {
   max-width: none;
+}
+/* T3's projects: each a group of the threads people opened in it. A thread
+ * reads as a conversation, as wide as one, under its title. */
+.projects {
+  padding-top: 0.5rem;
+}
+.projects.thread {
+  max-width: var(--conversation);
+}
+.projects.thread h1 {
+  margin: 0.5rem 0 0;
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
 }
 /* A task, new or existing, is one page: progress on top, the title large,
  * the description under it, then "done when" and what happens next on the

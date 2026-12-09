@@ -1,10 +1,11 @@
-import type { T3Author } from './agents.js';
+import { z } from 'zod';
+import { T3Author } from './agents.js';
 
 /** How often the hub looks at its channels' projects in T3. */
 export const MIRROR_EVERY_MS = 30_000;
 /**
- * When a project first becomes a channel, the threads of it the hub brings
- * in: those changed in the last 14 days, the latest 20. Older ones stay in T3.
+ * When a project is first found to be a channel's, the threads of it the hub
+ * brings in: those changed in the last 14 days, the latest 20. Older ones stay in T3.
  */
 export const BACKFILL_MS = 14 * 24 * 60 * 60 * 1000;
 export const BACKFILL_THREADS = 20;
@@ -85,3 +86,45 @@ export function itemMessage(
     createdAt: Number.isNaN(Date.parse(at)) ? now : new Date(at).toISOString(),
   };
 }
+
+/**
+ * Whether a project's folder is a channel's folder in the space or inside
+ * it: the folder's name is one of the path's parts.
+ */
+export const within = (workspaceRoot: string, directory: string) =>
+  workspaceRoot.split('/').includes(directory);
+
+/**
+ * The team's projects in T3 that are no channel's, each with the threads
+ * people opened in it, the most recently changed first.
+ */
+export const T3Projects = z.strictObject({
+  items: z.array(
+    z.strictObject({
+      id: z.string(),
+      name: z.string(),
+      threads: z.array(
+        z.strictObject({
+          id: z.string(),
+          title: z.string(),
+          updatedAt: z.iso.datetime(),
+        }),
+      ),
+    }),
+  ),
+});
+/** A thread a person opened in T3, as it reads here: what was said. */
+export const T3Thread = z.strictObject({
+  title: z.string(),
+  project: z.string(),
+  environmentId: z.string(),
+  threadId: z.string(),
+  messages: z.array(
+    z.strictObject({
+      id: z.string(),
+      author: T3Author,
+      body: z.string(),
+      createdAt: z.string(),
+    }),
+  ),
+});

@@ -11,12 +11,14 @@ import type {
   ThreadSummary,
 } from '../src/adapters/t3/projects.js';
 import { itemMessage, topicTitle } from '../src/domain/t3-mirror.js';
-import { mirrorChannel } from '../src/server/t3-mirror.js';
+import { linkProjects, mirrorChannel } from '../src/server/t3-mirror.js';
 import {
-  communicationFixture,
-  key,
-  postInput,
-} from './communication-helpers.js';
+  listProjects,
+  notChannels,
+  readThread,
+} from '../src/server/t3-projects.js';
+import { rawDatabase } from './raw.js';
+import { communicationFixture, postInput } from './communication-helpers.js';
 
 const ENDPOINT = 'https://t3.example/mcp';
 const ENVIRONMENT = 'env-one';
@@ -85,8 +87,12 @@ function fakeT3(projects: Project[]) {
   };
   return {
     reader,
-    thread(t: Omit<ThreadSummary, 'projectId' | 'model'>, said: Item[]) {
-      threads.push({ ...t, projectId: 'project-1', model: 'gpt-5.3-codex' });
+    thread(
+      t: Omit<ThreadSummary, 'projectId' | 'model'>,
+      said: Item[],
+      projectId = 'project-1',
+    ) {
+      threads.push({ ...t, projectId, model: 'gpt-5.3-codex' });
       items.set(t.threadId, said);
     },
     /** An item written, or one being written finished, at `updatedAt`. */
@@ -185,22 +191,17 @@ await test('the thread tools match what T3 0.1.15 advertises', () => {
   );
 });
 
-await test('a claimed project mirrors the threads people opened in T3, read only here', async () => {
+await test("a channel mirrors the threads people opened in its projects; the other projects' are read as asked", async () => {
   const f = await communicationFixture();
+  const raw = rawDatabase(f.dbPath);
   try {
-    // Without T3, there is nothing to list or claim: a conflict to the
-    // person, not T3 out of reach.
+    // Without T3 there is nothing to read: a conflict to the person, not
+    // T3 out of reach.
     const projectsPath = `/api/teams/${f.teamId}/t3/projects`;
-    for (const asked of [
-      { method: 'GET' as const, url: projectsPath },
-      {
-        method: 'POST' as const,
-        url: `${projectsPath}/project-1/claim`,
-        payload: { operationKey: key() },
-      },
-    ])
+    for (const url of [projectsPath, `${projectsPath}/project-3/threads/t-1`])
       assert.equal(
-        (await f.app.inject({ ...asked, cookies: f.cookies })).statusCode,
+        (await f.app.inject({ method: 'GET', url, cookies: f.cookies }))
+          .statusCode,
         409,
       );
     await f.store.t3Connections.saveConnection(
@@ -209,9 +210,21 @@ await test('a claimed project mirrors the threads people opened in T3, read only
       ENDPOINT,
       ENVIRONMENT,
     );
-    const t3 = fakeT3([
-      { id: 'project-1', title: 'Billing', workspaceRoot: '/work/billing' },
-    ]);
+    // The channel's folder in the space is a project; so is a folder
+    // inside it. Two more projects are no channel's.
+    const projects = [
+      { id: 'project-1', title: 'Billing', workspaceRoot: '/space/billing-1' },
+      { id: 'project-2', title: 'api', workspaceRoot: '/space/billing-1/api' },
+      { id: 'project-3', title: 'Notes', workspaceRoot: '/work/notes' },
+      { id: 'project-4', title: 'Empty', workspaceRoot: '/work/empty' },
+    ];
+    const t3 = fakeT3(projects);
+    const channel = { id: f.channelId };
+    await raw
+      .prepare(
+        'INSERT INTO channel_spaces (channel_id, team_id, directory) VALUES (?, ?, ?)',
+      )
+      .run(channel.id, f.teamId, 'billing-1');
     // A person's thread, an agent's (Kinmesh's own, or delegated work), and
     // one older than the days brought in when the project becomes a channel.
     t3.thread(
@@ -283,54 +296,104 @@ await test('a claimed project mirrors the threads people opened in T3, read only
       ],
     );
 
-    const channel = await f.store.channels.createChannel(
-      f.principal,
-      f.teamId,
-      { operationKey: key(), name: 'Billing', visibility: 'private' },
-      { id: 'project-1', scratch: false },
+    t3.thread(
+      {
+        threadId: 't-nested',
+        title: 'API keys',
+        createdBy: 'user',
+        updatedAt: at(20),
+      },
+      [
+        {
+          itemId: 'n',
+          position: 0,
+          type: 'user_message',
+          status: 'completed',
+          text: 'Rotate the keys',
+        },
+      ],
+      'project-2',
     );
-    // The same project is one channel.
-    await assert.rejects(
-      f.store.channels.createChannel(
-        f.principal,
-        f.teamId,
-        { operationKey: key(), name: 'Billing again', visibility: 'private' },
-        { id: 'project-1', scratch: false },
-      ),
-      { message: 'conflict' },
+    t3.thread(
+      {
+        threadId: 't-notes',
+        title: 'Reading list',
+        createdBy: 'user',
+        updatedAt: at(3),
+      },
+      [
+        {
+          itemId: 'r',
+          position: 0,
+          type: 'user_message',
+          status: 'completed',
+          text: 'What to read',
+        },
+        {
+          itemId: 's',
+          position: 1,
+          type: 'assistant_message',
+          status: 'completed',
+          text: 'Start here',
+          createdBy: 'agent',
+        },
+      ],
+      'project-3',
     );
-    // Agents' threads start in the project claimed; in T3's "No project",
-    // as scratch threads.
-    const noProject = await f.store.channels.createChannel(
-      f.principal,
-      f.teamId,
-      { operationKey: key(), name: 'No project', visibility: 'private' },
-      { id: 'project-scratch', scratch: true },
+    // An agent's thread in a project no channel is: a scratch thread of a
+    // conversation in some channel.
+    t3.thread(
+      {
+        threadId: 't-scratch',
+        title: 'Kinmesh: an agent',
+        createdBy: 'agent',
+        updatedAt: at(2),
+      },
+      [
+        {
+          itemId: 'x',
+          position: 0,
+          type: 'user_message',
+          status: 'completed',
+          text: 'Private',
+          createdBy: 'agent',
+        },
+      ],
+      'project-3',
     );
-    assert.deepEqual(await f.store.projects.claimed(channel.id), {
-      environmentId: 'env-one',
-      projectId: 'project-1',
-      scratch: false,
-    });
-    assert.equal((await f.store.projects.claimed(noProject.id))?.scratch, true);
-    const look = async () => {
-      const [mirrored] = (await f.store.projects.mirrored()).filter(
+
+    // Both of the channel's projects are found, once however often asked.
+    for (let again = 0; again < 2; again++)
+      await linkProjects(f.store, t3.reader, await f.store.projects.spaces());
+    const mine = async () =>
+      (await f.store.projects.mirrored()).filter(
         (c) => c.channelId === channel.id,
       );
-      assert.ok(mirrored);
-      await mirrorChannel(f.store, t3.reader, mirrored, NOW);
+    assert.deepEqual((await mine()).map((c) => c.projectId).toSorted(), [
+      'project-1',
+      'project-2',
+    ]);
+    const look = async () => {
+      for (const mirrored of await mine())
+        await mirrorChannel(f.store, t3.reader, mirrored, NOW);
     };
     await look();
 
     const topics = (
       await f.store.topics.topics(f.principal, f.teamId, channel.id)
     ).items;
-    // Only the person's thread, as a topic named for it.
+    // Only the threads people opened, each a topic named for it.
     assert.deepEqual(
-      topics.map((t) => [t.title, t.thread]),
-      [['Fix invoices', { environmentId: ENVIRONMENT, threadId: 't-person' }]],
+      topics
+        .filter((t) => t.thread !== null)
+        .map((t) => [t.title, t.thread?.threadId])
+        .toSorted(),
+      [
+        ['API keys', 't-nested'],
+        ['Fix invoices', 't-person'],
+      ],
     );
-    const topicId = topics[0]?.id;
+    const topicId = topics.find((t) => t.title === 'Fix invoices')?.id;
     assert.ok(topicId);
     const said = async () =>
       (
@@ -406,9 +469,10 @@ await test('a claimed project mirrors the threads people opened in T3, read only
       ],
     );
     assert.equal(
-      (await f.store.topics.topics(f.principal, f.teamId, channel.id)).items
-        .length,
-      2,
+      (
+        await f.store.topics.topics(f.principal, f.teamId, channel.id)
+      ).items.filter((t) => t.thread !== null).length,
+      3,
     );
 
     // A mirrored thread goes on in T3: nobody writes to it here.
@@ -421,7 +485,45 @@ await test('a claimed project mirrors the threads people opened in T3, read only
       ),
       { message: 'conflict' },
     );
+
+    // The projects no channel is, for anyone of the team to read: those
+    // with a thread a person opened, and what was said in it.
+    const open = notChannels(projects, await f.store.projects.taken(f.teamId));
+    assert.deepEqual(
+      open.map((p) => p.id),
+      ['project-3', 'project-4'],
+    );
+    assert.deepEqual(await listProjects(t3.reader, open), {
+      items: [
+        {
+          id: 'project-3',
+          name: 'Notes',
+          threads: [{ id: 't-notes', title: 'Reading list', updatedAt: at(3) }],
+        },
+      ],
+    });
+    const thread = await readThread(
+      t3.reader,
+      open,
+      ENVIRONMENT,
+      'project-3',
+      't-notes',
+    );
+    assert.deepEqual(
+      [thread.title, thread.project, thread.messages.map((m) => m.body)],
+      ['Reading list', 'Notes', ['What to read', 'Start here']],
+    );
+    // Never an agent's thread, nor one of a channel's project.
+    for (const [projectId, threadId] of [
+      ['project-3', 't-scratch'],
+      ['project-1', 't-person'],
+    ] as const)
+      await assert.rejects(
+        readThread(t3.reader, open, ENVIRONMENT, projectId, threadId),
+        { message: 'not-found' },
+      );
   } finally {
+    await raw.close();
     await f.dispose();
   }
 });

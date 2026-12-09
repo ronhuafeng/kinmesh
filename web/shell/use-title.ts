@@ -29,6 +29,7 @@ export function titleOf(data: WorkspaceSnapshot | null, place: Place) {
   if (focus?.kind === 'worker') return named([agentName(focus.id)]);
   if (focus?.kind === 'inbox') return named(['收件箱']);
   if (focus?.kind === 'search') return named(['搜索']);
+  if (focus?.kind === 'projects') return named(['项目']);
   if (focus?.kind === 'settings')
     return named([sectionOf(focus.section)?.label, '设置']);
   if (newTask) return named(['新任务', channelName]);

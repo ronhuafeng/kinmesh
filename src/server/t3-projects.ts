@@ -1,9 +1,16 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { posix } from 'node:path';
 import { z } from 'zod';
 import { TeamId } from '../domain/contracts.js';
-import { Mutation } from '../domain/communication.js';
 import { DomainError } from '../domain/errors.js';
+import {
+  T3Projects,
+  T3Thread,
+  itemMessage,
+  mirrors,
+  topicTitle,
+  within,
+} from '../domain/t3-mirror.js';
 import {
   openProjectReader,
   type Project,
@@ -31,104 +38,174 @@ export function projectReaders(
     return openProjectReader(credential, signal);
   };
 }
-/**
- * T3's "No project": the folder its scratch threads are made in,
- * `<T3 data>/scratch`, which T3's MCP marks no other way.
- */
-const isScratch = (p: Project) => posix.basename(p.workspaceRoot) === 'scratch';
 const TeamPath = z.strictObject({ teamId: TeamId });
-const ProjectPath = TeamPath.extend({ projectId: z.string().min(1).max(256) });
-/** A project's name as a channel's: its title, else its folder's name. */
-const channelName = (p: Project) =>
+const ThreadPath = TeamPath.extend({
+  projectId: z.string().min(1).max(256),
+  threadId: z.string().min(1).max(256),
+});
+/** Page bounds, so a list or thread that grows while it is read ends. */
+const THREAD_PAGES = 10;
+const MESSAGE_PAGES = 20;
+/** A project's name: its title, else its folder's name. */
+const projectName = (p: Project) =>
   [p.title?.trim(), posix.basename(p.workspaceRoot)]
     .find((name) => name !== undefined && name !== '')
     ?.replace(/\s+/g, ' ')
-    .slice(0, 80)
     .trim() ?? 'T3';
 
+/** The projects no channel is: neither linked to one nor in its folder. */
+export const notChannels = (
+  projects: Project[],
+  taken: { projectIds: Set<string>; directories: Set<string> },
+) =>
+  projects.filter(
+    (p) =>
+      !taken.projectIds.has(p.id) &&
+      ![...taken.directories].some((d) => within(p.workspaceRoot, d)),
+  );
+
+/** Each project with the threads people opened in it, the latest first. */
+export async function listProjects(reader: ProjectReader, projects: Project[]) {
+  const items = [];
+  for (const p of projects) {
+    const threads = (await reader.threads(p.id, null)).threads
+      .filter(mirrors)
+      .map((t) => ({
+        id: t.threadId,
+        title: topicTitle(t.title),
+        updatedAt: t.updatedAt,
+      }));
+    // A project nobody opened a thread in has nothing to read.
+    if (threads.length > 0)
+      items.push({ id: p.id, name: projectName(p), threads });
+  }
+  return T3Projects.parse({ items });
+}
+
 /**
- * The projects in the team's T3 that aren't channels yet, and claiming one
- * as a channel of its own: private, with the person who claimed it.
+ * What was said in a thread a person opened in one of these projects.
+ * Nothing else is read: an agent's thread may be a private channel's
+ * conversation.
+ */
+export async function readThread(
+  reader: ProjectReader,
+  projects: Project[],
+  environmentId: string,
+  projectId: string,
+  threadId: string,
+) {
+  const project = projects.find((p) => p.id === projectId);
+  if (project === undefined) throw new DomainError('not-found');
+  let thread;
+  let cursor: number | null = null;
+  for (let page = 0; page < THREAD_PAGES && !thread; page++) {
+    const listed = await reader.threads(projectId, cursor);
+    thread = listed.threads.find((t) => t.threadId === threadId && mirrors(t));
+    if (listed.nextCursor === null || listed.nextCursor === cursor) break;
+    cursor = listed.nextCursor;
+  }
+  if (thread === undefined) throw new DomainError('not-found');
+  const messages = [];
+  let after: number | null = null;
+  pages: for (let page = 0; page < MESSAGE_PAGES; page++) {
+    const read = await reader.messages(threadId, after);
+    let next: number | null = after;
+    for (const item of read.items) {
+      const said = itemMessage(item, thread, new Date().toISOString());
+      // Still being written: it reads whole the next time.
+      if (said === 'wait') break pages;
+      if (said !== 'skip')
+        messages.push({
+          id: said.itemId,
+          author: said.author,
+          body: said.body,
+          createdAt: said.createdAt,
+        });
+      next = item.position;
+    }
+    if (!read.hasMore || next === after) break;
+    after = next;
+  }
+  return T3Thread.parse({
+    title: topicTitle(thread.title),
+    project: projectName(project),
+    environmentId,
+    threadId,
+    messages,
+  });
+}
+
+/**
+ * The team's projects in T3 that are no channel's, for every person of the
+ * team to read: the threads people opened in them, and what was said in
+ * one. Read from T3 as asked; nothing of it is kept here.
  */
 export function registerT3Projects(
   app: FastifyInstance,
   store: Store,
   open: OpenReader,
 ) {
-  /** The team's projects in T3, read for a person of the team. */
-  const read = async (
-    request: Parameters<typeof principal>[0],
+  /** Reads the team's T3 for a person of the team; null when it is away. */
+  const reading = async <T>(
+    request: FastifyRequest,
     teamId: TeamId,
+    read: (
+      reader: ProjectReader,
+      projects: Project[],
+      environmentId: string,
+    ) => Promise<T>,
   ) => {
     const connection = await store.t3Connections.connection(
       principal(request),
       teamId,
     );
     if (connection === null) throw new DomainError('conflict');
-    const reader = await open(
-      connection.endpoint,
-      connection.environmentId,
-      AbortSignal.timeout(8000),
-    );
+    const taken = await store.projects.taken(teamId);
+    let reader;
     try {
-      return {
-        projects: await reader.projects(),
-        taken: await store.projects.taken(teamId),
-      };
+      reader = await open(
+        connection.endpoint,
+        connection.environmentId,
+        AbortSignal.timeout(8000),
+      );
+    } catch (error) {
+      request.log.warn({ error }, 't3_projects_unavailable');
+      return null;
+    }
+    try {
+      return await read(
+        reader,
+        notChannels(await reader.projects(), taken),
+        connection.environmentId,
+      );
+    } catch (error) {
+      if (error instanceof DomainError) throw error;
+      request.log.warn({ error }, 't3_projects_unavailable');
+      return null;
     } finally {
       await reader.close();
     }
   };
-  /** A channel's folder in the space, linked to its project or not yet. */
-  const inSpace = (p: Project, taken: { directories: Set<string> }) =>
-    taken.directories.has(posix.basename(p.workspaceRoot));
   app.get('/api/teams/:teamId/t3/projects', async (request, reply) => {
     reply.header('Cache-Control', 'no-store');
     const { teamId } = TeamPath.parse(request.params);
-    let found;
-    try {
-      found = await read(request, teamId);
-    } catch (error) {
-      if (error instanceof DomainError) throw error;
-      request.log.warn({ error }, 't3_projects_unavailable');
-      return reply.code(503).send({ error: 'T3 projects unavailable' });
-    }
-    const { projects, taken } = found;
-    return {
-      items: projects
-        .filter((p) => !taken.projectIds.has(p.id) && !inSpace(p, taken))
-        .map((p) => ({ id: p.id, name: channelName(p) })),
-    };
+    const found = await reading(request, teamId, listProjects);
+    return found ?? reply.code(503).send({ error: 'T3 projects unavailable' });
   });
-  app.post(
-    '/api/teams/:teamId/t3/projects/:projectId/claim',
+  app.get(
+    '/api/teams/:teamId/t3/projects/:projectId/threads/:threadId',
     async (request, reply) => {
-      const { teamId, projectId } = ProjectPath.parse(request.params);
-      const { operationKey } = Mutation.parse(request.body);
-      let found;
-      try {
-        found = await read(request, teamId);
-      } catch (error) {
-        if (error instanceof DomainError) throw error;
-        request.log.warn({ error }, 't3_projects_unavailable');
-        return reply.code(503).send({ error: 'T3 projects unavailable' });
-      }
-      const project = found.projects.find((p) => p.id === projectId);
-      // Gone from T3, or a channel's folder in the space. One claimed
-      // already is refused when the claim is recorded, unless this is the
-      // same claim asked again.
-      if (project === undefined || inSpace(project, found.taken))
-        throw new DomainError('conflict');
-      return reply
-        .code(201)
-        .send(
-          await store.channels.createChannel(
-            principal(request),
-            teamId,
-            { operationKey, name: channelName(project), visibility: 'private' },
-            { id: projectId, scratch: isScratch(project) },
-          ),
-        );
+      reply.header('Cache-Control', 'no-store');
+      const { teamId, projectId, threadId } = ThreadPath.parse(request.params);
+      const found = await reading(
+        request,
+        teamId,
+        (reader, projects, environmentId) =>
+          readThread(reader, projects, environmentId, projectId, threadId),
+      );
+      return (
+        found ?? reply.code(503).send({ error: 'T3 projects unavailable' })
+      );
     },
   );
 }

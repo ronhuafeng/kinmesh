@@ -14,6 +14,7 @@ import {
   File,
   Flag,
   FolderOpen,
+  Folders,
   Hash,
   Inbox,
   Globe,
@@ -62,6 +63,8 @@ function icon(Glyph: LucideIcon) {
 }
 export const SearchIcon = icon(Search);
 export const InboxIcon = icon(Inbox);
+/** The projects in the team's T3. */
+export const ProjectsIcon = icon(Folders);
 /** Sign out: the power symbol. */
 export const PowerIcon = icon(Power);
 /** The sidebar: opens and closes it. */

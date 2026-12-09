@@ -869,23 +869,20 @@ export const channelSpaces = pgTable(
   ],
 );
 /**
- * The T3 project a channel is: one claimed from T3, where it was first, or
- * the channel's folder in the space, once a delivery found its project. The
- * hub mirrors the threads people open in it.
+ * The T3 projects a channel is: its folder in the space, and any project
+ * made in T3 inside that folder. The hub mirrors the threads people open in
+ * them.
  */
 export const channelProjects = pgTable(
   'channel_projects',
   {
-    channelId: text('channel_id').primaryKey(),
+    channelId: text('channel_id').notNull(),
     teamId: text('team_id').notNull(),
     environmentId: text('environment_id').notNull(),
     projectId: text('project_id').notNull(),
-    /** Claimed from T3: its folder is the project's own, not the space's. */
-    claimed: boolean('claimed').notNull(),
-    /**
-     * T3's "No project", where each new thread gets a scratch folder of its
-     * own: agents' threads start there as scratch threads.
-     */
+    /** Read by the release before this one only; dropped by the next. */
+    claimed: boolean('claimed').notNull().default(false),
+    /** Read by the release before this one only; dropped by the next. */
     scratch: boolean('scratch').notNull().default(false),
     /**
      * The latest change to its threads the hub mirrored (T3's `updatedAt`);
@@ -894,6 +891,7 @@ export const channelProjects = pgTable(
     mirroredUntil: text('mirrored_until'),
   },
   (t) => [
+    primaryKey({ columns: [t.channelId, t.projectId] }),
     foreignKey({
       columns: [t.channelId, t.teamId],
       foreignColumns: [channels.id, channels.teamId],

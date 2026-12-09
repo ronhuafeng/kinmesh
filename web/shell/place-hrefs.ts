@@ -56,6 +56,13 @@ export function hrefsOf(place: Place) {
         focus: { kind: 'task', id },
         newTask: false,
       }),
+    /** T3's projects, or a thread of one. */
+    projects: (project = '', thread = '') =>
+      routeUrl({
+        ...here,
+        focus: { kind: 'projects', project, thread },
+        newTask: false,
+      }),
     /** A settings section. */
     settings: (section: string) =>
       routeUrl({

@@ -1,5 +1,4 @@
 import type { FastifyInstance } from 'fastify';
-import { posix } from 'node:path';
 import {
   BACKFILL_MS,
   BACKFILL_THREADS,
@@ -7,6 +6,7 @@ import {
   itemMessage,
   mirrors,
   topicTitle,
+  within,
   type MirroredMessage,
   type NativeThread,
 } from '../domain/t3-mirror.js';
@@ -117,12 +117,37 @@ export async function mirrorChannel(
     now,
     signal,
   );
-  // What was there before the project became a channel comes in quietly;
+  // What was there before the project was found to be the channel's comes
+  // in quietly;
   // what people write in T3 after, like any message.
   for (const thread of threads)
     await mirrorThread(store, reader, channel, thread, !first, signal);
   if (latest !== null && latest !== channel.mirroredUntil)
-    await store.projects.advance(channel.channelId, latest);
+    await store.projects.advance(channel, latest);
+}
+
+/**
+ * A team's channels with a folder in the space, each made the channel of
+ * its folder's project and of any project made inside that folder.
+ */
+export async function linkProjects(
+  store: Store,
+  reader: ProjectReader,
+  channels: Awaited<ReturnType<Store['projects']['spaces']>>,
+  signal?: AbortSignal,
+) {
+  for (const project of await reader.projects(signal)) {
+    const channel = channels.find((c) =>
+      within(project.workspaceRoot, c.directory),
+    );
+    if (channel)
+      await store.projects.link(
+        channel.channelId,
+        channel.teamId,
+        channel.environmentId,
+        project.id,
+      );
+  }
 }
 
 /**
@@ -155,30 +180,18 @@ export function startT3Mirror(
     if (looking || stop.signal.aborted) return;
     looking = true;
     try {
-      const unlinked = Map.groupBy(
-        await store.projects.unlinked(),
+      const spaces = Map.groupBy(
+        await store.projects.spaces(),
         (c) => c.teamId,
       );
-      for (const channels of unlinked.values()) {
+      for (const channels of spaces.values()) {
         const [one] = channels;
         if (one === undefined) continue;
-        const { endpoint, environmentId, teamId } = one;
+        const { endpoint, environmentId } = one;
         try {
-          await withReader(endpoint, environmentId, async (reader) => {
-            const projects = await reader.projects(stop.signal);
-            for (const c of channels) {
-              const project = projects.find(
-                (p) => posix.basename(p.workspaceRoot) === c.directory,
-              );
-              if (project)
-                await store.projects.link(
-                  c.channelId,
-                  teamId,
-                  environmentId,
-                  project.id,
-                );
-            }
-          });
+          await withReader(endpoint, environmentId, (reader) =>
+            linkProjects(store, reader, channels, stop.signal),
+          );
         } catch (error) {
           app.log.warn(describeFailure(error), 't3_mirror_link_failed');
         }

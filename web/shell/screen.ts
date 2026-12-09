@@ -71,6 +71,7 @@ export function screenOf(
     onBoardPage ||
     workerAgent !== undefined ||
     focus?.kind === 'inbox' ||
+    focus?.kind === 'projects' ||
     focus?.kind === 'settings' ||
     focus?.kind === 'search' ||
     shared !== null;
