@@ -5,7 +5,7 @@ import type { Actions } from './actions.js';
 import type { Screen } from './screen.js';
 import type { Place } from './use-place.js';
 import { z } from 'zod';
-import { Author } from '../../src/domain/agents.js';
+import { MessageAuthor } from '../../src/domain/agents.js';
 import { TeamFile } from '../../src/domain/communication.js';
 import { api } from '../shared/api.js';
 import { memberName, otherPeople } from '../shared/names.js';
@@ -216,7 +216,7 @@ const SearchFound = z.object({
       messageId: z.string(),
       channelId: z.string(),
       excerpt: z.string(),
-      author: Author,
+      author: MessageAuthor,
     }),
   ),
   files: z.array(TeamFile),

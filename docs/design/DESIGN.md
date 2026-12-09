@@ -713,7 +713,12 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   channels you may join — public ones you were never in, then ones you left — each
   with **加入**. A public one opens by its name to read: the composer's place holds
   **加入 #_name_**, and nothing in it can be done until you join. New channels are
-  public. A name too long for its row fades out at the row's edge and is said in full
+  public. While a new channel's name is being written, the projects in the team's T3
+  that no channel is yet are listed under it in the same muted rows, each with
+  **添加**, which makes it a private channel and opens it. A topic that is a thread
+  someone opened in T3 reads like any other, its people as "T3 用户" and its agent by
+  its model, each with the face of a person or an agent; in place of the composer it
+  holds **在 T3 中继续 ↗**, opening the thread in T3. A name too long for its row fades out at the row's edge and is said in full
   on hover. A channel someone else wrote in since you last read it has its name in
   semibold (the others medium); it reads as read once its newest message has been
   on screen in a visible tab, on any device (in a topic, as far as what is new is in

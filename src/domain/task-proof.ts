@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { Author, CorrelationInput } from './agents.js';
+import { Author, CorrelationInput, MessageAuthor } from './agents.js';
 import { MessageId } from './communication.js';
 import { PullRequestRef } from './pull-requests.js';
 
@@ -59,7 +59,7 @@ export const ProofPiece = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('message'),
     messageId: MessageId,
-    author: Author,
+    author: MessageAuthor,
     sentAt: z.iso.datetime(),
   }),
   z.strictObject({ kind: z.literal('link'), url: Address }),

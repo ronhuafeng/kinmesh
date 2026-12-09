@@ -104,7 +104,7 @@ function Piece({
               onMessage(piece.messageId);
             }}
           >
-            {cjk(`${memberName(someoneOf(piece.author), data)} 的消息`)}
+            {cjk(`${memberName(piece.author, data)} 的消息`)}
           </button>
           <time dateTime={piece.sentAt}>{shortTime(piece.sentAt)}</time>
         </>

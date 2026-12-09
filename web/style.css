@@ -1399,6 +1399,13 @@ button.author-link:hover:not(:disabled) {
   justify-self: center;
   white-space: nowrap;
 }
+.t3-bar {
+  display: grid;
+}
+.t3-bar a.button {
+  justify-self: center;
+  white-space: nowrap;
+}
 .composer > .action-form {
   gap: 0.4rem;
   background: var(--surface);

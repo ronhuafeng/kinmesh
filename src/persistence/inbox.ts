@@ -144,6 +144,9 @@ export function inboxRepository(
   }
   /** A person or agent by the name the workspace shows. */
   async function authorName(author: z.infer<typeof OutboxFact>['author']) {
+    // T3 doesn't say who wrote in its own threads.
+    if (author.kind === 't3')
+      return author.actor === 'user' ? 'T3 user' : (author.model ?? 'T3 agent');
     const row =
       author.kind === 'human'
         ? (

@@ -225,6 +225,13 @@
       "when": 1796794995695,
       "tag": "0031_agent_capabilities_gone",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796816619457,
+      "tag": "0032_t3_mirror",
+      "breakpoints": true
     }
   ]
 }

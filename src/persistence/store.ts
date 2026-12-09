@@ -2,6 +2,8 @@ import { managedRepository } from './managed.js';
 import { t3ConnectionRepository } from './t3-connections.js';
 import { teamMcpPresenceRepository } from './team-mcp-presence.js';
 import { spaceRepository } from './spaces.js';
+import { projectRepository } from './projects.js';
+import { mirroredThreadRepository } from './mirrored-threads.js';
 import { inboxBindingRepository } from './inbox-bindings.js';
 import { notificationRepository } from './notify.js';
 import { quietRepository } from './quiet.js';
@@ -71,6 +73,8 @@ export async function openStore(url: string) {
     identity: d.identity,
     inbox,
     spaces: spaceRepository(d, inbox),
+    projects: projectRepository(d),
+    mirroredThreads: mirroredThreadRepository(d, facts),
     inboxBindings: inboxBindingRepository(d),
     /** What the workspace shows a person about deliveries and workers. */
     inboxViews: inboxViews(d, agentStore, channels),

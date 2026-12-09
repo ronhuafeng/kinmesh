@@ -8,6 +8,13 @@ import { Endpoint, storedProvider } from './oauth.js';
 import type { Wire } from './contracts.js';
 import { ExecutionFailure } from '../../domain/execution.js';
 
+/** The only tools a read-only connection calls: none of them changes T3. */
+const READ_TOOLS = [
+  't3_environment_read',
+  't3_thread_read',
+  't3_project_list',
+  't3_thread_list',
+];
 const boundedFetch: FetchLike = (input, init) => {
   const inherited =
     init?.signal ?? (input instanceof Request ? input.signal : undefined);
@@ -123,10 +130,7 @@ export class SdkWire implements Wire {
     timeoutMs = 30000,
   ): Promise<unknown> {
     try {
-      if (
-        this.options.readOnly &&
-        !['t3_environment_read', 't3_thread_read'].includes(name)
-      )
+      if (this.options.readOnly && !READ_TOOLS.includes(name))
         throw new ExecutionFailure('permission');
       const client = await this.connected();
       signal?.throwIfAborted();

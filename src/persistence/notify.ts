@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq, gt, inArray, isNotNull, lte, sql } from 'drizzle-orm';
 import { OutboxFact } from '../domain/communication.js';
-import { Author } from '../domain/agents.js';
+import { MessageAuthor } from '../domain/agents.js';
 import {
   NOTIFY_DELAY_MS,
   ChannelLevel,
@@ -462,13 +462,17 @@ export function notificationRepository(d: Database) {
         // A message withdrawn before it was told is not told.
         if (message.withdrawnAt !== null) return null;
         if (message.position <= (place.readPosition ?? 0)) return null;
-        const author = Author.parse(JSON.parse(message.author));
+        const author = MessageAuthor.parse(JSON.parse(message.author));
         return {
           ...where,
           author:
             author.kind === 'human'
               ? await nameOf('human', author.humanId)
-              : await nameOf('agent', author.agentId),
+              : author.kind === 'agent'
+                ? await nameOf('agent', author.agentId)
+                : author.actor === 'user'
+                  ? 'T3 用户'
+                  : (author.model ?? 'T3 智能体'),
           text: await messageText(q(), n.messageId, message.body),
         };
       }
