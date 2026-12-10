@@ -597,7 +597,7 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   work the same on every message of a group.
 - **Rich content**: bodies are Markdown with GitHub's extensions, rendered as React
   elements, never as HTML (raw HTML stays visible text): paragraphs, a line break for
-  each newline as in chat, nested lists, task lists (their boxes stand in for bullets,
+  each newline as in chat, nested lists (a muted dot, then a ring), task lists (their boxes stand in for bullets,
   ticked as written and not clickable), quotes holding any block, emphasis and
   strikethrough (also beside Chinese punctuation), a hairline rule, tables, images,
   and http(s) links opening in a new tab. A bare address is a link wherever it starts
@@ -731,8 +731,9 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   read as what was asked and what was answered, with no faces or names: what a
   person asked is a filled block against the far edge, as wide as its words; an
   answer is the page itself, the screen's width less its gutters, under one 13 px
-  muted line of its model and time. A list steps in 18 px a level, and code (13 px)
-  and tables run to the screen's edges and scroll sideways rather than wrap. Nothing there is written, marked
+  muted line of its model and time, and each thing its agent said in a row is a
+  paragraph of it. A list steps in 18 px a level; code (13 px) and tables keep the
+  page's width from however deep in a list, and scroll sideways rather than wrap. Nothing there is written, marked
   unread or notified; it is read from T3 as the workspace opens and again each time the page does, so the page shows at once what was last read and then what T3 says now; a thread is read as its row is pointed at or reached, so it opens read. A name too long for its row fades out at the row's edge and is said in full
   on hover. A channel someone else wrote in since you last read it has its name in
   semibold (the others medium); it reads as read once its newest message has been
