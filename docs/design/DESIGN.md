@@ -721,10 +721,13 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   The page is about the projects, so a project's name is a 17 px semibold heading in
   ink and its threads are 15 px regular rows, 40 px high, the time in 13 px muted
   ink: the weight a channel has over its topics.
-  A thread opens as its own page: its title, then what was said, read like a
-  conversation, its people as "T3 用户" and its agent by its model, each with the
+  A thread opens as its own page: its title (on a phone, in the bar alone), then
+  what was said, read like a conversation — a divider for each day, a message's
+  time by the clock, its text set as a message's is, prose on the reading measure —
+  its people as "T3 用户" and its agent by its model, each with the
   face of a person or an agent, and **在 T3 中继续 ↗** under it, opening the thread
-  in T3. Nothing there is written, marked
+  in T3. It opens on the latest exchange: the last thing a person asked at the top,
+  the answer and the way on under it, what came before above. Nothing there is written, marked
   unread or notified; it is read from T3 as the workspace opens and again each time the page does, so the page shows at once what was last read and then what T3 says now; a thread is read as its row is pointed at or reached, so it opens read. A name too long for its row fades out at the row's edge and is said in full
   on hover. A channel someone else wrote in since you last read it has its name in
   semibold (the others medium); it reads as read once its newest message has been

@@ -4164,6 +4164,16 @@ button.inbox-main:focus-visible::after {
   font-size: 1.3rem;
   letter-spacing: -0.02em;
 }
+/* The message a thread opens on stops under the bar above it. */
+.projects.thread .messages > li {
+  scroll-margin-top: 4.5rem;
+}
+/* On a phone the bar already says the thread's title. */
+@media (max-width: 575px) {
+  .projects.thread h1 {
+    display: none;
+  }
+}
 /* A task, new or existing, is one page: progress on top, the title large,
  * the description under it, then "done when" and what happens next on the
  * left and the people on the right. A new task is the same page with its
