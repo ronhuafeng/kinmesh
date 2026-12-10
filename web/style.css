@@ -2908,6 +2908,17 @@ a.button-link {
 .message-text li + li {
   margin-top: 0.3em;
 }
+/* A message is itself an item of a list, so a list in it would start at the
+ * browser's second marker: its own levels are said here, quietly. */
+.message-text ul {
+  list-style: disc;
+}
+.message-text ul ul {
+  list-style: circle;
+}
+.message-text li::marker {
+  color: var(--ink-muted);
+}
 .message-text a {
   color: var(--primary);
   text-decoration: underline;
@@ -4168,6 +4179,10 @@ button.inbox-main:focus-visible::after {
 .projects.thread .messages > li {
   scroll-margin-top: 4.5rem;
 }
+/* The way on stands clear of the last thing said. */
+.projects.thread .t3-bar {
+  margin-top: 0.5rem;
+}
 /* On a phone a thread is read, one hand on the screen, as what was asked
  * and what was answered: nobody's face takes a column from the text. The
  * bar already says the thread's title. */
@@ -4175,12 +4190,13 @@ button.inbox-main:focus-visible::after {
   .projects.thread h1 {
     display: none;
   }
-  /* A row is the screen wide, so what runs to the screen's edges (code, a
-   * table) is still inside it. */
+  .projects.thread .messages > li {
+    scroll-margin-top: 3.5rem;
+  }
   .projects.thread .messages > li:not(.day-divider) {
     display: block;
-    margin-inline: -1rem;
-    padding: 0 1rem;
+    margin-inline: 0;
+    padding: 0;
   }
   .projects.thread .messages > li:not(.day-divider):hover {
     background: none;
@@ -4206,13 +4222,24 @@ button.inbox-main:focus-visible::after {
   }
   .projects.thread li[data-actor='user'] .message-text {
     max-width: 85%;
-    padding: 0.375rem 0.75rem;
+    padding: 0.5rem 0.875rem;
     border-radius: var(--radius-lg);
     background: var(--fill);
   }
   /* An exchange starts apart from the one before it. */
   .projects.thread li[data-actor='user']:not([data-continued]) {
-    margin-top: 1.5rem;
+    margin-top: 2rem;
+  }
+  .projects.thread .day-divider + li[data-actor='user'] {
+    margin-top: 0.75rem;
+  }
+  /* Each thing an agent said in a row is a paragraph of its answer. */
+  .projects.thread li[data-actor='agent'][data-continued] {
+    margin-top: 0.6rem;
+    padding-top: 0;
+  }
+  .projects.thread .message-text :is(h1, h2, h3, h4, h5, h6):not(:first-child) {
+    margin-top: 1.25em;
   }
   .projects.thread li[data-actor='user'][data-continued] {
     margin-top: 0.25rem;
@@ -4242,9 +4269,8 @@ button.inbox-main:focus-visible::after {
   .projects.thread li[data-continued] > .message-body {
     grid-column: auto;
   }
-  /* A list steps in by little; code and a table run to the screen's edges
-   * from however deep, their text on the page's edge, and scroll sideways
-   * rather than wrap. */
+  /* A list steps in by little; code and a table keep the page's width from
+   * however deep in one, and scroll sideways rather than wrap. */
   .projects.thread .message-text {
     --step: 1.125rem;
     --depth: 0;
@@ -4263,26 +4289,19 @@ button.inbox-main:focus-visible::after {
     li[data-actor='agent']
     .message-text
     :is(.code-block, .md-table) {
-    width: 100vw;
+    width: calc(100% + var(--depth) * var(--step));
     max-width: none;
-    margin-left: calc(-1rem - var(--depth) * var(--step));
+    margin-left: calc(-1 * var(--depth) * var(--step));
   }
   .projects.thread li[data-actor='agent'] .message-text pre {
-    padding-inline: 1rem;
-    border-inline: 0;
-    border-radius: var(--radius-none);
     font-size: var(--text-small);
     white-space: pre;
   }
-  .projects.thread li[data-actor='agent'] .md-table {
-    border-inline: 0;
-    border-radius: var(--radius-none);
-  }
-  .projects.thread li[data-actor='agent'] .md-table :is(th, td):first-child {
-    padding-left: 1rem;
-  }
-  .projects.thread li[data-actor='agent'] .md-table :is(th, td):last-child {
-    padding-right: 1rem;
+  /* The last of a line scrolls clear of the copy button over it. */
+  .projects.thread li[data-actor='agent'] .message-text pre code {
+    width: max-content;
+    min-width: 100%;
+    padding-right: 3.5rem;
   }
 }
 /* A task, new or existing, is one page: progress on top, the title large,
@@ -5408,9 +5427,14 @@ button.open-row:hover:not(:disabled) {
     align-items: center;
     gap: 0.4rem;
     margin: 0 -1rem 0.5rem;
-    padding: 0.6rem 1rem;
+    padding: 0 1rem;
     border-bottom: var(--hairline-width) solid var(--hairline);
     background: var(--paper);
+  }
+  /* Back's arrow stands on the page's gutter, where the text under it
+   * starts; its 44 px target hangs outside. */
+  .page-bar > button.icon-button:first-child {
+    margin-left: -0.75rem;
   }
   .page-bar-title {
     flex: 1;
