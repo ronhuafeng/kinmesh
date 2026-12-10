@@ -12,33 +12,14 @@ import {
   folderOf,
 } from '../domain/t3-projects.js';
 import {
-  openProjectReader,
   type MessagePage,
   type Project,
   type ProjectReader,
 } from '../adapters/t3/projects.js';
-import type { Credential } from '../adapters/t3/oauth.js';
 import type { Store } from '../persistence/store.js';
 import { principal } from './principals.js';
+import type { OpenReader } from './t3-readers.js';
 
-/** Opens a reader on the T3 at this endpoint, with the credential runs use. */
-export type OpenReader = (
-  endpoint: string,
-  environmentId: string,
-  signal: AbortSignal,
-) => Promise<ProjectReader>;
-
-/** Readers on a team's T3, with the credential its agents' runs use now. */
-export function projectReaders(
-  runCredential: (endpoint: string) => Credential | null,
-): OpenReader {
-  return async (endpoint, environmentId, signal) => {
-    const credential = runCredential(endpoint);
-    if (credential?.environmentId !== environmentId)
-      throw new Error('Unavailable');
-    return openProjectReader(credential, signal);
-  };
-}
 const TeamPath = z.strictObject({ teamId: TeamId });
 const ThreadPath = TeamPath.extend({
   projectId: z.string().min(1).max(256),
@@ -77,11 +58,14 @@ export const shown = (
   });
 
 /** Each project with the threads people opened in it, the latest first. */
-export async function listProjects(reader: ProjectReader, projects: Shown[]) {
+export async function listProjects(
+  reader: ProjectReader,
+  projects: Shown[] | Promise<Shown[]>,
+) {
   // Every project is asked at once: the wait is the slowest one's, not
   // their sum.
   const items = await Promise.all(
-    projects.map(async ({ project, name }) => ({
+    (await projects).map(async ({ project, name }) => ({
       id: project.id,
       name,
       threads: (await reader.threads(project.id, null)).threads
@@ -106,26 +90,29 @@ export async function listProjects(reader: ProjectReader, projects: Shown[]) {
  */
 export async function readThread(
   reader: ProjectReader,
-  projects: Shown[],
+  projects: Shown[] | Promise<Shown[]>,
   environmentId: string,
   projectId: string,
   threadId: string,
 ) {
-  const project = projects.find((p) => p.project.id === projectId);
-  if (project === undefined) throw new DomainError('not-found');
-  // Its first messages are asked for while it is looked up, and dropped
-  // unread if it isn't one to show.
+  // T3 is asked everything at once: the thread's first messages and the
+  // project's threads while the projects are read. What isn't one to show
+  // is dropped unread.
   const first = Promise.resolve().then(() => reader.messages(threadId, null));
-  first.catch(() => undefined);
+  const listed = Promise.resolve().then(() => reader.threads(projectId, null));
+  for (const asked of [first, listed]) asked.catch(() => undefined);
+  const project = (await projects).find((p) => p.project.id === projectId);
+  if (project === undefined) throw new DomainError('not-found');
   let thread;
   let cursor: number | null = null;
   for (let page = 0; page < THREAD_PAGES && !thread; page++) {
-    const listed = await reader.threads(projectId, cursor);
-    thread = listed.threads.find(
+    const found: Awaited<typeof listed> =
+      page === 0 ? await listed : await reader.threads(projectId, cursor);
+    thread = found.threads.find(
       (t) => t.threadId === threadId && openedByPerson(t),
     );
-    if (listed.nextCursor === null || listed.nextCursor === cursor) break;
-    cursor = listed.nextCursor;
+    if (found.nextCursor === null || found.nextCursor === cursor) break;
+    cursor = found.nextCursor;
   }
   if (thread === undefined) throw new DomainError('not-found');
   const messages = [];
@@ -176,7 +163,7 @@ export function registerT3Projects(
     teamId: TeamId,
     read: (
       reader: ProjectReader,
-      projects: Shown[],
+      projects: Promise<Shown[]>,
       environmentId: string,
     ) => Promise<T>,
   ) => {
@@ -196,11 +183,10 @@ export function registerT3Projects(
       return null;
     }
     try {
-      return await read(
-        reader,
-        shown(await reader.projects(), folders),
-        connection.environmentId,
-      );
+      const projects = reader.projects().then((all) => shown(all, folders));
+      // Whoever reads them says what a failure is.
+      projects.catch(() => undefined);
+      return await read(reader, projects, connection.environmentId);
     } catch (error) {
       if (error instanceof DomainError) throw error;
       request.log.warn({ error }, 't3_projects_unavailable');
