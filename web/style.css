@@ -4207,6 +4207,34 @@ button.inbox-main:focus-visible::after {
   .projects.thread .messages > li > .avatar {
     display: none;
   }
+  /* The way on is the page's one action, so it is where a thumb is: a bar at
+   * the screen's foot, the screen wide, however short or long the thread.
+   * The page is at least the screen high for it to stand on. */
+  .projects.thread {
+    grid-template-rows: auto 1fr auto;
+    min-height: 100dvh;
+    margin-bottom: -1.5rem;
+  }
+  .projects.thread .messages {
+    align-self: start;
+    padding-bottom: 1.5rem;
+  }
+  .projects.thread .t3-bar {
+    position: sticky;
+    bottom: 0;
+    margin: 0 -1rem;
+    padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-top: var(--hairline-width) solid var(--hairline);
+    background: var(--paper);
+  }
+  .projects.thread .t3-bar a.button {
+    display: flex;
+    align-items: center;
+    justify-self: stretch;
+    justify-content: center;
+    min-height: 3rem;
+    font-size: var(--text-body-phone);
+  }
   /* What a person asked: a filled block against the far edge, as wide as
    * its words. Who and when are still read out. */
   .projects.thread li[data-actor='user'] > .message-body {

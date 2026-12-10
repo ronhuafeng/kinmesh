@@ -733,7 +733,9 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   answer is the page itself, the screen's width less its gutters, under one 13 px
   muted line of its model and time, and each thing its agent said in a row is a
   paragraph of it. A list steps in 18 px a level; code (13 px) and tables keep the
-  page's width from however deep in a list, and scroll sideways rather than wrap. Nothing there is written, marked
+  page's width from however deep in a list, and scroll sideways rather than wrap. **在 T3 中继续 ↗**
+  is the page's one action, so there it is a bar at the screen's foot, the screen
+  wide and 48 px high, however short or long the thread. Nothing there is written, marked
   unread or notified; it is read from T3 as the workspace opens and again each time the page does, so the page shows at once what was last read and then what T3 says now; a thread is read as its row is pointed at or reached, so it opens read. A name too long for its row fades out at the row's edge and is said in full
   on hover. A channel someone else wrote in since you last read it has its name in
   semibold (the others medium); it reads as read once its newest message has been
