@@ -24,7 +24,8 @@ import { startGrantRenewal } from './worker-grants.js';
 import { startInboxExpiry } from './inbox-expiry.js';
 import { startAttachmentUpkeep } from './attachment-upkeep.js';
 import { startPullRequestUpkeep } from './pull-request-upkeep.js';
-import { projectReaders, registerT3Projects } from './t3-projects.js';
+import { registerT3Projects } from './t3-projects.js';
+import { projectReaders } from './t3-readers.js';
 import { githubPullRequests } from '../adapters/github/pull-requests.js';
 import { githubTokens, registerGitHub } from './github.js';
 import { registerOpenPullRequest } from './open-pull-request.js';
@@ -107,7 +108,7 @@ export async function createApp(
     config.space === null ? null : spacePairer(config.space),
   );
   startT3Provisioning(app, store, hub, config, changes);
-  registerT3Projects(app, store, projectReaders(runCredential));
+  registerT3Projects(app, store, projectReaders(app, runCredential));
   await startGrantRenewal(app, store);
   await startInboxExpiry(app, store);
   registerCommunication(app, store);
