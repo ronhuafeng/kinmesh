@@ -725,7 +725,7 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   conversation, its people as "T3 用户" and its agent by its model, each with the
   face of a person or an agent, and **在 T3 中继续 ↗** under it, opening the thread
   in T3. Nothing there is written, marked
-  unread or notified; it is read from T3 as the workspace opens and again each time the page does, so the page shows at once what was last read and then what T3 says now. A name too long for its row fades out at the row's edge and is said in full
+  unread or notified; it is read from T3 as the workspace opens and again each time the page does, so the page shows at once what was last read and then what T3 says now; a thread is read as its row is pointed at or reached, so it opens read. A name too long for its row fades out at the row's edge and is said in full
   on hover. A channel someone else wrote in since you last read it has its name in
   semibold (the others medium); it reads as read once its newest message has been
   on screen in a visible tab, on any device (in a topic, as far as what is new is in

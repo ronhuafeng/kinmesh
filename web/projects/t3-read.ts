@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { api } from '../shared/api.js';
-import { T3Projects } from '../../src/domain/t3-projects.js';
+import { T3Projects, T3Thread } from '../../src/domain/t3-projects.js';
 
 /**
  * What T3 last answered, by path, for as long as the page lives: a place
  * opened again shows it at once while T3 is asked anew. `null` is a read
  * that failed; nothing is kept past a failure.
  */
-const held = new Map<string, { answer: unknown } | null>();
+const held = new Map<string, { answer: unknown; at: number } | null>();
+/** An answer this new is what T3 says now: it isn't asked again. */
+const FRESH_MS = 5000;
 const asking = new Map<string, Promise<void>>();
 const watching = new Set<() => void>();
 const watch = (changed: () => void) => {
@@ -20,12 +22,14 @@ const watch = (changed: () => void) => {
 /** Asks T3 for a path, once at a time, and holds what it answers. */
 function ask(path: string) {
   if (asking.has(path)) return;
+  const last = held.get(path);
+  if (last && Date.now() - last.at < FRESH_MS) return;
   asking.set(
     path,
     api(path)
       .then(
         (answer: unknown) => {
-          held.set(path, { answer });
+          held.set(path, { answer, at: Date.now() });
         },
         () => {
           held.set(path, null);
@@ -69,4 +73,24 @@ export const useProjects = (teamId: string) =>
 /** Reads the team's projects ahead, so 项目 opens with them. */
 export function readProjectsAhead(teamId: string) {
   ask(projectsPath(teamId));
+}
+
+const threadPath = (teamId: string, project: string, thread: string) =>
+  `${projectsPath(teamId)}/${encodeURIComponent(project)}/threads/${encodeURIComponent(thread)}`;
+
+/** What was said in a thread a person opened in one of those projects. */
+export const useThread = (teamId: string, project: string, thread: string) =>
+  useT3(threadPath(teamId, project, thread), (raw) => T3Thread.parse(raw));
+
+/**
+ * Reads a thread ahead, as its row is pointed at or reached, so it opens
+ * read; one read before is not read again for this.
+ */
+export function readThreadAhead(
+  teamId: string,
+  project: string,
+  thread: string,
+) {
+  const path = threadPath(teamId, project, thread);
+  if (!held.get(path)) ask(path);
 }
