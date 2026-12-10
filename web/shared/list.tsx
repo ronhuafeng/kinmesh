@@ -53,18 +53,22 @@ export function Row({
 /**
  * A row that opens what it names: its label, then its value and a chevron
  * at the column's end; the whole row is the target. A place is a link to
- * its address; anything else (a choice, a step) is a button.
+ * its address; anything else (a choice, a step) is a button. A place can
+ * be told the person is near it, to have ready what it opens.
  */
 export function OpenRow({
   label,
   value,
   href,
   onOpen,
+  onNear,
 }: {
   label: ReactNode;
   value?: ReactNode;
   href?: string;
   onOpen: () => void;
+  /** The person is about to open it: pointing at it, reaching it, pressing. */
+  onNear?: () => void;
 }) {
   const body = (
     <>
@@ -76,7 +80,14 @@ export function OpenRow({
     </>
   );
   return href ? (
-    <PlaceLink className="you-row open-row" href={href} onOpen={onOpen}>
+    <PlaceLink
+      className="you-row open-row"
+      href={href}
+      onOpen={onOpen}
+      onPointerEnter={onNear}
+      onPointerDown={onNear}
+      onFocus={onNear}
+    >
       {body}
     </PlaceLink>
   ) : (

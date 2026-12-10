@@ -13,6 +13,7 @@ import {
 } from '../domain/t3-projects.js';
 import {
   openProjectReader,
+  type MessagePage,
   type Project,
   type ProjectReader,
 } from '../adapters/t3/projects.js';
@@ -112,6 +113,10 @@ export async function readThread(
 ) {
   const project = projects.find((p) => p.project.id === projectId);
   if (project === undefined) throw new DomainError('not-found');
+  // Its first messages are asked for while it is looked up, and dropped
+  // unread if it isn't one to show.
+  const first = Promise.resolve().then(() => reader.messages(threadId, null));
+  first.catch(() => undefined);
   let thread;
   let cursor: number | null = null;
   for (let page = 0; page < THREAD_PAGES && !thread; page++) {
@@ -126,7 +131,8 @@ export async function readThread(
   const messages = [];
   let after: number | null = null;
   pages: for (let page = 0; page < MESSAGE_PAGES; page++) {
-    const read = await reader.messages(threadId, after);
+    const read: MessagePage =
+      page === 0 ? await first : await reader.messages(threadId, after);
     let next: number | null = after;
     for (const item of read.items) {
       const said = itemMessage(item, thread, new Date().toISOString());

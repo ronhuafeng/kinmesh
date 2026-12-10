@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
-import { T3Thread } from '../../src/domain/t3-projects.js';
+import type { T3Thread } from '../../src/domain/t3-projects.js';
 import { threadLink } from '../../src/workspace/links.js';
 import { useMinute } from '../shared/clock.js';
 import { Avatar } from '../shared/faces.js';
@@ -10,7 +10,7 @@ import { Group, OpenRow } from '../shared/list.js';
 import { Markdown } from '../shared/markdown.js';
 import { Page } from '../shared/page.js';
 import { T3Bar } from './t3-bar.js';
-import { useProjects, useT3 } from './t3-read.js';
+import { readThreadAhead, useProjects, useThread } from './t3-read.js';
 
 /** Nothing to read: said once, in the middle of the page. */
 function Nothing({ children }: { children: string }) {
@@ -61,6 +61,9 @@ export function ProjectsPage({
                   </time>
                 }
                 href={href(p.id, t.id)}
+                onNear={() => {
+                  readThreadAhead(data.team.id, p.id, t.id);
+                }}
                 onOpen={() => {
                   onOpen(p.id, t.id);
                 }}
@@ -98,10 +101,7 @@ export function ThreadPage({
   thread: string;
   onClose: () => void;
 }) {
-  const read = useT3(
-    `/api/teams/${data.team.id}/t3/projects/${encodeURIComponent(project)}/threads/${encodeURIComponent(thread)}`,
-    (raw) => T3Thread.parse(raw),
-  );
+  const read = useThread(data.team.id, project, thread);
   return (
     <Page
       label={read?.title ?? '项目'}
