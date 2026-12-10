@@ -1,9 +1,7 @@
-import { useEffect, useState } from 'react';
 import type { z } from 'zod';
 import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
-import { T3Projects, T3Thread } from '../../src/domain/t3-projects.js';
+import { T3Thread } from '../../src/domain/t3-projects.js';
 import { threadLink } from '../../src/workspace/links.js';
-import { api } from '../shared/api.js';
 import { useMinute } from '../shared/clock.js';
 import { Avatar } from '../shared/faces.js';
 import { ago, clockTime, shortTime } from '../shared/format.js';
@@ -12,30 +10,8 @@ import { Group, OpenRow } from '../shared/list.js';
 import { Markdown } from '../shared/markdown.js';
 import { Page } from '../shared/page.js';
 import { T3Bar } from './t3-bar.js';
+import { useProjects, useT3 } from './t3-read.js';
 
-/**
- * What T3 holds, read when the page opens: undefined until it answers,
- * null when it can't be read.
- */
-function useT3<T>(path: string, parse: (raw: unknown) => T) {
-  const [read, setRead] = useState<T | null | undefined>(undefined);
-  useEffect(() => {
-    const reading = new AbortController();
-    void api(path, { signal: reading.signal })
-      .then((raw) => {
-        setRead(parse(raw));
-      })
-      .catch(() => {
-        if (!reading.signal.aborted) setRead(null);
-      });
-    return () => {
-      reading.abort();
-    };
-    // The path says what is read; `parse` is the same each time.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path]);
-  return read;
-}
 /** Nothing to read: said once, in the middle of the page. */
 function Nothing({ children }: { children: string }) {
   return (
@@ -49,8 +25,8 @@ function Nothing({ children }: { children: string }) {
 }
 
 /**
- * The team's projects in T3 that are no channel's, each with the threads
- * people opened in it, the most recently changed first. A thread opens as
+ * The team's projects in T3, each with the threads people opened in it,
+ * the most recently changed first. A thread opens as
  * its own page.
  */
 export function ProjectsPage({
@@ -65,9 +41,7 @@ export function ProjectsPage({
   onOpen: (project: string, thread: string) => void;
 }) {
   const now = useMinute();
-  const projects = useT3(`/api/teams/${data.team.id}/t3/projects`, (raw) =>
-    T3Projects.parse(raw),
-  );
+  const projects = useProjects(data.team.id);
   return (
     <Page label="项目" onClose={onClose} className="projects" bar={false}>
       {projects === null ? (

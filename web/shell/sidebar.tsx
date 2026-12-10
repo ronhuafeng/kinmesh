@@ -8,6 +8,8 @@ import { ChannelList } from './channel-list.js';
 import { PeopleList } from './people-list.js';
 import { useNavigation, useScreen, useActions } from './contexts.js';
 import { hrefsOf } from './place-hrefs.js';
+import { readProjectsAhead } from '../projects/t3-read.js';
+import { useEffect } from 'react';
 
 /**
  * The sidebar: the team and search, what waits on you, the channels and
@@ -25,6 +27,12 @@ export function Sidebar() {
     waiting,
   } = useScreen();
   const { signOut, signOutEverywhere, notify, commands, remote } = useActions();
+  // 项目 opens with its projects: they are read as the workspace opens.
+  const teamId = data.team.id;
+  const usesT3 = data.nativeT3Origin !== null;
+  useEffect(() => {
+    if (usesT3) readProjectsAhead(teamId);
+  }, [teamId, usesT3]);
   const teamName = (
     <TeamMenu data={data} onSettings={openSettings}>
       <span
