@@ -77,19 +77,25 @@ export const shown = (
 
 /** Each project with the threads people opened in it, the latest first. */
 export async function listProjects(reader: ProjectReader, projects: Shown[]) {
-  const items = [];
-  for (const { project, name } of projects) {
-    const threads = (await reader.threads(project.id, null)).threads
-      .filter(openedByPerson)
-      .map((t) => ({
-        id: t.threadId,
-        title: threadTitle(t.title),
-        updatedAt: t.updatedAt,
-      }));
-    // A project nobody opened a thread in has nothing to read.
-    if (threads.length > 0) items.push({ id: project.id, name, threads });
-  }
-  return T3Projects.parse({ items });
+  // Every project is asked at once: the wait is the slowest one's, not
+  // their sum.
+  const items = await Promise.all(
+    projects.map(async ({ project, name }) => ({
+      id: project.id,
+      name,
+      threads: (await reader.threads(project.id, null)).threads
+        .filter(openedByPerson)
+        .map((t) => ({
+          id: t.threadId,
+          title: threadTitle(t.title),
+          updatedAt: t.updatedAt,
+        })),
+    })),
+  );
+  // A project nobody opened a thread in has nothing to read.
+  return T3Projects.parse({
+    items: items.filter((p) => p.threads.length > 0),
+  });
 }
 
 /**
