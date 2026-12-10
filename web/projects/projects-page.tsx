@@ -120,7 +120,9 @@ export function ThreadPage({
       block: 'start',
     });
   }, [shown, thread]);
-  const asked = read?.messages.findLastIndex((m) => m.author.actor === 'user');
+  // Where the latest exchange starts: the first of what a person last said.
+  let asked = read?.messages.findLastIndex((m) => m.author.actor === 'user');
+  while (asked && read?.messages[asked - 1]?.author.actor === 'user') asked--;
   return (
     <Page
       label={read?.title ?? '项目'}
@@ -147,6 +149,7 @@ export function ThreadPage({
                     <li
                       ref={i === asked && i > 0 ? latest : undefined}
                       data-kind="t3"
+                      data-actor={m.author.actor}
                       data-continued={continued ? 'true' : undefined}
                     >
                       {continued ? (

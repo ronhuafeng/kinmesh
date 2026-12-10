@@ -4168,10 +4168,121 @@ button.inbox-main:focus-visible::after {
 .projects.thread .messages > li {
   scroll-margin-top: 4.5rem;
 }
-/* On a phone the bar already says the thread's title. */
+/* On a phone a thread is read, one hand on the screen, as what was asked
+ * and what was answered: nobody's face takes a column from the text. The
+ * bar already says the thread's title. */
 @media (max-width: 575px) {
   .projects.thread h1 {
     display: none;
+  }
+  /* A row is the screen wide, so what runs to the screen's edges (code, a
+   * table) is still inside it. */
+  .projects.thread .messages > li:not(.day-divider) {
+    display: block;
+    margin-inline: -1rem;
+    padding: 0 1rem;
+  }
+  .projects.thread .messages > li:not(.day-divider):hover {
+    background: none;
+  }
+  .projects.thread .messages {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .projects.thread .messages > li > .avatar {
+    display: none;
+  }
+  /* What a person asked: a filled block against the far edge, as wide as
+   * its words. Who and when are still read out. */
+  .projects.thread li[data-actor='user'] > .message-body {
+    display: flex;
+    justify-content: flex-end;
+  }
+  .projects.thread li[data-actor='user'] header {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .projects.thread li[data-actor='user'] .message-text {
+    max-width: 85%;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--radius-lg);
+    background: var(--fill);
+  }
+  /* An exchange starts apart from the one before it. */
+  .projects.thread li[data-actor='user']:not([data-continued]) {
+    margin-top: 1.5rem;
+  }
+  .projects.thread li[data-actor='user'][data-continued] {
+    margin-top: 0.25rem;
+  }
+  /* What was answered is the page itself, under one quiet line: the model
+   * and the time. */
+  .projects.thread li[data-actor='agent'] header {
+    gap: 0;
+    margin-bottom: 0.25rem;
+    color: var(--ink-muted);
+  }
+  .projects.thread li[data-actor='agent'] header strong {
+    font-size: var(--text-small);
+    font-weight: 400;
+    letter-spacing: 0;
+  }
+  .projects.thread li[data-actor='agent'] header time {
+    font-size: var(--text-small);
+  }
+  .projects.thread li[data-actor='agent'] header time::before {
+    content: ' · ';
+    white-space: pre;
+  }
+  .projects.thread li[data-continued] > .gutter-time {
+    display: none;
+  }
+  .projects.thread li[data-continued] > .message-body {
+    grid-column: auto;
+  }
+  /* A list steps in by little; code and a table run to the screen's edges
+   * from however deep, their text on the page's edge, and scroll sideways
+   * rather than wrap. */
+  .projects.thread .message-text {
+    --step: 1.125rem;
+    --depth: 0;
+  }
+  .projects.thread .message-text :is(ul, ol) {
+    padding-left: var(--step);
+    --depth: 1;
+  }
+  .projects.thread .message-text :is(ul, ol) :is(ul, ol) {
+    --depth: 2;
+  }
+  .projects.thread .message-text :is(ul, ol) :is(ul, ol) :is(ul, ol) {
+    --depth: 3;
+  }
+  .projects.thread
+    li[data-actor='agent']
+    .message-text
+    :is(.code-block, .md-table) {
+    width: 100vw;
+    max-width: none;
+    margin-left: calc(-1rem - var(--depth) * var(--step));
+  }
+  .projects.thread li[data-actor='agent'] .message-text pre {
+    padding-inline: 1rem;
+    border-inline: 0;
+    border-radius: var(--radius-none);
+    font-size: var(--text-small);
+    white-space: pre;
+  }
+  .projects.thread li[data-actor='agent'] .md-table {
+    border-inline: 0;
+    border-radius: var(--radius-none);
+  }
+  .projects.thread li[data-actor='agent'] .md-table :is(th, td):first-child {
+    padding-left: 1rem;
+  }
+  .projects.thread li[data-actor='agent'] .md-table :is(th, td):last-child {
+    padding-right: 1rem;
   }
 }
 /* A task, new or existing, is one page: progress on top, the title large,
