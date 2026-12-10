@@ -727,7 +727,12 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   its people as "T3 用户" and its agent by its model, each with the
   face of a person or an agent, and **在 T3 中继续 ↗** under it, opening the thread
   in T3. It opens on the latest exchange: the last thing a person asked at the top,
-  the answer and the way on under it, what came before above. Nothing there is written, marked
+  the answer and the way on under it, what came before above. On a phone it is
+  read as what was asked and what was answered, with no faces or names: what a
+  person asked is a filled block against the far edge, as wide as its words; an
+  answer is the page itself, the screen's width less its gutters, under one 13 px
+  muted line of its model and time. A list steps in 18 px a level, and code (13 px)
+  and tables run to the screen's edges and scroll sideways rather than wrap. Nothing there is written, marked
   unread or notified; it is read from T3 as the workspace opens and again each time the page does, so the page shows at once what was last read and then what T3 says now; a thread is read as its row is pointed at or reached, so it opens read. A name too long for its row fades out at the row's edge and is said in full
   on hover. A channel someone else wrote in since you last read it has its name in
   semibold (the others medium); it reads as read once its newest message has been
