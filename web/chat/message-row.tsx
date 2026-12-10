@@ -9,8 +9,8 @@ import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 import { threadLink } from '../../src/workspace/links.js';
 import { memberName } from '../shared/names.js';
 import { Avatar } from '../shared/faces.js';
-import { clockTime, dayLabel, shortTime } from '../shared/format.js';
-import { useToday } from '../shared/clock.js';
+import { clockTime, shortTime } from '../shared/format.js';
+import { DayDivider } from '../shared/day-divider.js';
 import { CopyButton } from '../shared/copy-button.js';
 import { DeliveryLine, type DeliveryView } from '../shared/deliveries.js';
 import { ReactButton, Reactions } from './reactions.js';
@@ -211,18 +211,6 @@ function sameList<T>(a: T[], b: T[], same: (x: T, y: T) => boolean) {
     if (y === undefined || !same(x, y)) return false;
   }
   return true;
-}
-/**
- * A new day's divider, said against the shared clock's day: a conversation
- * left open overnight says 昨天 for yesterday without anything arriving.
- */
-function DayDivider({ at }: { at: string }) {
-  const today = useToday();
-  return (
-    <li className="day-divider" role="separator">
-      <span>{dayLabel(at, today)}</span>
-    </li>
-  );
 }
 export const MessageRow = memo(function MessageRow({
   m: given,

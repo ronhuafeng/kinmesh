@@ -1,10 +1,12 @@
+import { Fragment, useEffect, useRef } from 'react';
 import type { z } from 'zod';
 import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 import type { T3Thread } from '../../src/domain/t3-projects.js';
 import { threadLink } from '../../src/workspace/links.js';
 import { useMinute } from '../shared/clock.js';
 import { Avatar } from '../shared/faces.js';
-import { ago, clockTime, shortTime } from '../shared/format.js';
+import { DayDivider } from '../shared/day-divider.js';
+import { ago, clockTime, dayOf, shortTime } from '../shared/format.js';
 import { ProjectsIcon } from '../shared/icons.js';
 import { Group, OpenRow } from '../shared/list.js';
 import { Markdown } from '../shared/markdown.js';
@@ -102,6 +104,23 @@ export function ThreadPage({
   onClose: () => void;
 }) {
   const read = useThread(data.team.id, project, thread);
+  // It opens on the latest exchange: the last thing a person asked at the
+  // top, its answer and the way on under it, what came before above. Once
+  // for a thread; what T3 says later moves nothing under the reader.
+  const latest = useRef<HTMLLIElement>(null);
+  const opened = useRef<string | null>(null);
+  const shown = read != null;
+  useEffect(() => {
+    if (!shown || opened.current === thread) return;
+    opened.current = thread;
+    // With its day, when it is the day's first.
+    const asked = latest.current;
+    const day = asked?.previousElementSibling;
+    (day?.classList.contains('day-divider') ? day : asked)?.scrollIntoView({
+      block: 'start',
+    });
+  }, [shown, thread]);
+  const asked = read?.messages.findLastIndex((m) => m.author.actor === 'user');
   return (
     <Page
       label={read?.title ?? '项目'}
@@ -117,39 +136,48 @@ export function ThreadPage({
             <ol className="messages" aria-label={read.title}>
               {read.messages.map((m, i) => {
                 const name = nameOf(m.author);
-                const continued = sameAuthor(read.messages[i - 1], m);
+                const before = read.messages[i - 1];
+                const newDay =
+                  before === undefined ||
+                  dayOf(before.createdAt) !== dayOf(m.createdAt);
+                const continued = !newDay && sameAuthor(before, m);
                 return (
-                  <li
-                    key={m.id}
-                    data-kind="t3"
-                    data-continued={continued ? 'true' : undefined}
-                  >
-                    {continued ? (
-                      <time className="gutter-time" dateTime={m.createdAt}>
-                        <span className="visually-hidden">{name} </span>
-                        {clockTime(m.createdAt)}
-                      </time>
-                    ) : (
-                      <Avatar
-                        kind={m.author.actor === 'user' ? 'human' : 'agent'}
-                        name={name}
-                      />
-                    )}
-                    <div className="message-body">
-                      {!continued && (
-                        <header>
-                          <strong>{name}</strong>
-                          <time
-                            dateTime={m.createdAt}
-                            title={shortTime(m.createdAt)}
-                          >
-                            {shortTime(m.createdAt)}
-                          </time>
-                        </header>
+                  <Fragment key={m.id}>
+                    {newDay && <DayDivider at={m.createdAt} />}
+                    <li
+                      ref={i === asked && i > 0 ? latest : undefined}
+                      data-kind="t3"
+                      data-continued={continued ? 'true' : undefined}
+                    >
+                      {continued ? (
+                        <time className="gutter-time" dateTime={m.createdAt}>
+                          <span className="visually-hidden">{name} </span>
+                          {clockTime(m.createdAt)}
+                        </time>
+                      ) : (
+                        <Avatar
+                          kind={m.author.actor === 'user' ? 'human' : 'agent'}
+                          name={name}
+                        />
                       )}
-                      <Markdown text={m.body} />
-                    </div>
-                  </li>
+                      <div className="message-body">
+                        {!continued && (
+                          <header>
+                            <strong>{name}</strong>
+                            <time
+                              dateTime={m.createdAt}
+                              title={shortTime(m.createdAt)}
+                            >
+                              {clockTime(m.createdAt)}
+                            </time>
+                          </header>
+                        )}
+                        <div className="message-text">
+                          <Markdown text={m.body} />
+                        </div>
+                      </div>
+                    </li>
+                  </Fragment>
                 );
               })}
             </ol>
