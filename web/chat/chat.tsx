@@ -20,7 +20,6 @@ import { Attachment } from '../../src/domain/attachments.js';
 import type { Shared } from '../shared/share.js';
 import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 import { MutationPermission, request } from '../shared/api.js';
-import { ActionForm } from '../shared/forms.js';
 import {
   joinedAgents,
   memberName,
@@ -58,7 +57,6 @@ export function Chat({
   onEarlier,
   onMakeTask,
   openAgent,
-  onLeave,
   onTeam,
   incoming,
   join = null,
@@ -81,7 +79,6 @@ export function Chat({
   onEarlier: (cursor: string) => void;
   onMakeTask: (message: ChatMessage) => void;
   openAgent: (id: string) => void;
-  onLeave: () => void;
   /** The channel's 成员 view, where an agent is added. */
   onTeam: () => void;
   /** What was shared to Kinmesh, for this channel's composer. */
@@ -373,19 +370,6 @@ export function Chat({
           </div>
           {/* Coming near it reads older messages. */}
           <div ref={earlier} aria-hidden="true" />
-          {/* On a phone, leaving waits where the conversation begins, away from
-          the topics a thumb taps all day. */}
-          {older === null && (
-            <div className="leave-channel channel-start">
-              <ActionForm
-                title="频道成员资格"
-                path={channelPath + '/leave'}
-                build={() => ({})}
-                submit="退出频道"
-                onDone={onLeave}
-              />
-            </div>
-          )}
           <FirstSteps data={data} openAgent={openAgent} onTeam={onTeam} />
           {/* What others write while you are here is read out, without moving
           focus: who, then the start of what they wrote. */}

@@ -775,41 +775,70 @@ test('a card moving on the board leaves the page still and taking clicks', async
 });
 
 /**
- * Proves a phone's board shows all five stages in its pills, each wholly
- * inside the board, with nothing to scroll sideways, and beside them one
- * narrowing, yours, in place of the board's pickers.
+ * Proves a phone's board is its stages as groups, each saying how many it
+ * holds; that finished work shows its latest three and the way to all of
+ * them; that 我的 narrows it to yours; and that 新任务 stays at the foot of
+ * the screen, on the gutter, without the page scrolling sideways.
  */
-test('a phone’s board shows every stage in its pills, and yours beside them', async ({
+test('a phone’s board is its stages as groups, the finished few and 新任务 at the foot', async ({
   page,
   context,
   hub,
 }) => {
   await signIn(page, hub);
-  await page.setViewportSize({ width: 375, height: 800 });
+  await page.setViewportSize({ width: 402, height: 874 });
   const state = await snapshot(context.request, hub.origin);
-  await page.goto(
-    `${hub.origin}/?channel=${state.channel?.id ?? ''}&view=board`,
-  );
-  const pills = page.getByRole('group', { name: '阶段' });
-  await expect(pills.getByRole('button')).toHaveCount(5);
-  const box = await pills.boundingBox();
-  if (!box) throw new Error('Stage pills missing');
-  for (const pill of await pills.getByRole('button').all()) {
-    const each = await pill.boundingBox();
-    if (!each) throw new Error('Stage pill missing');
-    expect(each.x).toBeGreaterThanOrEqual(box.x);
-    expect(each.x + each.width).toBeLessThanOrEqual(box.x + box.width + 0.5);
+  if (!state.channel) throw new Error('Local channel missing');
+  const tasks = `${hub.origin}/api/teams/${state.team.id}/channels/${state.channel.id}/tasks`;
+  const create = async (title: string) => {
+    const made = await context.request.post(tasks, {
+      data: {
+        operationKey: randomUUID(),
+        title,
+        description: '',
+        criteria: ['done'],
+        topicId: null,
+        owner: null,
+        reviewer: null,
+        sourceMessageId: null,
+        sourceEventId: null,
+      },
+    });
+    expect(made.status()).toBe(201);
+    return TaskResult.parse(await made.json()).task;
+  };
+  await create('Still to start');
+  // Five finished, so the group has more than it shows.
+  for (let n = 0; n < 5; n++) {
+    const task = await create(`Finished ${String(n)}`);
+    const cancelled = await context.request.post(`${tasks}/${task.id}/cancel`, {
+      data: {
+        operationKey: randomUUID(),
+        expectedVersion: task.version,
+        note: 'Not needed',
+      },
+    });
+    expect(cancelled.status()).toBe(200);
   }
-  expect(await pills.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
-    true,
-  );
-  const mine = page.getByRole('button', { name: '我的', exact: true });
-  await expect(mine).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.getByRole('group', { name: '筛选任务' })).toHaveCount(0);
-  const edge = await mine.boundingBox();
-  expect((edge?.x ?? 0) + (edge?.width ?? 0)).toBeLessThanOrEqual(
-    375 - 16 + 0.5,
-  );
-  await mine.click();
-  await expect(mine).toHaveAttribute('aria-pressed', 'true');
+  await page.goto(`${hub.origin}/?channel=${state.channel.id}&view=board`);
+  const board = page.getByRole('region', { name: '任务看板' });
+  await expect(board.getByRole('region', { name: '待开始 1' })).toBeVisible();
+  const done = board.getByRole('region', { name: '已完成 5' });
+  const finished = done.getByRole('button', { name: /^Finished/ });
+  await expect(finished).toHaveCount(3);
+  await done.getByRole('button', { name: '全部 5 个已完成' }).click();
+  await expect(finished).toHaveCount(5);
+  // The tasks here are no one's yet, so none is yours.
+  await board.getByRole('button', { name: '我的', exact: true }).click();
+  await expect(board.getByText('没有你的任务。')).toBeVisible();
+  const add = board.getByRole('button', { name: '新任务' });
+  const box = await add.boundingBox();
+  if (!box) throw new Error('新任务 missing');
+  expect(box.x + box.width).toBeLessThanOrEqual(402 - 16 + 0.5);
+  expect(box.y + box.height).toBeLessThanOrEqual(874 - 16 + 0.5);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
 });

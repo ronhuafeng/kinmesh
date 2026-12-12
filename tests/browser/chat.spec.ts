@@ -1092,14 +1092,11 @@ test('a phone channel: targets a finger can hit, fields that don’t zoom, a com
         pills.map((pill) => Math.round(pill.getBoundingClientRect().height)),
       );
     expect(new Set(heights).size).toBe(1);
-    // Leaving is not among the topics a thumb taps all day; it waits where
-    // the conversation begins.
-    await expect(topics.getByRole('button', { name: '退出频道' })).toHaveCount(
-      0,
-    );
+    // Leaving is not among the topics a thumb taps all day, nor anywhere in
+    // the conversation: it is on the channel's own page, under its name.
     await expect(
       page.getByRole('button', { name: '退出频道', exact: true }),
-    ).toBeVisible();
+    ).toHaveCount(0);
     // The field is 16 px (iOS zooms below that) and takes the width; Send is
     // the round confirm, shown once there is something to send.
     const composer = page.getByRole('form', { name: '给团队发消息' });
@@ -1171,18 +1168,20 @@ test('a phone channel: targets a finger can hit, fields that don’t zoom, a com
       .getByRole('listitem')
       .filter({ hasText: 'Ship the release notes' });
     await expect(posted).toBeVisible();
-    // On touch, a message shows what can be done with it once tapped; before
-    // that its actions are out of sight but a screen reader finds them.
-    const makeTask = posted.getByRole('button', { name: '转为任务' });
-    const actions = posted.locator('.message-actions');
-    await expect(posted).toMatchAriaSnapshot(`
-      - button "回复"
-      - button "转为任务"
-    `);
-    expect(await actions.boundingBox()).toMatchObject({ width: 1, height: 1 });
+    // On a phone, a tapped message opens a sheet of what can be done with
+    // it, rising from the foot of the screen; a screen reader has a button
+    // for it. 取消 closes it, having done nothing.
+    await expect(
+      posted.getByRole('button', { name: '消息操作' }),
+    ).toBeAttached();
     await posted.getByText('Ship the release notes').tap();
-    await expect(makeTask).toBeVisible();
-    expect((await actions.boundingBox())?.width).toBeGreaterThan(44);
+    const sheet = page.getByRole('dialog', { name: '消息' });
+    await expect(sheet.getByRole('button', { name: '转为任务' })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: '👍' })).toBeVisible();
+    const box = await sheet.boundingBox();
+    expect(box && Math.round(box.y + box.height)).toBeGreaterThan(812 - 24);
+    await sheet.getByRole('button', { name: '取消' }).tap();
+    await expect(sheet).toHaveCount(0);
     // A long conversation scrolls behind the composer, which sits on the
     // bottom edge over paper: no message shows below it.
     await seedMessages(hub.database, state.channel.id, state.human.id, 40);

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { BoardFilter } from '../shared/board-filter.js';
 import { blankDraft, keepDraft, type TaskDraft } from '../shared/task-draft.js';
 import { forgetReadings } from '../chat/reading.js';
+import { isPhone } from '../shared/screen-size.js';
 import {
   readRoute,
   routeUrl,
@@ -188,7 +189,10 @@ export function usePlace() {
     // A channel in the sidebar leads away from any open page.
     setFocus(null);
     setDraft(null);
-    if (view === 'agent') setView('chat');
+    // A phone's channel page and pins belong to the channel they were
+    // opened from: another channel opens on its chat.
+    if (view === 'agent' || (isPhone() && (view === 'team' || view === 'pins')))
+      setView('chat');
   };
   const goHome = () => {
     selectChannel('');

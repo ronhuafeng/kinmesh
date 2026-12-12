@@ -3255,39 +3255,6 @@ button.icon-button.confirm:disabled {
   min-width: 0;
   text-align: left;
 }
-/* Leaving is the channel's one control here: a quiet, red text button
-   on the same line and in the same type as Start a topic. */
-.leave-channel .action-form fieldset {
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
-.leave-channel button[type='submit'] {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--danger);
-  font-size: var(--text-secondary);
-  font-weight: var(--weight-strong);
-  line-height: calc(var(--space-24) + var(--space-4));
-}
-/* On a phone, leaving a channel waits where its conversation begins; wider
- * screens leave from the sidebar. */
-.channel-start {
-  display: flex;
-}
-.channel-start button[type='submit'] {
-  min-height: 44px;
-}
-@media (min-width: 576px) {
-  .channel-start {
-    display: none;
-  }
-}
-.leave-channel button[type='submit']:hover:not(:disabled) {
-  background: none;
-  text-decoration: underline;
-}
 /* ------------------------------------------------------------------
  * Alignment and balance (measured, not eyeballed)
  * ------------------------------------------------------------------ */
@@ -6734,10 +6701,9 @@ dialog.sheet::backdrop {
     gap: var(--space-4) var(--space-12);
     padding: var(--space-12) 0;
     border-bottom: 0;
-    background:
-      linear-gradient(var(--hairline), var(--hairline))
-        calc(var(--space-32) + var(--space-12)) 100% / 100%
-        var(--hairline-width) no-repeat;
+    background: linear-gradient(var(--hairline), var(--hairline))
+      calc(var(--space-32) + var(--space-12)) 100% / 100% var(--hairline-width)
+      no-repeat;
   }
   /* A decision's or a problem's mark stands in the gutter. */
   .inbox-row::before {

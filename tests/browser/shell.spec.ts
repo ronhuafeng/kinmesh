@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { test, expect } from './fixture.js';
 import {
-  agentRow,
   backToBoard,
   createChannel,
   newTask,
@@ -183,15 +182,25 @@ test('real workspace onboarding, mentions and reconnect on a phone', async ({
   await signIn(page, hub);
   await createChannel(page, 'design');
   await register(page, 'Ada', 'developer');
-  // A phone stacks the places. The team is a view of the channel, beside
-  // its chat and board, as on a wider screen.
+  // A phone stacks the places. Who is in the channel is on the channel's
+  // own page, named in its bar, with no views beside it.
   await page.setViewportSize({ width: 375, height: 1000 });
+  const channelPage = page.getByRole('region', { name: 'design', exact: true });
+  await expect(channelPage.getByRole('region', { name: '成员' })).toBeVisible();
+  await expect(channelPage.getByText('Ada', { exact: true })).toBeVisible();
   await expect(
     page.getByRole('link', { name: '成员', exact: true }),
+  ).toHaveCount(0);
+  // Its back leads to the chat, whose name opens the page again.
+  await page.getByRole('button', { name: '返回', exact: true }).click();
+  await expect(
+    page.getByRole('link', { name: '聊天', exact: true }),
   ).toHaveAttribute('aria-current', 'page');
-  await expect(agentRow(page, 'Ada')).toBeVisible();
-  // Back leads Home: the channels as conversations, and no gallery. What
-  // waits on you, search and what is about you float at its foot.
+  await page.getByRole('button', { name: '# design', exact: true }).click();
+  await expect(channelPage).toBeVisible();
+  await page.getByRole('button', { name: '返回', exact: true }).click();
+  // Back again leads Home: the channels as conversations, and no gallery.
+  // What waits on you, search and what is about you float at its foot.
   await page.getByRole('button', { name: '返回', exact: true }).click();
   const places = page.getByRole('navigation', { name: '位置' });
   await expect(places.getByRole('button', { name: /^收件箱/ })).toBeVisible();
@@ -948,9 +957,10 @@ test('a page’s back returns to the entry it came from, so Back then leaves the
   const board = page.url();
   // On a phone, where a page has its own way back.
   await page.setViewportSize({ width: 390, height: 844 });
+  // A phone's board is rows; a task's row opens it.
   await page
-    .getByRole('article', { name: title, exact: true })
-    .getByRole('link', { name: title, exact: true })
+    .getByRole('region', { name: '任务看板' })
+    .getByRole('button', { name: new RegExp('^' + title) })
     .click();
   const task = taskPage(page, title);
   await expect(task).toBeVisible();
