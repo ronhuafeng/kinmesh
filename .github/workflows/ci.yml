@@ -22,20 +22,32 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - id: build
+        run: npm run build
+      # Each check below runs whatever the others found, so one failure
+      # never hides another.
       - run: npm run lint
-      - run: npm run lint:css
+        if: ${{ !cancelled() && steps.build.conclusion == 'success' }}
+      - name: Stylesheets take colour, type, corners, space, shadows and motion from the tokens
+        run: npm run lint:css
+        if: ${{ !cancelled() && steps.build.conclusion == 'success' }}
       - name: The stylesheet's tokens and DESIGN.md match tokens/
         run: npm run design:check
+        if: ${{ !cancelled() && steps.build.conclusion == 'success' }}
       - run: npm run format:check
+        if: ${{ !cancelled() && steps.build.conclusion == 'success' }}
       - name: Unit, persistence, HTTP and independent Team MCP SDK process tests
         run: npm test
+        if: ${{ !cancelled() && steps.build.conclusion == 'success' }}
       - name: Generated migration drift
         run: |
           npm run db:generate
           test -z "$(git status --porcelain -- drizzle)"
+        if: ${{ !cancelled() && steps.build.conclusion == 'success' }}
       - run: npm run architecture
+        if: ${{ !cancelled() && steps.build.conclusion == 'success' }}
       - run: npm audit --omit=dev
+        if: ${{ !cancelled() && steps.build.conclusion == 'success' }}
   chromium:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

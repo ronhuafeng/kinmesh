@@ -116,6 +116,39 @@ await test('a stylesheet uses the tokens: no raw colour, corner or shadow, no un
     assert.match(refused, reason);
 });
 
+await test('a stylesheet takes its type, space and motion from the tokens', async () => {
+  const lint = async (code: string) =>
+    (await stylelint.lint({ code, config })).results[0]?.warnings.map(
+      (warning) => warning.text,
+    ) ?? [];
+  // Sizes of things, nothing at all, a share of the parent and the screen's
+  // safe area are not spaces between things.
+  assert.deepEqual(
+    await lint(
+      '.a { font-size: var(--text-ui); font-family: var(--mono); margin: 0 auto var(--space-4); padding: calc(var(--space-3) + env(safe-area-inset-bottom)) 50%; gap: calc(-1 * var(--space-2)); transition: opacity var(--dur) var(--ease-out), color 0s; width: 44px; top: 0.5rem; }\n',
+    ),
+    [],
+  );
+  const refused = (
+    await lint(
+      '.a { --gutter: 1rem; --wait: 300ms; font-size: 0.9375rem; font-family: Arial; margin: 0 0.55em; padding-left: var(--gutter); gap: 0.4rem; scroll-margin-top: 4.5rem; transition: opacity 200ms cubic-bezier(0.2, 0.8, 0.2, 1); animation-duration: var(--wait); margin-top: var(--space-2, 8px); }\n',
+    )
+  ).join('\n');
+  for (const reason of [
+    /"0\.9375rem" for property "font-size"/,
+    /"Arial" for property "font-family"/,
+    /margin has the raw space 0\.55em/,
+    /padding-left takes its space from --gutter/,
+    /gap has the raw space 0\.4rem/,
+    /scroll-margin-top has the raw space 4\.5rem/,
+    /transition has the raw time 200ms/,
+    /transition has a raw curve/,
+    /animation-duration takes its time from --wait/,
+    /margin-top has the raw space 8px/,
+  ])
+    assert.match(refused, reason);
+});
+
 await test('the page and the installed app take their theme colours from the tokens', () => {
   const host = projectHostColors(
     readFileSync(INDEX_HTML, 'utf8'),
