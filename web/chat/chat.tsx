@@ -183,6 +183,9 @@ export function Chat({
     choose: (id) => {
       setChosen((old) => (old === id ? null : id));
     },
+    dismiss: () => {
+      setChosen(null);
+    },
     open: (id) => {
       latest.current.onOpenMessage(id);
     },

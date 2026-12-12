@@ -5084,6 +5084,25 @@ button.new-agent-go {
   background: none;
   text-decoration: underline;
 }
+/* A row that does something: the words are the button, in ink, or in the
+ * primary colour when it adds. */
+.you-row-action {
+  display: flex;
+}
+.you-row-action button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+}
+.you-row-action[data-tone='add'] button {
+  color: var(--primary);
+}
+.you-row-action button:hover:not(:disabled) {
+  background: none;
+  text-decoration: underline;
+}
 /* A planned row's value: a quiet bar where it will be. */
 .settings-planned .you-row > span:first-child {
   color: var(--ink-subtle);
@@ -5463,6 +5482,21 @@ button.open-row:hover:not(:disabled) {
     text-overflow: ellipsis;
     white-space: nowrap;
     font-size: var(--text-body);
+  }
+  /* The channel's name opens its page: it reads as the name, nothing more. */
+  .header-title-button {
+    max-width: 100%;
+    min-height: var(--target-touch);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .header-title-button:hover:not(:disabled) {
+    background: none;
   }
   .view-switch a {
     padding: var(--space-4) var(--space-12);
@@ -6192,6 +6226,95 @@ button.open-row:hover:not(:disabled) {
   .menu {
     animation: none;
   }
+}
+/* A sheet: what can be done with a thing on a phone, rising from the
+ * screen's foot over the dimmed page; its groups are the page's corner,
+ * its rows a finger's and more. */
+dialog.sheet {
+  inset: auto var(--space-8) calc(var(--space-8) + env(safe-area-inset-bottom));
+  width: auto;
+  max-width: none;
+  max-height: calc(100dvh - var(--space-48));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  overflow: auto;
+}
+dialog.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  animation: sheet-rise var(--dur) var(--ease-out);
+}
+dialog.sheet::backdrop {
+  background: var(--scrim);
+}
+@keyframes sheet-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.sheet[open] {
+    animation: none;
+  }
+}
+.sheet-group {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-xxl);
+  background: var(--surface);
+  overflow: hidden;
+}
+.sheet-action {
+  min-height: calc(var(--space-48) + var(--space-8));
+  padding: 0 var(--space-16);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--text-body-phone);
+  font-weight: var(--weight-regular);
+}
+.sheet-group > * + .sheet-action,
+.sheet-note + .sheet-action {
+  border-top: var(--hairline-width) solid var(--hairline);
+}
+.sheet-action:hover:not(:disabled) {
+  background: var(--hover);
+}
+.sheet-action[data-danger] {
+  color: var(--danger);
+}
+.sheet-cancel {
+  font-weight: var(--weight-strong);
+}
+.sheet-note {
+  margin: 0;
+  padding: var(--space-16) var(--space-24);
+  color: var(--ink-muted);
+  font-size: var(--text-caption);
+  line-height: var(--leading-snug);
+  text-align: center;
+}
+.sheet-head {
+  flex-direction: row;
+  justify-content: space-around;
+  padding: var(--space-8);
+}
+.sheet-reaction {
+  min-width: var(--target-touch);
+  min-height: var(--target-touch);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  font-size: var(--text-title);
+}
+.sheet-reaction[aria-pressed='true'] {
+  background: var(--primary-soft);
 }
 .menu-identity {
   display: flex;

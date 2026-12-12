@@ -80,6 +80,8 @@
   --s-proposed: #6c6c70;
   --s-review-requested: #8944ab;
   --s-rework-requested: #d70015;
+  /* Dims the page under a sheet. */
+  --scrim: #0000004d;
   --scroll-thumb: #00000047;
   --selected: #fff;
   --sheen: #c7c7cc;
@@ -182,6 +184,8 @@
   --s-proposed: #98989f;
   --s-review-requested: #c78bea;
   --s-rework-requested: #ff6961;
+  /* Dims the page under a sheet. */
+  --scrim: #00000080;
   --scroll-thumb: #ffffff4d;
   --selected: #636366;
   --sheen: #fff;
@@ -250,6 +254,8 @@
   --s-proposed: #98989f;
   --s-review-requested: #c78bea;
   --s-rework-requested: #ff6961;
+  /* Dims the page under a sheet. */
+  --scrim: #00000080;
   --scroll-thumb: #ffffff4d;
   --selected: #636366;
   --sheen: #fff;

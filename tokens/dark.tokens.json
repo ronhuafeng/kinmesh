@@ -313,6 +313,16 @@
         "hex": "#8e8e93"
       }
     },
+    "scrim": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0, 0, 0],
+        "alpha": 0.5,
+        "hex": "#000000"
+      },
+      "$description": "Dims the page under a sheet."
+    },
     "fill": {
       "$type": "color",
       "$value": {

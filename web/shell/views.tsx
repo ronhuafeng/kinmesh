@@ -8,6 +8,7 @@ import { MutationPermission } from '../shared/api.js';
 import { Pins } from '../chat/pins.js';
 import * as Tabs from '@radix-ui/react-tabs';
 import { Team } from '../agents/team.js';
+import { ChannelPage } from './channel-page.js';
 import { draftFromMessage } from '../shared/task-draft.js';
 import { useNavigation, useScreen, useActions } from './contexts.js';
 import { hrefsOf } from './place-hrefs.js';
@@ -44,6 +45,7 @@ export function Views() {
     looking,
     pageAgent,
     loadedPlace,
+    phone,
   } = useScreen();
   const { openMessageIn, openTaskIn, openDirect, incoming, refresh } =
     useActions();
@@ -171,14 +173,18 @@ export function Views() {
           )}
         </Tabs.Content>
         <Tabs.Content value="team">
-          <Team
-            data={data}
-            channelPath={channelPath}
-            channelName={channel?.name ?? ''}
-            onDone={refresh}
-            openAgent={openAgent}
-            openPerson={openDirect}
-          />
+          {phone && channel ? (
+            <ChannelPage />
+          ) : (
+            <Team
+              data={data}
+              channelPath={channelPath}
+              channelName={channel?.name ?? ''}
+              onDone={refresh}
+              openAgent={openAgent}
+              openPerson={openDirect}
+            />
+          )}
         </Tabs.Content>
       </MutationPermission>
       <Tabs.Content value="agent">

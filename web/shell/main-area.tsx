@@ -46,7 +46,15 @@ export function MainArea() {
       ['files', '文件'],
       ['pins', '置顶'],
     ] as const
-  ).filter(([v]) => v !== 'pins' || data.pinned.length > 0 || view === 'pins');
+  ).filter(([v]) =>
+    // A phone keeps who is in a channel and its pins on the channel's own
+    // page, opened from its name.
+    phone
+      ? v === 'chat' || v === 'board' || v === 'files'
+      : v !== 'pins' || data.pinned.length > 0 || view === 'pins',
+  );
+  // On a phone the channel's page and its pins lead back where they came from.
+  const onChannelPage = phone && (view === 'team' || view === 'pins');
   return (
     <main className="workspace-main">
       <HeaderStart.Provider value={headerStart}>
@@ -71,6 +79,11 @@ export function MainArea() {
                   className="quiet icon-button header-back"
                   aria-label="返回"
                   onClick={() => {
+                    if (onChannelPage && !pageAgent && !onPage) {
+                      leavePage();
+                      setView(view === 'pins' ? 'team' : 'chat');
+                      return;
+                    }
                     back(goHome);
                   }}
                 >
@@ -80,15 +93,37 @@ export function MainArea() {
               {/* Beside the sidebar the page never repeats where you are:
                       the title is there for screen readers only. */}
               <h1 className={phone ? 'header-title' : 'visually-hidden'}>
-                {pageAgent
-                  ? pageAgent.name
-                  : view === 'team' && !phone
-                    ? '成员'
-                    : shownChannelName
-                      ? (shownDirect ? '' : '# ') + shownChannelName
-                      : switching
-                        ? '正在打开频道…'
-                        : '欢迎来到你的团队'}
+                {phone && !pageAgent && !onPage && shownChannelName ? (
+                  onChannelPage ? (
+                    view === 'pins' ? (
+                      '置顶'
+                    ) : (
+                      shownChannelName
+                    )
+                  ) : (
+                    // The channel's name opens its own page.
+                    <button
+                      type="button"
+                      className="header-title-button"
+                      onClick={() => {
+                        leavePage();
+                        setView('team');
+                      }}
+                    >
+                      {(shownDirect ? '' : '# ') + shownChannelName}
+                    </button>
+                  )
+                ) : pageAgent ? (
+                  pageAgent.name
+                ) : view === 'team' && !phone ? (
+                  '成员'
+                ) : shownChannelName ? (
+                  (shownDirect ? '' : '# ') + shownChannelName
+                ) : switching ? (
+                  '正在打开频道…'
+                ) : (
+                  '欢迎来到你的团队'
+                )}
               </h1>
               {/* Closed, the sidebar opens from here; open, the same
                         control ends the team name's row. A floating sidebar
@@ -111,7 +146,7 @@ export function MainArea() {
             </div>
             {/* Views stay in reach however far the conversation scrolls;
                         they belong to a channel, so settings show none. */}
-            {!inSettings && (
+            {!inSettings && !onChannelPage && (
               <nav
                 ref={viewTabs}
                 aria-label="工作区视图"
