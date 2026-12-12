@@ -18,6 +18,7 @@ import { memberName, topicTitle } from '../shared/names.js';
 import { ALL_TASKS, type BoardFilter } from '../shared/board-filter.js';
 import { PlaceLink } from '../shared/place-link.js';
 import { useMedia } from '../shared/screen-size.js';
+import { Select } from '../shared/select.js';
 import { BoardList } from './board-list.js';
 
 /**
@@ -223,7 +224,7 @@ export function Board({
         ))}
       </div>
       {owners.size > 1 && (
-        <select
+        <Select
           aria-label="负责人"
           value={owners.has(who) ? who : ''}
           onChange={(event) => {
@@ -239,10 +240,10 @@ export function Board({
               {name}
             </option>
           ))}
-        </select>
+        </Select>
       )}
       {topics.length > 0 && (
-        <select
+        <Select
           aria-label="话题"
           value={topic}
           onChange={(event) => {
@@ -255,7 +256,7 @@ export function Board({
               {t.title}
             </option>
           ))}
-        </select>
+        </Select>
       )}
     </div>
   );
