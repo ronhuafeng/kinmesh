@@ -5,7 +5,6 @@ import { ArrowIcon, PlusIcon } from '../shared/icons.js';
 import { Avatar, Presence } from '../shared/faces.js';
 import { composing } from '../shared/keys.js';
 import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
-import { ActionForm } from '../shared/forms.js';
 import { workerConnected } from '../shared/format.js';
 import { Select } from '../shared/select.js';
 
@@ -136,26 +135,20 @@ export function RegisterAgent({
     </form>
   );
 }
+/** The team without a channel open: everyone as a tile, the last adding an agent. */
 export function Team({
   data,
-  channelPath,
-  channelName = '',
   onDone,
   openAgent,
   openPerson,
 }: {
   data: WorkspaceSnapshot;
-  channelPath: string | null;
-  /** The open channel, which a tile's join names. */
-  channelName?: string;
   onDone: () => void;
   openAgent: (id: string) => void;
   /** Opens your own conversation with someone. */
   openPerson: (id: string) => void;
 }) {
   const [registering, setRegistering] = useState(false);
-  // Two people's own conversation takes agents, never a third person.
-  const direct = data.direct.some((d) => d.channelId === data.channel?.id);
   return (
     <section aria-label="团队">
       {/* Everyone as a tile, like a meeting's gallery: a face, a name, and
@@ -198,19 +191,6 @@ export function Team({
                 <span className="roster-name">{person.name}</span>
                 <Presence online={person.online} />
               </button>
-              {/* Like an agent: only a missing membership needs a fix. */}
-              {channelPath &&
-                !direct &&
-                !data.joinedHumanIds.includes(person.id) && (
-                  <ActionForm
-                    title={'邀请 ' + person.name}
-                    path={channelPath + '/participants/invite'}
-                    build={() => ({ member: { kind: 'human', id: person.id } })}
-                    onDone={onDone}
-                    submit={'加入 #' + channelName}
-                    submitName={'把 ' + person.name + ' 加入 #' + channelName}
-                  />
-                )}
             </li>
           ))}
         {data.agents.map((agent) => {
@@ -239,19 +219,6 @@ export function Team({
                 {/* Online: a worker is connected, so a mention wakes it. */}
                 <Presence online={awake} />
               </button>
-              {/* Membership is in the sidebar; only a missing one needs a fix. */}
-              {channelPath &&
-                agent.lifecycle === 'active' &&
-                !data.joinedAgentIds.includes(agent.id) && (
-                  <ActionForm
-                    title={'邀请 ' + agent.name}
-                    path={channelPath + '/participants/invite'}
-                    build={() => ({ member: { kind: 'agent', id: agent.id } })}
-                    onDone={onDone}
-                    submit={'加入 #' + channelName}
-                    submitName={'把 ' + agent.name + ' 加入 #' + channelName}
-                  />
-                )}
             </li>
           );
         })}
@@ -259,7 +226,7 @@ export function Team({
           {registering ? (
             <RegisterAgent
               teamId={data.team.id}
-              channelPath={channelPath}
+              channelPath={null}
               onClose={() => {
                 setRegistering(false);
               }}

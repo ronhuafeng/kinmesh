@@ -177,7 +177,6 @@ export function Views() {
           ) : (
             <Team
               data={data}
-              channelPath={channelPath}
               onDone={refresh}
               openAgent={openAgent}
               openPerson={openDirect}

@@ -38,14 +38,11 @@ and cycles in `.dependency-cruiser.json`).
 ## UI
 
 The **Principles** in [docs/design/DESIGN.md](docs/design/DESIGN.md) are mandatory for
-any change under `web/`; read them first. New UI must match the existing style and be
-beautiful, reuse the shared elements instead of adding variants, and be checked and
-measured in a real browser. Reusable visual values (colour, type, radius, spacing,
-elevation, motion) are design tokens in [tokens/](tokens), the one authority: they
-generate the stylesheet's custom properties and DESIGN.md's token frontmatter, and
-neither is edited by hand. In short: remove rather than explain; no folds, drawers,
-annotation text or anything that repeats the navigation; alignment is measured, not
-eyeballed.
+any change under `web/`; read them first, and check and measure the change in a real
+browser. Reusable visual values (colour, type, radius, spacing, elevation, motion) are
+design tokens in [tokens/](tokens), the one authority: they generate the stylesheet's
+custom properties and DESIGN.md's token frontmatter, and neither is edited by hand.
+What a screen does is its code and the tests that prove it; no document restates it.
 
 ## Checks
 
@@ -88,7 +85,7 @@ Pull requests merge by rebase only, after both required checks pass.
 
 | Topic                                                                         | Owner                                          |
 | ----------------------------------------------------------------------------- | ---------------------------------------------- |
-| UI look, behaviour and wording                                                | [docs/design/DESIGN.md](docs/design/DESIGN.md) |
+| UI principles and design language                                             | [docs/design/DESIGN.md](docs/design/DESIGN.md) |
 | Domain model, HTTP API, state rules, idempotency, pagination, Inbox semantics | [docs/collaboration.md](docs/collaboration.md) |
 | T3 adapter, supported T3, owner sign-in, Team MCP                             | [docs/t3.md](docs/t3.md)                       |
 | Running, worker supervision, live and native gates, release check, CI         | [docs/operations.md](docs/operations.md)       |
