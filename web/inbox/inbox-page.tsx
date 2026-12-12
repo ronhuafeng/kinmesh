@@ -11,6 +11,8 @@ import { Avatar } from '../shared/faces.js';
 import { Page } from '../shared/page.js';
 import { ago, workerConnected } from '../shared/format.js';
 import { useMinute } from '../shared/clock.js';
+import { Empty } from '../shared/empty.js';
+import { usePhone } from '../shared/screen-size.js';
 
 /** One row: who it is about, what it is, where and when; the row opens it. */
 interface Item {
@@ -55,6 +57,14 @@ export function InboxPage({
 }) {
   // How long ago each thing happened moves on as the minutes pass.
   const now = useMinute();
+  // A phone's row says who, where and when on one line under what it is.
+  const phone = usePhone();
+  const caption = (item: Item) =>
+    phone
+      ? [item.who, item.where, item.at ? ago(item.at, now) : null]
+          .filter(Boolean)
+          .join(' · ')
+      : item.where;
   const { decide, unstuck, connect, t3 } = data.attention;
   const name = (id: string) => memberName({ kind: 'agent', id }, data);
   const items: Item[] = [
@@ -136,12 +146,7 @@ export function InboxPage({
   return (
     <Page label="收件箱" onClose={onClose} className="inbox" tabLeadsBack>
       {items.length === 0 ? (
-        <div className="empty-state">
-          <span className="empty-state-mark" aria-hidden="true">
-            <InboxIcon size={24} />
-          </span>
-          <p>都处理完了。</p>
-        </div>
+        <Empty mark={<InboxIcon size={24} />}>都处理完了。</Empty>
       ) : (
         <ul className="inbox-list" aria-label="收件箱">
           {items.map((item) => (
@@ -164,19 +169,19 @@ export function InboxPage({
                   onClick={item.open}
                 >
                   <span className="inbox-what">{item.what}</span>
-                  {item.where && (
-                    <span className="inbox-where">{item.where}</span>
+                  {caption(item) && (
+                    <span className="inbox-where">{caption(item)}</span>
                   )}
                 </button>
               ) : (
                 <div className="inbox-main">
                   <span className="inbox-what">{item.what}</span>
-                  {item.where && (
-                    <span className="inbox-where">{item.where}</span>
+                  {caption(item) && (
+                    <span className="inbox-where">{caption(item)}</span>
                   )}
                 </div>
               )}
-              {item.at && (
+              {item.at && !phone && (
                 <time dateTime={item.at} className="inbox-time">
                   {ago(item.at, now)}
                 </time>

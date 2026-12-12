@@ -7,6 +7,7 @@ import { useMinute } from '../shared/clock.js';
 import { Avatar } from '../shared/faces.js';
 import { DayDivider } from '../shared/day-divider.js';
 import { ago, clockTime, dayOf, shortTime } from '../shared/format.js';
+import { Empty } from '../shared/empty.js';
 import { ProjectsIcon } from '../shared/icons.js';
 import { Group, OpenRow } from '../shared/list.js';
 import { Markdown } from '../shared/markdown.js';
@@ -16,14 +17,7 @@ import { readThreadAhead, useProjects, useThread } from './t3-read.js';
 
 /** Nothing to read: said once, in the middle of the page. */
 function Nothing({ children }: { children: string }) {
-  return (
-    <div className="empty-state">
-      <span className="empty-state-mark" aria-hidden="true">
-        <ProjectsIcon size={24} />
-      </span>
-      <p>{children}</p>
-    </div>
-  );
+  return <Empty mark={<ProjectsIcon size={24} />}>{children}</Empty>;
 }
 
 /**
