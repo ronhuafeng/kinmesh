@@ -47,11 +47,19 @@ export function keepDraft(
 }
 /** One line of Markdown as plain words: no markers, links as their text. */
 export function plainLine(line: string) {
-  return line
-    .replace(/^\s{0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+|\d{1,9}[.)]\s+)/, '')
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-    .replace(/(\*\*|__|\*|_|`)(.+?)\1/g, '$2')
-    .trim();
+  return (
+    line
+      .replace(/^\s{0,3}(?:#{1,6}\s+|>\s?|[-*+]\s+|\d{1,9}[.)]\s+)/, '')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/(\*\*|\*|`)(.+?)\1/g, '$2')
+      // Underscores emphasise only between words, never inside one:
+      // team_tasks_list stays as it is written.
+      .replace(
+        /(^|[^\p{L}\p{N}_])(__|_)(?!\s)(.+?)(?<!\s)\2(?![\p{L}\p{N}_])/gu,
+        '$1$3',
+      )
+      .trim()
+  );
 }
 /** A new task with nothing typed yet, in the topic it was started from. */
 export const blankDraft = (topicId: string | null): TaskDraft => ({

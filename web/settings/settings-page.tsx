@@ -1,9 +1,8 @@
 import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 import { Files } from '../shared/files.js';
 import { NotificationSettings } from './notification-settings.js';
-import { sectionOf, COMING, FIRST } from './sections.js';
+import { sectionOf, FIRST } from './sections.js';
 import {
-  Planned,
   Appearance,
   ProfileSection,
   AccountSection,
@@ -33,7 +32,6 @@ export function SettingsSection({
 }) {
   const section = sectionOf(id);
   if (!section) return null;
-  if (section.planned || section.id === COMING.id) return <Planned />;
   switch (section.id) {
     case 'notifications':
       return <NotificationSettings data={data} />;
@@ -93,7 +91,7 @@ export function SettingsPage({
 }) {
   if (phone && section === '')
     return (
-      <Page label="设置" onClose={onClose} tabLeadsBack>
+      <Page label="我" onClose={onClose} tabLeadsBack>
         <SettingsList data={data} hrefOf={sectionHref} onSelect={onSection} />
       </Page>
     );

@@ -226,7 +226,6 @@ export function Composer({
     if (document.activeElement?.matches('input, textarea, select')) return;
     input.current?.focus({ preventScroll: true });
   }, [channelPath, topicId]);
-  const narrow = window.matchMedia('(max-width: 575px)').matches;
   return (
     <div
       className="composer"
@@ -442,13 +441,9 @@ export function Composer({
                   ? listId + '-' + candidates[active].id
                   : undefined
               }
-              // The hints belong in the placeholder; the sidebar already
-              // names the channel, and a phone has no shortcut keys.
-              placeholder={
-                narrow
-                  ? '输入 @ 提及成员'
-                  : '输入 @ 提及成员，⌘/Ctrl+Enter 发送'
-              }
+              // The sidebar already names the channel; the keys that send
+              // are with the other shortcuts, in settings.
+              placeholder="输入 @ 提及成员"
               defaultValue={typeof unsent === 'string' ? unsent : ''}
               onInput={(e) => {
                 keep(draftKey, e.currentTarget.value || null);

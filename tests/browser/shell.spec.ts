@@ -205,7 +205,7 @@ test('real workspace onboarding, mentions and reconnect on a phone', async ({
   const places = page.getByRole('navigation', { name: '位置' });
   await expect(places.getByRole('button', { name: /^收件箱/ })).toBeVisible();
   await expect(
-    page.getByRole('list', { name: '团队', exact: true }),
+    page.getByRole('region', { name: '成员', exact: true }),
   ).toHaveCount(0);
   // Search has the screen: the field waits at its foot, ready to type in,
   // under a bar that leads back, and Esc goes back too.
@@ -720,7 +720,7 @@ test('the organization names the team at the top of the sidebar; nobody renames 
   await page.getByRole('link', { name: '成员', exact: true }).click();
   await expect(
     page
-      .getByRole('list', { name: '团队' })
+      .getByRole('region', { name: '成员', exact: true })
       .getByRole('button', { name: /^browser_owner/ }),
   ).toHaveCount(0);
   await page

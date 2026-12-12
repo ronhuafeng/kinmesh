@@ -12,7 +12,7 @@ import { memberName, otherPeople } from '../shared/names.js';
 import { startRenaming } from './renaming.js';
 
 /**
- * What search offers to do: what waits on you, the views, every channel,
+ * What search offers to do: what waits on you, every channel,
  * agent and task, then the actions on the channel on screen: all its menu
  * and its members' menus hold, so none needs a right-click.
  */
@@ -24,7 +24,7 @@ export function commandsOf(
   refreshNow: () => void,
   phone: boolean,
 ): Command[] {
-  const { setView, selectChannel, openAgent, openTask, startNewTask } = place;
+  const { selectChannel, openAgent, openTask, startNewTask } = place;
   const {
     channel,
     channelPath,
@@ -55,17 +55,6 @@ export function commandsOf(
         openTaskIn(task.channelId, task.id);
       },
     })),
-    // A phone's views are in the channel's bar; search never repeats them.
-    ...(phone ? [] : (['chat', 'board', 'team', 'files'] as const)).map(
-      (v) => ({
-        id: 'view-' + v,
-        group: '视图',
-        label: { chat: '聊天', board: '看板', team: '成员', files: '文件' }[v],
-        run: () => {
-          setView(v);
-        },
-      }),
-    ),
     // Places to go first, so a name typed finds its place before an
     // action that mentions it; then the actions.
     ...data.channels.items.map((c) => ({

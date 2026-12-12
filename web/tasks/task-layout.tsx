@@ -18,6 +18,7 @@ export function TaskLayout({
   owner,
   reviewer,
   acceptor,
+  reviewerAccepts = false,
   due = null,
   priority = null,
   topic,
@@ -35,6 +36,8 @@ export function TaskLayout({
   owner: ReactNode;
   reviewer: ReactNode;
   acceptor: ReactNode;
+  /** The reviewer is the acceptor too: one row says so, not two. */
+  reviewerAccepts?: boolean;
   /** When it is due and how much it matters; a row only when said. */
   due?: ReactNode;
   priority?: ReactNode;
@@ -46,10 +49,10 @@ export function TaskLayout({
   const phone = usePhone();
   return (
     <div className="task-layout" data-status={status}>
-      {/* Progress says where the task is; a cancelled one has none, and a
-          phone has room only for where it is. */}
-      {phone ? (
-        !fresh && <StatusChip status={status} />
+      {/* Progress says where the task is; a new one is nowhere yet, a
+          cancelled one has none, and a phone has room only for where it is. */}
+      {fresh ? null : phone ? (
+        <StatusChip status={status} />
       ) : status === 'cancelled' ? (
         <StatusChip status={status} />
       ) : (
@@ -71,10 +74,19 @@ export function TaskLayout({
           <dl className="people-list">
             <dt>负责人</dt>
             <dd>{owner}</dd>
-            <dt>审核人</dt>
-            <dd>{reviewer}</dd>
-            <dt>验收人</dt>
-            <dd>{acceptor}</dd>
+            {reviewerAccepts ? (
+              <>
+                <dt>审核并验收</dt>
+                <dd>{reviewer}</dd>
+              </>
+            ) : (
+              <>
+                <dt>审核人</dt>
+                <dd>{reviewer}</dd>
+                <dt>验收人</dt>
+                <dd>{acceptor}</dd>
+              </>
+            )}
             {due !== null && (
               <>
                 <dt>截止</dt>

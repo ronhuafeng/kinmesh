@@ -715,7 +715,7 @@ test('lost message response retries the same committed operation; real conflict 
   // Real server uniqueness conflict, not an intercepted/fabricated error response.
   await page.getByRole('link', { name: '成员', exact: true }).click();
   await page
-    .getByRole('list', { name: '团队', exact: true })
+    .getByRole('region', { name: '成员', exact: true })
     .getByRole('button', { name: '添加智能体', exact: true })
     .click();
   const form = page.getByRole('form', { name: '智能体资料' });

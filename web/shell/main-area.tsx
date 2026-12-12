@@ -55,6 +55,8 @@ export function MainArea() {
   );
   // On a phone the channel's page and its pins lead back where they came from.
   const onChannelPage = phone && (view === 'team' || view === 'pins');
+  // A channel's view is on screen, or a task over its board.
+  const inChannel = onBoardPage || (!onPage && view !== 'agent');
   return (
     <main className="workspace-main">
       <HeaderStart.Provider value={headerStart}>
@@ -145,8 +147,9 @@ export function MainArea() {
               )}
             </div>
             {/* Views stay in reach however far the conversation scrolls;
-                        they belong to a channel, so settings show none. */}
-            {!inSettings && !onChannelPage && (
+                they belong to a channel, so a page of no channel (the
+                Inbox, 项目, an agent, settings) shows none. */}
+            {inChannel && !onChannelPage && (
               <nav
                 ref={viewTabs}
                 aria-label="工作区视图"

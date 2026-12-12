@@ -2170,6 +2170,12 @@ dd {
   display: none;
   margin: 0 0 var(--space-12);
 }
+/* How many a stage holds, after its name. */
+.column-count {
+  margin-left: var(--space-4);
+  color: var(--ink-muted);
+  font-weight: var(--weight-regular);
+}
 /* What the board shows: everyone's or yours, one owner, one topic; the
  * pickers appear only when the board holds more than one to choose. */
 .board-filter {
@@ -3071,22 +3077,17 @@ a.button-link {
   border: 0;
   border-top: var(--hairline-width) solid var(--hairline-strong);
 }
-/* A message's headings: # and ## are a title, the rest the text in its
- * strong weight. A section is told by the space over it, not its size. */
+/* A message's headings are its text in the strong weight, never louder
+ * than who wrote it. A section is told by the space over it, not its size. */
 .message-text :is(h3, h4) {
   margin: var(--space-24) 0 var(--space-8);
+  font-size: inherit;
+  line-height: inherit;
   font-weight: var(--weight-strong);
+  letter-spacing: 0;
 }
 .message-text :is(h3, h4):first-child {
   margin-top: 0;
-}
-.message-text h3 {
-  font-size: var(--text-title);
-  line-height: var(--leading-tight);
-}
-.message-text h4 {
-  font-size: inherit;
-  line-height: inherit;
 }
 /* A table: hairline rows, a heavier head, scrolling sideways inside the
  * message when it is wider. */
@@ -3801,29 +3802,15 @@ button.roster-person:hover:not(:disabled) {
   font-size: var(--text-caption);
   padding: var(--hairline-width) var(--space-4);
 }
-/* Board: five stages, rounded panels of the grey canvas in one row of
- * equal height; a dot and the name, no counts. Narrow enough that all five
- * fit beside the sidebar on a laptop. */
-/* The board fills the view, its columns one equal height to the bottom. */
-@media (min-width: 576px) {
-  .view-content
-    > [role='tabpanel'][data-state='active']
-    > section:has(> .board) {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-  section > .board {
-    flex: 1;
-  }
-}
-/* All five share the width (one stage at a time below 1024 px), so the
- * board never scrolls sideways and reaches the view's bottom gutter. */
+/* Board: five stages, rounded panels of the grey canvas in one row, each as
+ * tall as what it holds; a dot and the name, no counts. Narrow enough that
+ * all five fit beside the sidebar on a laptop. All five share the width (one
+ * stage at a time below 1024 px), so the board never scrolls sideways. */
 .board {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--space-12);
-  align-items: stretch;
+  align-items: start;
   padding: var(--space-4) 0 0;
 }
 .board-column {
@@ -3836,20 +3823,6 @@ button.roster-person:hover:not(:disabled) {
   border-radius: var(--radius-lg);
   background: var(--canvas);
   position: relative;
-}
-/* Under each column, centred in the view's bottom gutter, a bar of its
- * dot's colour: together they run along the board's foot as the
- * lifecycle, the same bar a task page heads with. */
-.board-column::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(-0.5 * var(--gutter) - 2px);
-  height: 4px;
-  border-radius: var(--radius-pill);
-  /* Softer than the dot: it underlines, it doesn't call. */
-  background: color-mix(in srgb, var(--tone) 40%, transparent);
 }
 /* Awaiting your sign-off stands out, while it holds a card: an orange edge
  * and a warm tint. */
@@ -4691,6 +4664,28 @@ button.inbox-main:focus-visible::after {
   outline: none;
   box-shadow: none;
 }
+/* An empty due day reads 不设截止 in the muted ink until it is chosen. */
+.due-field {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.task-side .side-input[data-empty]:not(:focus)::-webkit-datetime-edit {
+  color: transparent;
+}
+.due-empty {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  align-items: center;
+  color: var(--ink-muted);
+  font-size: var(--text-secondary);
+  pointer-events: none;
+}
+.due-field:focus-within .due-empty {
+  display: none;
+}
 .task-side .side-input:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -4810,16 +4805,31 @@ button.inbox-main:focus-visible::after {
   display: grid;
   gap: var(--space-8);
 }
+/* A record line: the face, then what happened over when. */
 .history li {
   display: grid;
-  grid-template-columns: 3.5rem auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--hairline-width) var(--space-8);
   font-size: var(--text-secondary);
 }
+.history li > :nth-child(2) {
+  grid-row: 1 / 3;
+  align-self: start;
+}
+.history li > :nth-child(3) {
+  grid-column: 2;
+  grid-row: 1;
+}
 .history time {
+  grid-column: 2;
+  grid-row: 2;
   font-size: var(--text-caption);
   color: var(--ink-muted);
+}
+/* A PR: its title, then which it is and what GitHub says. */
+.task-pull-requests .history time {
+  display: none;
 }
 .history li > span {
   min-width: 0;
@@ -5062,17 +5072,6 @@ button.new-agent-go {
 .you-row-action button:hover:not(:disabled) {
   background: none;
   text-decoration: underline;
-}
-/* A planned row's value: a quiet bar where it will be. */
-.settings-planned .you-row > span:first-child {
-  color: var(--ink-subtle);
-}
-.skeleton {
-  display: block;
-  width: 8rem;
-  height: 0.625rem;
-  border-radius: var(--radius-pill);
-  background: var(--fill);
 }
 /* One thing in a list: its face, its name over what to know, and what can
  * be done at the end; 56 px, hairlines between. */
@@ -5716,27 +5715,6 @@ button.open-row:hover:not(:disabled) {
     color: inherit;
     font: inherit;
   }
-  /* A record line: the face, then what happened over when. */
-  .page.task-page .history li {
-    grid-template-columns: auto minmax(0, 1fr);
-    row-gap: var(--hairline-width);
-  }
-  .page.task-page .history li > :nth-child(2) {
-    grid-row: 1 / 3;
-    align-self: start;
-  }
-  .page.task-page .history li > :nth-child(3) {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .page.task-page .history time {
-    grid-column: 2;
-    grid-row: 2;
-  }
-  /* A PR: its title, then which it is and what GitHub says. */
-  .page.task-page .task-pull-requests .history time {
-    display: none;
-  }
   .page.task-page .pull-meta {
     display: flex;
     margin: var(--hairline-width) 0 0;
@@ -5872,9 +5850,16 @@ button.open-row:hover:not(:disabled) {
   .agent-head-text {
     justify-items: center;
   }
-  .agent-name {
-    justify-self: center;
-    text-align: center;
+  /* Renamed in its row: the name is the row's value, at its end. */
+  .you-row .agent-name {
+    justify-self: end;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    color: var(--ink-muted);
+    font-size: inherit;
+    font-weight: var(--weight-regular);
+    text-align: right;
   }
   /* Disabling it is a group of its own, its one row centred. */
   .agent-lifecycle {
@@ -6401,9 +6386,6 @@ dialog.sheet::backdrop {
 .sidebar nav :is(button, a).settings-nav-item[aria-current='page'] {
   background: var(--hover);
 }
-.sidebar nav :is(button, a).settings-nav-item[data-planned] {
-  color: var(--ink-subtle);
-}
 .settings-body {
   gap: var(--space-32);
   /* The first heading centres on the map's 设置 row beside it. */
@@ -6436,14 +6418,6 @@ dialog.sheet::backdrop {
 .channel-files {
   max-width: var(--reading);
   padding-top: var(--space-12);
-}
-/* 即将推出: each planned section a group, as the working ones are. */
-.settings-planned {
-  display: grid;
-  gap: var(--space-32);
-}
-.settings-planned .you-row {
-  color: var(--ink-subtle);
 }
 /* People, channels and agents as rows: a face, a name, then what to know. */
 /* A T3 pairing code: the code large enough to read out or type, when it
@@ -6510,9 +6484,6 @@ dialog.sheet::backdrop {
 }
 .settings-list :is(button, a) .icon {
   color: var(--ink-muted);
-}
-.settings-list :is(button, a)[data-planned] {
-  color: var(--ink-subtle);
 }
 
 /* ------------------------------------------------------------------
@@ -6604,17 +6575,16 @@ dialog.sheet::backdrop {
     align-items: center;
     gap: var(--space-4);
     padding-bottom: var(--space-8);
+    color: var(--ink-muted);
+    font-size: var(--text-caption);
+    text-decoration: none;
   }
-  .settings-list .settings-me h2 {
+  .settings-list .settings-me strong {
     margin: var(--space-8) 0 0;
     color: var(--ink);
     font-size: var(--text-title);
+    font-weight: var(--weight-strong);
     line-height: var(--leading-tight);
-  }
-  .settings-list .settings-me p {
-    margin: 0;
-    color: var(--ink-muted);
-    font-size: var(--text-caption);
   }
   .settings-count {
     margin-left: auto;
@@ -6956,16 +6926,6 @@ dialog.sheet::backdrop {
   .message-text :is(li, blockquote) > :is(ul, ol, p, pre):last-child,
   .message-text > :last-child {
     margin-bottom: 0;
-  }
-  .message-text :is(h3, h4) {
-    margin: var(--space-24) 0 var(--space-8);
-    font-size: var(--text-title);
-    line-height: var(--leading-tight);
-    font-weight: var(--weight-strong);
-    letter-spacing: -0.01em;
-  }
-  .message-text :is(h3, h4):first-child {
-    margin-top: 0;
   }
   /* A rule before a heading says what the space over it already does. */
   .message-text hr {

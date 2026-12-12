@@ -38,25 +38,19 @@ export async function createChannel(page: Page, name: string) {
     page.getByRole('heading', { name: '# ' + name, exact: true }),
   ).toBeVisible();
 }
-const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/**
- * An agent's tile on the Team gallery; it opens the agent's page. Its name
- * and presence are separate spans, which Chromium may join without a space.
- */
+/** An agent's row among the channel's members; it opens the agent's page. */
 export function agentRow(page: Page, name: string) {
   return page
-    .getByRole('list', { name: '团队', exact: true })
-    .getByRole('button', {
-      name: new RegExp('^' + literal(name) + '\\s*(在线|离线)$'),
-    });
+    .getByRole('region', { name: '成员', exact: true })
+    .getByRole('button', { name, exact: true });
 }
 /** Registered from a channel, an agent joins it, and its page opens. */
 export async function register(page: Page, name: string, role: string) {
   await page.getByRole('link', { name: '成员', exact: true }).click();
-  // The last tile adds an agent (the sidebar's own "添加智能体" is outside the
-  // gallery).
+  // The channel's members end in 添加智能体 (the sidebar's own is outside
+  // them).
   await page
-    .getByRole('list', { name: '团队', exact: true })
+    .getByRole('region', { name: '成员', exact: true })
     .getByRole('button', { name: '添加智能体', exact: true })
     .click();
   const form = page.getByRole('form', { name: '智能体资料' });

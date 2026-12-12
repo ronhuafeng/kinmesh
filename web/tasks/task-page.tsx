@@ -137,6 +137,10 @@ export function TaskPage({
           owner={<MemberChip member={task.state.owner} data={data} />}
           reviewer={<MemberChip member={task.state.reviewer} data={data} />}
           acceptor={<MemberChip member={acceptor} data={data} />}
+          reviewerAccepts={
+            task.state.reviewer?.kind === 'human' &&
+            task.state.reviewer.id === task.acceptorHumanId
+          }
           due={
             task.due && (
               <SideValue icon={<DueIcon />}>

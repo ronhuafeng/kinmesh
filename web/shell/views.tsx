@@ -45,7 +45,6 @@ export function Views() {
     looking,
     pageAgent,
     loadedPlace,
-    phone,
   } = useScreen();
   const { openMessageIn, openTaskIn, openDirect, incoming, refresh } =
     useActions();
@@ -170,13 +169,13 @@ export function Views() {
           )}
         </Tabs.Content>
         <Tabs.Content value="team">
-          {phone && channel ? (
+          {/* A channel's page: who is in it, then how it is set. */}
+          {channel ? (
             <ChannelPage />
           ) : (
             <Team
               data={data}
               channelPath={channelPath}
-              channelName={channel?.name ?? ''}
               onDone={refresh}
               openAgent={openAgent}
               openPerson={openDirect}

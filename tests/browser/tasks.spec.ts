@@ -538,6 +538,10 @@ test('find in page reaches a task in a stage a narrow board isn’t showing', as
   await backToBoard(page);
   await page.setViewportSize({ width: 800, height: 900 });
   const stages = page.getByRole('group', { name: '阶段' });
+  // Each stage says how many it holds.
+  await expect(
+    stages.getByRole('button', { name: /^待开始\s*1$/ }),
+  ).toBeVisible();
   await stages.getByRole('button', { name: '已完成' }).click();
   const proposed = page.locator('.board-column[aria-label="待开始"]');
   await expect(proposed).toHaveAttribute('hidden', 'until-found');

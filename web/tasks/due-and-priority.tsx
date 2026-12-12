@@ -141,17 +141,31 @@ function DueChoice({ due }: { due: string | null }) {
 /** The due day: on a phone a row of days people mean, else the date field. */
 function Due({ due }: { due: string | null }) {
   const phone = usePhone();
+  // Empty, the field says so in words, as a person picker says 选择…,
+  // not in the browser's 年/月/日.
+  const [empty, setEmpty] = useState(!due);
   return phone ? (
     <DueChoice due={due} />
   ) : (
     <SideValue icon={<DueIcon />}>
-      <input
-        type="date"
-        name="due"
-        aria-label="截止日期"
-        className="side-input"
-        defaultValue={due ?? ''}
-      />
+      <span className="due-field">
+        <input
+          type="date"
+          name="due"
+          aria-label="截止日期"
+          className="side-input"
+          defaultValue={due ?? ''}
+          data-empty={empty ? 'true' : undefined}
+          onInput={(e) => {
+            setEmpty(e.currentTarget.value === '');
+          }}
+        />
+        {empty && (
+          <span className="due-empty" aria-hidden="true">
+            不设截止
+          </span>
+        )}
+      </span>
     </SideValue>
   );
 }
