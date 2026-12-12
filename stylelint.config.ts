@@ -31,6 +31,13 @@ export default {
         'inherit',
         '/^calc\\(var\\(--size\\) \\* [0-9.]+\\)$/',
       ],
+      // Type is the tokens' sizes and faces.
+      'font-size': [
+        '/^var\\(--text-[a-z-]+\\)$/',
+        'inherit',
+        '/^calc\\(var\\(--size\\) \\* [0-9.]+\\)$/',
+      ],
+      'font-family': ['/^var\\(--(font|mono|mono-block)\\)$/', 'inherit'],
     },
     'kinmesh/token-policy': {
       tokens,

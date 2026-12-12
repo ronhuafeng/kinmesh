@@ -6,6 +6,11 @@ import stylelint, { type PostcssResult, type Rule } from 'stylelint';
  * structural (a size, a gutter: no colour or shape of its own), an alias of a
  * token, or a named theme effect; it never hides a raw colour, shadow or
  * shape. Every `var()` names something that exists.
+ *
+ * The same holds for space and time: a margin, a padding or a gap is made of
+ * the space tokens, and a transition or an animation runs for a duration
+ * token, on a curve the tokens name. A custom property that holds a raw
+ * length or time cannot supply either.
  */
 const ruleName = 'kinmesh/token-policy';
 const messages = stylelint.utils.ruleMessages(ruleName, {
@@ -16,10 +21,55 @@ const messages = stylelint.utils.ruleMessages(ruleName, {
     `${property} hides a raw colour, shadow or shape: make it a token in tokens/.`,
   structural: (name: string) =>
     `${name} is structural and cannot supply a colour, shadow or shape.`,
+  space: (property: string, raw: string) =>
+    `${property} has the raw space ${raw}: use a --space token from tokens/.`,
+  spaceHidden: (property: string, name: string) =>
+    `${property} takes its space from ${name}, which holds a raw length: build it from the --space tokens.`,
+  time: (property: string, raw: string) =>
+    `${property} has the raw time ${raw}: use a --dur token from tokens/.`,
+  timeHidden: (property: string, name: string) =>
+    `${property} takes its time from ${name}, which holds a raw time: build it from the --dur tokens.`,
+  curve: (property: string) =>
+    `${property} has a raw curve: use an easing token from tokens/.`,
 });
 
 const VISUAL =
   /^(?:color|background(?:-color)?|border(?:-[a-z]+)*-color|border(?:-[a-z]+)*-radius|box-shadow|outline-color|fill|stroke|caret-color|text-decoration-color|accent-color)$/;
+
+/** What stands between or around things: made of the space tokens. */
+const SPACE =
+  /^(?:(?:scroll-)?(?:margin|padding)(?:-[a-z]+)*|(?:row-|column-)?gap)$/;
+/** What moves: for a duration token, on a curve the tokens name. */
+const TIME = /^(?:transition|animation)(?:-[a-z]+)*$/;
+
+/** A value with every `var(--name)` and `env(name)` taken out of it. */
+function withoutReferences(value: string): string {
+  return value
+    .replace(/\bvar\(\s*--[a-z0-9-]+\s*\)/gi, ' ')
+    .replace(/\benv\(\s*[a-z-]+\s*\)/gi, ' ');
+}
+
+/** The lengths a value states itself, other than nothing at all. */
+export function rawLengths(value: string): string[] {
+  return [
+    ...withoutReferences(value).matchAll(
+      /(?<![\w.#-])-?(?:\d+\.?\d*|\.\d+)(?:px|rem|em|ch|ex|vh|vw|dvh|dvw|svh|lvh|vmin|vmax)\b/gi,
+    ),
+  ]
+    .map((match) => match[0])
+    .filter((length) => parseFloat(length) !== 0);
+}
+
+/** The times a value states itself, other than none. */
+export function rawTimes(value: string): string[] {
+  return [
+    ...withoutReferences(value).matchAll(
+      /(?<![\w.#-])(?:\d+\.?\d*|\.\d+)m?s\b/gi,
+    ),
+  ]
+    .map((match) => match[0])
+    .filter((time) => parseFloat(time) !== 0);
+}
 
 export interface PolicyOptions {
   /** Every custom property `web/shared/tokens.css` defines. */
@@ -66,8 +116,14 @@ const rule: Rule<PolicyOptions> =
     ]);
     const aliases = new Set<string>();
     const structural = new Set<string>();
+    const sized = new Set<string>();
+    const timed = new Set<string>();
     root.walkDecls((decl) => {
       if (!decl.prop.startsWith('--')) return;
+      if (!generated.has(decl.prop) && !effects.has(decl.prop)) {
+        if (rawLengths(decl.value).length > 0) sized.add(decl.prop);
+        if (rawTimes(decl.value).length > 0) timed.add(decl.prop);
+      }
       if (generated.has(decl.prop))
         stylelint.utils.report({
           ruleName,
@@ -88,8 +144,27 @@ const rule: Rule<PolicyOptions> =
         });
     });
     root.walkDecls((decl) => {
-      for (const match of decl.value.matchAll(/var\(\s*(--[A-Za-z0-9-]+)/g)) {
-        const name = match[1] ?? '';
+      const report = (message: string) => {
+        stylelint.utils.report({ ruleName, result, node: decl, message });
+      };
+      const names = [...decl.value.matchAll(/var\(\s*(--[A-Za-z0-9-]+)/g)].map(
+        (match) => match[1] ?? '',
+      );
+      if (SPACE.test(decl.prop)) {
+        for (const raw of rawLengths(decl.value))
+          report(messages.space(decl.prop, raw));
+        for (const name of names)
+          if (sized.has(name)) report(messages.spaceHidden(decl.prop, name));
+      }
+      if (TIME.test(decl.prop)) {
+        for (const raw of rawTimes(decl.value))
+          report(messages.time(decl.prop, raw));
+        for (const name of names)
+          if (timed.has(name)) report(messages.timeHidden(decl.prop, name));
+        if (/\b(?:cubic-bezier|steps|linear)\(/i.test(decl.value))
+          report(messages.curve(decl.prop));
+      }
+      for (const name of names) {
         if (generated.has(name) || aliases.has(name) || effects.has(name))
           continue;
         if (structural.has(name)) {
