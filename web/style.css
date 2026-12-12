@@ -3992,25 +3992,6 @@ button.roster-person:hover:not(:disabled) {
   flex: 1;
   min-width: 0;
 }
-.mine-toggle {
-  flex: none;
-  margin: 0 0 var(--space-12);
-  padding: var(--space-4) var(--space-12);
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--fill);
-  color: var(--ink);
-  font-size: var(--text-secondary);
-  font-weight: var(--weight-regular);
-}
-.mine-toggle:hover:not(:disabled) {
-  background: var(--fill);
-}
-.mine-toggle[aria-pressed='true'],
-.mine-toggle[aria-pressed='true']:hover:not(:disabled) {
-  background: var(--ink);
-  color: var(--paper);
-}
 /* The people in a channel follow it after a line, not a heading, spaced as
  * the channels' heading is: the sidebar's gap above; below, the heading's
  * margin and the 1px gap of the channel list. */
@@ -6637,6 +6618,82 @@ dialog.sheet::backdrop {
   .settings-count {
     margin-left: auto;
     color: var(--ink-muted);
+  }
+  /* A phone's board: 全部 or 我的 over the stages, each a group; a task's
+   * line under its title says what it asks of you, in the primary colour,
+   * then who has it and when it is due, red once late. */
+  .phone-board {
+    padding-bottom: calc(var(--space-48) * 2);
+  }
+  .phone-board .board-row .list-row-main {
+    min-height: calc(var(--space-48) + var(--space-8));
+  }
+  .phone-board .list-row-detail {
+    font-size: var(--text-caption);
+  }
+  .phone-board .list-row-detail > span + span::before {
+    content: ' · ';
+  }
+  .phone-board .board-ask {
+    color: var(--primary);
+  }
+  .phone-board [data-late] {
+    color: var(--danger);
+  }
+  .phone-board .board-more {
+    color: var(--primary);
+  }
+  /* 新任务 floats at the foot, where a thumb is. */
+  .board-new {
+    position: fixed;
+    right: var(--space-16);
+    bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    height: var(--space-48);
+    padding: 0 var(--space-20) 0 var(--space-16);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--primary);
+    box-shadow: var(--elev-2);
+    color: var(--on-primary);
+    font-size: var(--text-body-phone);
+    font-weight: var(--weight-strong);
+  }
+  /* A phone's Inbox is written on the page: a face, what it is in the
+   * reading size, who · where · when under it, and its fix under that. */
+  .inbox-list {
+    border-top: 0;
+  }
+  .inbox-row {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-4) var(--space-12);
+    padding: var(--space-12) 0;
+    border-bottom: 0;
+    background:
+      linear-gradient(var(--hairline), var(--hairline))
+        calc(var(--space-32) + var(--space-12)) 100% / 100%
+        var(--hairline-width) no-repeat;
+  }
+  /* A decision's or a problem's mark stands in the gutter. */
+  .inbox-row::before {
+    left: calc(-1 * var(--space-12));
+  }
+  .inbox-row:last-child {
+    background: none;
+  }
+  .inbox-what {
+    font-size: var(--text-body-phone);
+    font-weight: var(--weight-regular);
+  }
+  .inbox-fix {
+    color: var(--primary);
+  }
+  /* Nothing there sits a third of the way down the screen. */
+  .empty-state {
+    padding: 22svh 0 0;
   }
   .page.grouped .settings-group > :not(.settings-group-title) {
     border-inline: var(--hairline-width) solid var(--hairline);

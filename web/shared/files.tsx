@@ -1,3 +1,4 @@
+import { Empty } from './empty.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { TeamFile } from '../../src/domain/communication.js';
@@ -127,14 +128,7 @@ export function Files({
   );
   if (files === null) return failed ? retry : null;
   if (files.length === 0)
-    return (
-      <div className="empty-state">
-        <span className="empty-state-mark" aria-hidden="true">
-          <FileIcon size={24} />
-        </span>
-        <p>还没有文件。</p>
-      </div>
-    );
+    return <Empty mark={<FileIcon size={24} />}>还没有文件。</Empty>;
   const channelName = (id: string) =>
     data.channels.items.find((c) => c.id === id)?.name ?? '频道';
   return (

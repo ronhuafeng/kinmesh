@@ -17,6 +17,7 @@ import {
   Folders,
   Hash,
   Inbox,
+  Kanban,
   Globe,
   Keyboard,
   Lock,
@@ -70,6 +71,8 @@ export const PowerIcon = icon(Power);
 /** The sidebar: opens and closes it. */
 export const SidebarIcon = icon(PanelLeft);
 export const PlusIcon = icon(Plus);
+/** A channel's tasks, on the board. */
+export const BoardIcon = icon(Kanban);
 /** Confirm: go ahead with what was typed. */
 export const ArrowIcon = icon(ArrowRight);
 /** Send a message: up, into the conversation. */
