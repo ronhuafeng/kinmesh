@@ -8,6 +8,20 @@ export function shortTime(iso: string) {
       : { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' },
   );
 }
+/** The day something happened ("11月18日"), or its time if today. */
+export function shortDay(iso: string, now = new Date()) {
+  const date = new Date(iso);
+  if (date.toDateString() === now.toDateString())
+    return date.toLocaleTimeString('zh-CN', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  return date.toLocaleDateString('zh-CN', {
+    ...(date.getFullYear() === now.getFullYear() ? {} : { year: 'numeric' }),
+    month: 'short',
+    day: 'numeric',
+  });
+}
 /** The time of day alone ("09:41"), where the day is said around it. */
 export function clockTime(iso: string) {
   return new Date(iso).toLocaleTimeString('zh-CN', {
