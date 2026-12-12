@@ -86,20 +86,16 @@ export function screenOf(
         ? 'page'
         : view;
   /**
-   * Where a phone is: Home (the channels and the team), a channel, a page
-   * pushed over it, or a page reached from the bottom tabs. A wider screen
-   * shows them side by side and ignores this.
+   * Where a phone is: Home (the channels and the team), a channel, or a
+   * page pushed over them. A wider screen shows them side by side and
+   * ignores this.
    */
   const screen =
-    focus?.kind === 'inbox' ||
-    (focus?.kind === 'settings' && focus.section === '') ||
-    focus?.kind === 'search'
-      ? 'tab'
-      : onPage || view === 'agent'
-        ? 'page'
-        : !selection.channel
-          ? 'home'
-          : 'channel';
+    onPage || view === 'agent'
+      ? 'page'
+      : !selection.channel
+        ? 'home'
+        : 'channel';
   // How loud the open channel is for you, changed from search.
   const channelLevel = channel ? levelOf(data, channel.id) : 'default';
   // A public channel opened without joining it: there to read.

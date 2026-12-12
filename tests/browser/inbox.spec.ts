@@ -362,7 +362,7 @@ test('a week before T3’s sign-in ends anyone reconnects it from the Inbox; onc
  * Proves the screen reader hears an Inbox row as the screen shows it, what
  * it asks and where, and the phone's Inbox tab with its count.
  */
-test('an Inbox row and the phone’s Inbox tab are named as they are shown', async ({
+test('an Inbox row and the phone’s Inbox button are named as they are shown', async ({
   page,
   hub,
 }) => {
@@ -404,7 +404,14 @@ test('an Inbox row and the phone’s Inbox tab are named as they are shown', asy
   await expect(row.getByRole('button').first()).toHaveAccessibleName(
     what + ' #general',
   );
+  // On a phone the Inbox has the screen, and opens first while something
+  // waits; back from it is Home, which says how many do.
   await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(hub.origin);
+  await page
+    .getByRole('region', { name: '收件箱' })
+    .getByRole('button', { name: '返回', exact: true })
+    .click();
   await expect(
     page
       .getByRole('navigation', { name: '位置' })

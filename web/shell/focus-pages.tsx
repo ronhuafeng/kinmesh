@@ -138,7 +138,7 @@ export function FocusPages() {
         />
       )}
       {phone && focus?.kind === 'search' && (
-        <Page label="搜索" onClose={closeFocus} bar={false}>
+        <Page label="搜索" onClose={closeFocus} tabLeadsBack>
           <SearchPage
             commands={commands}
             remote={remote}

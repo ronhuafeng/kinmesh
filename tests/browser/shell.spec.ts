@@ -190,27 +190,27 @@ test('real workspace onboarding, mentions and reconnect on a phone', async ({
     page.getByRole('link', { name: '成员', exact: true }),
   ).toHaveAttribute('aria-current', 'page');
   await expect(agentRow(page, 'Ada')).toBeVisible();
-  // Back leads Home: the channels as conversations, and no gallery.
+  // Back leads Home: the channels as conversations, and no gallery. What
+  // waits on you, search and what is about you float at its foot.
   await page.getByRole('button', { name: '返回', exact: true }).click();
   const places = page.getByRole('navigation', { name: '位置' });
-  await expect(places.getByRole('button', { name: '频道' })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
+  await expect(places.getByRole('button', { name: /^收件箱/ })).toBeVisible();
   await expect(
     page.getByRole('list', { name: '团队', exact: true }),
   ).toHaveCount(0);
-  // Search is a tab of its own: the field waits at the bottom, just above
-  // the tabs, ready to type in, and Esc goes back.
+  // Search has the screen: the field waits at its foot, ready to type in,
+  // under a bar that leads back, and Esc goes back too.
   await places.getByRole('button', { name: '搜索', exact: true }).click();
   const search = page.getByRole('combobox', { name: /搜索/ });
   await expect(search).toBeFocused();
-  const [field, tabs] = await Promise.all([
-    search.boundingBox(),
-    places.boundingBox(),
-  ]);
-  expect(field && tabs && field.y + field.height <= tabs.y).toBe(true);
-  expect(field && tabs && tabs.y - (field.y + field.height) < 24).toBe(true);
+  await expect(places).toBeHidden();
+  const field = await search.boundingBox();
+  expect(field && field.y + field.height <= 1000).toBe(true);
+  expect(field && 1000 - (field.y + field.height) < 24).toBe(true);
+  await page.getByRole('button', { name: '返回', exact: true }).click();
+  await expect(search).toBeHidden();
+  await places.getByRole('button', { name: '搜索', exact: true }).click();
+  await expect(search).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(search).toBeHidden();
   // A choice goes there and leaves search.

@@ -45,12 +45,7 @@ export function ProjectsPage({
   const now = useMinute();
   const projects = useProjects(data.team.id);
   return (
-    <Page
-      label="项目"
-      onClose={onClose}
-      className="projects grouped"
-      tabLeadsBack
-    >
+    <Page label="项目" onClose={onClose} className="projects" tabLeadsBack>
       {projects === null ? (
         <Nothing>现在读不到 T3。</Nothing>
       ) : projects?.items.length === 0 ? (

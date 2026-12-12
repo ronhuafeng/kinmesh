@@ -134,7 +134,7 @@ export function InboxPage({
       fix: <ReconnectT3 teamId={data.team.id} renewal={t3} onDone={onDone} />,
     });
   return (
-    <Page label="收件箱" onClose={onClose} className="inbox" bar={false}>
+    <Page label="收件箱" onClose={onClose} className="inbox" tabLeadsBack>
       {items.length === 0 ? (
         <div className="empty-state">
           <span className="empty-state-mark" aria-hidden="true">

@@ -414,13 +414,10 @@ export function SearchPage({
       const keyboard = view
         ? Math.max(0, window.innerHeight - view.height - view.offsetTop)
         : 0;
-      // With no keyboard, the field sits just above the tabs.
-      const tabs =
-        document.querySelector('.phone-tabs')?.getBoundingClientRect().height ??
-        0;
+      // With no keyboard, the field sits at the screen's foot.
       page.current?.style.setProperty(
         '--search-bottom',
-        String(keyboard > 0 ? keyboard : tabs) + 'px',
+        String(keyboard) + 'px',
       );
     };
     place();
