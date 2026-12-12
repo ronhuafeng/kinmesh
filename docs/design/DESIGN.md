@@ -348,14 +348,14 @@ Every text colour reaches 4.5:1 on the surface it sits on, light and dark.
 ## Layout
 
 - Every margin, padding and gap is a `spacing` token or a sum of them; a hairline
-  where a line's width is meant. On touch every target takes a finger's 44 px.
+  where a line's width is meant. On touch every target takes `--target-touch`.
 - Every view starts on the main area's gutter. A conversation is `--conversation`
   wide, its prose held to `--reading`; a page is `--reading`; the board takes the
   whole width. All are fluid below their width.
 
 ### Phone
 
-Below 576 px the places stack instead of sitting side by side, and every screen is
+On a phone the places stack instead of sitting side by side, and every screen is
 designed for the phone as itself:
 
 1. **One page colour, named in the bar.** The bar is the page itself: a round way

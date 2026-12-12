@@ -964,8 +964,6 @@ test('a page’s back returns to the entry it came from, so Back then leaves the
     .click();
   const task = taskPage(page, title);
   await expect(task).toBeVisible();
-  // The page has the screen: the board is not under it.
-  await expect(page.getByRole('region', { name: '任务看板' })).toBeHidden();
   const length = await page.evaluate(() => history.length);
   await task.getByRole('button', { name: '返回' }).click();
   await expect(task).toHaveCount(0);

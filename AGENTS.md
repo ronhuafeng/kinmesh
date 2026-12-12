@@ -43,6 +43,8 @@ browser. Reusable visual values (colour, type, radius, spacing, elevation, motio
 design tokens in [tokens/](tokens), the one authority: they generate the stylesheet's
 custom properties and DESIGN.md's token frontmatter, and neither is edited by hand.
 What a screen does is its code and the tests that prove it; no document restates it.
+A design rule enters DESIGN.md only when the product owner states or confirms it. A
+style meant for one width lives inside that width's media query.
 
 ## Checks
 
@@ -79,7 +81,8 @@ Pull requests merge by rebase only, after both required checks pass.
    issue-history notes — goes in GitHub issues, never in the repository. Once a
    feature ships, its design and ADR left in the repository become maintenance debt.
 3. Each fact has one owning document (below). A change in behaviour updates the owning
-   document in the same change; everywhere else links to it and never restates it.
+   document in the same change; everywhere else links to it and never restates it. A
+   document holds only what no code, test or other document already defines.
 4. Docs describe the present: no "previously", no issue or PR numbers, no dated
    evidence.
 
