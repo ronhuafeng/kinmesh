@@ -83,11 +83,36 @@ export function useOffered(teamId: string) {
   return { providers, search, setSearch };
 }
 
+/** T3's names for what a model can be told, as words. */
+const OPTION_LABELS: Record<string, string> = {
+  reasoningEffort: '推理强度',
+  serviceTier: '服务等级',
+  interactionMode: '交互方式',
+};
+/**
+ * An option's name as words: the ones known in Chinese, any other split at
+ * its capitals ("contextWindow" → "Context window").
+ */
+export function optionLabel(id: string) {
+  const known = OPTION_LABELS[id];
+  if (known) return known;
+  const words = id
+    .replace(/([a-z\d])([A-Z])/g, '$1 $2')
+    .replace(/[_-]+/g, ' ')
+    .toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+const MODES = [
+  { id: 'default', label: '默认' },
+  { id: 'plan', label: '先出计划' },
+];
+const modeLabel = (mode: string) =>
+  MODES.find((m) => m.id === mode)?.label ?? mode;
 /**
  * What the agent runs on, as rows of its facts: the model, from every
  * provider of T3 (one T3 can't run listed with T3's constraint, not to be
- * chosen), then each option T3 reports for that model and its
- * `interactionMode`, all in T3's own words. A choice applies as it is made.
+ * chosen), then each option T3 reports for that model and how it works,
+ * each named in words and valued in T3's. A choice applies as it is made.
  */
 export function RuntimeRows({
   agent,
@@ -150,11 +175,13 @@ export function RuntimeRows({
             (providers === null ? '正在询问 T3…' : '现在连不上 T3')}
         </Row>
         {chosen.map((o) => (
-          <Row key={o.id} label={o.id}>
+          <Row key={o.id} label={optionLabel(o.id)}>
             {String(o.value)}
           </Row>
         ))}
-        {mode !== 'default' && <Row label="interactionMode">{mode}</Row>}
+        {mode !== 'default' && (
+          <Row label={optionLabel('interactionMode')}>{modeLabel(mode)}</Row>
+        )}
       </>
     );
   const listed = providers.some((p) =>
@@ -218,7 +245,7 @@ export function RuntimeRows({
           const [only] = o.values;
           if (o.values.length === 1 && only !== undefined)
             return (
-              <Row key={o.id} label={o.id}>
+              <Row key={o.id} label={optionLabel(o.id)}>
                 {String(only)}
               </Row>
             );
@@ -226,7 +253,7 @@ export function RuntimeRows({
           return (
             <SelectRow
               key={o.id}
-              label={o.id}
+              label={optionLabel(o.id)}
               options={[
                 // An option T3 names no default for is T3's to settle
                 // until one is chosen.
@@ -254,15 +281,15 @@ export function RuntimeRows({
         })}
       {connected && prefs.providerId && prefs.modelId && (
         <SelectRow
-          label="interactionMode"
-          options={[
-            { id: 'default', label: 'default' },
-            { id: 'plan', label: 'plan' },
-          ]}
+          label={optionLabel('interactionMode')}
+          options={MODES}
           value={mode}
           disabled={!permitted || busy}
-          onChoose={(interactionMode) => {
-            tune({ options: chosen, interactionMode });
+          onChoose={(id) => {
+            tune({
+              options: chosen,
+              interactionMode: id === 'plan' ? 'plan' : 'default',
+            });
           }}
         />
       )}

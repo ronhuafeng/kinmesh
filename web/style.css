@@ -6753,6 +6753,51 @@ dialog.sheet::backdrop {
   .inbox-fix {
     color: var(--primary);
   }
+  /* A row's one action at its end (恢复, 加入) is a word in the primary
+   * colour, as every row's is. */
+  .page.grouped .list-row-end .action-form button[type='submit'] {
+    min-height: var(--target-touch);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--primary);
+    font-size: var(--text-body-phone);
+    font-weight: var(--weight-regular);
+  }
+  /* Signing in on a phone: the brand and the display title at the top,
+   * the one way in full width at the thumb, nothing boxed. */
+  .auth-shell {
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: start;
+    align-content: stretch;
+    gap: var(--space-24);
+    padding: var(--space-48) var(--space-20)
+      calc(var(--space-20) + env(safe-area-inset-bottom));
+  }
+  .auth-intro .brand {
+    margin-bottom: var(--space-32);
+  }
+  .auth-card {
+    padding: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .auth-card h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .auth-card > a.button {
+    justify-self: stretch;
+    display: grid;
+    place-items: center;
+    min-height: var(--space-48);
+    border-radius: var(--radius-pill);
+    font-size: var(--text-body-phone);
+  }
   /* Nothing there sits a third of the way down the screen. */
   .empty-state {
     padding: 22svh 0 0;
