@@ -358,7 +358,9 @@ Check a change against these before it ships.
 20. Redesigns may explore with Google Stitch; these principles filter what it
     proposes, so leave out what the generator invents (step numbers, counts, shortcut
     hints, navigation repeated in the page).
-21. Verify UI in a real browser: screenshot it and measure the boxes.
+21. Verify UI in a real browser: screenshot it and measure the boxes, at every width
+    the change reaches — a phone, a tablet held upright, a wide tablet with a page
+    beside the board, a desktop — with a page open as well as without.
 
 ## Colors
 
@@ -1136,10 +1138,13 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
 ### Icons
 
 One maintained set, Lucide (`lucide-react`, pinned), wrapped in
-[web/icons.tsx](../../web/icons.tsx) so every icon is drawn the same way: in the text
+[web/shared/icons.tsx](../../web/shared/icons.tsx) so every icon is drawn the same way: in the text
 colour, a 1.5 px non-scaling stroke, at 16 px inline, 20 px in bars and headers, 24 px
 for a phone's tabs and large marks. Icons are decorative; the control carries the
-accessible name.
+accessible name. No glyph is the browser's: a picker is `Select`, with the set's
+chevron; a date field has no calendar button (the set's calendar marks it, and the
+field opens the browser's calendar when clicked); a search field has no clear button
+(Esc clears it). The lint rejects a bare `<select>`.
 
 ### Scrollbars
 
