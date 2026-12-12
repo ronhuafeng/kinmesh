@@ -15,6 +15,8 @@ import { CopyButton } from '../shared/copy-button.js';
 import { DeliveryLine, type DeliveryView } from '../shared/deliveries.js';
 import { ReactButton, Reactions } from './reactions.js';
 import { EditMessage, WithdrawButton } from './message-edit.js';
+import { MessageSheet } from './message-sheet.js';
+import { usePhone } from '../shared/screen-size.js';
 import type { Outgoing } from './outbox.js';
 import type { ChatMessage } from './chat-message.js';
 
@@ -128,6 +130,8 @@ export function MessageFiles({
 /** What a message row can do; one object for all rows (`Chat`). */
 export interface RowActions {
   choose: (id: string) => void;
+  /** No message chosen any more: its sheet has closed. */
+  dismiss: () => void;
   open: (id: string) => void;
   reply: (id: string) => void;
   pin: (id: string, on: boolean) => void;
@@ -234,6 +238,8 @@ export const MessageRow = memo(function MessageRow({
   act,
 }: RowProps) {
   const [editing, setEditing] = useState(false);
+  // A phone acts on a message from a sheet; elsewhere its actions sit by it.
+  const phone = usePhone();
   // What its author just saved shows at once, until the workspace has it.
   const [changed, setChanged] = useState<ChatMessage | null>(null);
   const m =
@@ -423,7 +429,46 @@ export const MessageRow = memo(function MessageRow({
           )}
           {o === undefined
             ? !withdrawn &&
-              !editing && (
+              !editing &&
+              (phone ? (
+                // Only the chosen message holds its sheet.
+                chosen && (
+                  <MessageSheet
+                    open
+                    path={path}
+                    link={
+                      window.location.origin +
+                      '/?channel=' +
+                      m.channelId +
+                      '&message=' +
+                      m.id
+                    }
+                    text={m.body.trim() === '' ? '' : answerOnly(m.body, reply)}
+                    mine={reactions
+                      .filter((r) => r.humanIds.includes(data.human.id))
+                      .map((r) => r.emoji)}
+                    pinned={pinned}
+                    own={mine}
+                    canWithdraw={mine && m.attachments.length === 0}
+                    permitted={permitted}
+                    onClose={act.dismiss}
+                    onReply={() => {
+                      act.reply(m.id);
+                    }}
+                    onPin={() => {
+                      act.pin(m.id, !pinned);
+                    }}
+                    onMakeTask={() => {
+                      act.makeTask(m);
+                    }}
+                    onEdit={() => {
+                      setEditing(true);
+                    }}
+                    onWithdrawn={saved}
+                    onDone={act.done}
+                  />
+                )
+              ) : (
                 <div className="message-actions">
                   {/* As written: its Markdown, never a reply's provenance. */}
                   {m.body.trim() !== '' && (
@@ -501,7 +546,7 @@ export const MessageRow = memo(function MessageRow({
                     />
                   )}
                 </div>
-              )
+              ))
             : o.failed && (
                 // It stays where it was written, to be sent again with
                 // the same key (posted once, whatever happened) or let go.
