@@ -65,14 +65,11 @@ export function useOlderTasks(path: string, first: string | null) {
 export function TaskCard({
   task,
   data,
-  open,
   href,
   onOpen,
 }: {
   task: Task;
   data: WorkspaceSnapshot;
-  /** Its page is open beside the board. */
-  open: boolean;
   /** Its page's address. */
   href: string;
   onOpen: () => void;
@@ -81,7 +78,6 @@ export function TaskCard({
   const today = useToday();
   return (
     <article
-      data-open={open ? 'true' : undefined}
       className="task-card"
       ref={(el) => {
         // Lets a status change travel between columns as one element.
@@ -145,7 +141,7 @@ export function Board({
   /** A task page's address. */
   taskHref: (id: string) => string;
   onNewTask: () => void;
-  /** The task whose page is open, beside the board on a wide tablet. */
+  /** The task whose page is open beside the board, lit in the list. */
   openId?: string | null;
   /** A task's page (open or new) shares the screen with the board. */
   beside?: boolean;
@@ -301,7 +297,6 @@ export function Board({
                   key={task.id}
                   task={task}
                   data={data}
-                  open={task.id === openId}
                   href={taskHref(task.id)}
                   onOpen={() => {
                     openTask(task.id);
