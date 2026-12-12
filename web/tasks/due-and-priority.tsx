@@ -160,6 +160,15 @@ function Due({ due }: { due: string | null }) {
           onInput={(e) => {
             setEmpty(e.currentTarget.value === '');
           }}
+          // The calendar glyph beside it is the field's own mark, so the
+          // field itself opens the browser's calendar.
+          onClick={(e) => {
+            try {
+              e.currentTarget.showPicker();
+            } catch {
+              // Without a click to answer, the field is still typed in.
+            }
+          }}
         />
         {empty && (
           <span className="due-empty" aria-hidden="true">

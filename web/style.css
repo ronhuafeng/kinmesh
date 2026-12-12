@@ -361,6 +361,13 @@ select:disabled {
   color: var(--ink-subtle);
   pointer-events: none;
 }
+/* No glyph is the browser's: a date field opens its calendar when clicked,
+ * beside the icon set's mark, and a search field clears with Esc. */
+input::-webkit-calendar-picker-indicator,
+input[type='search']::-webkit-search-cancel-button {
+  display: none;
+  appearance: none;
+}
 textarea {
   resize: vertical;
   min-height: 4.2rem;
