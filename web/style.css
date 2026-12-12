@@ -354,7 +354,8 @@ textarea {
   align-items: baseline;
   gap: 0.5rem;
 }
-.field label {
+.field label,
+.field-label > span {
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--ink-muted);
