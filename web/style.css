@@ -4183,6 +4183,13 @@ button.inbox-main:focus-visible::after {
 .projects.thread .t3-bar {
   margin-top: 0.5rem;
 }
+/* On a phone the projects are a grouped page, as Home's channels are: each
+ * project's threads one inset list under its name, which keeps its weight. */
+@media (max-width: 575px) {
+  .page.projects.grouped .settings-group-title {
+    font-weight: 600;
+  }
+}
 /* On a phone a thread is read, one hand on the screen, as what was asked
  * and what was answered: nobody's face takes a column from the text. The
  * bar already says the thread's title. */
@@ -4206,6 +4213,16 @@ button.inbox-main:focus-visible::after {
   }
   .projects.thread .messages > li > .avatar {
     display: none;
+  }
+  /* A day is a quiet word in the middle, without the rules a conversation
+   * draws beside it. */
+  .projects.thread .day-divider::before,
+  .projects.thread .day-divider::after {
+    content: none;
+  }
+  .projects.thread .day-divider {
+    justify-content: center;
+    font-weight: 400;
   }
   /* The way on is the page's one action, so it is where a thumb is: a bar at
    * the screen's foot, the screen wide, however short or long the thread.

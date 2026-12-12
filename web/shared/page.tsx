@@ -21,8 +21,9 @@ export const HeaderStart = createContext<HTMLElement | null>(null);
  * A page in the main area, in place of the view it was opened from: no
  * overlay and no close button. On a phone it opens under a bar with a way
  * back and what it is (`bar`); a page reached from the bottom tabs has
- * none. On a tablet the way back is at the start of the top bar, unless a
- * view's tab already leads back (`tabLeadsBack`, a task under 看板). Esc
+ * none. On a tablet the way back is at the start of the top bar, unless
+ * what is beside the page already leads back (`tabLeadsBack`: a task under
+ * 看板, 项目 beside the sidebar it is a row of). Esc
  * goes back, unless a popover or dialog takes it; only the innermost (last)
  * page answers, so a page shown within another closes alone. Closed with
  * focus inside, focus goes back to what opened it, else to the view's tab.

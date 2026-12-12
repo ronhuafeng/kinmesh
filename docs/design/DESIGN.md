@@ -720,7 +720,8 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   there, the latest first, every row a thread's title and how long ago it changed.
   The page is about the projects, so a project's name is a 17 px semibold heading in
   ink and its threads are 15 px regular rows, 40 px high, the time in 13 px muted
-  ink: the weight a channel has over its topics.
+  ink: the weight a channel has over its topics. On a phone it is a grouped page under
+  a bar that leads back to Home: each project's threads one inset list under its name.
   A thread opens as its own page: its title (on a phone, in the bar alone), then
   what was said, read like a conversation — a divider for each day, a message's
   time by the clock, its text set as a message's is, prose on the reading measure —
@@ -728,7 +729,8 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   face of a person or an agent, and **在 T3 中继续 ↗** under it, opening the thread
   in T3. It opens on the latest exchange: the last thing a person asked at the top,
   the answer and the way on under it, what came before above. On a phone it is
-  read as what was asked and what was answered, with no faces or names: what a
+  read as what was asked and what was answered, with no faces or names, a day a
+  quiet word in the middle without rules beside it: what a
   person asked is a filled block against the far edge, as wide as its words; an
   answer is the page itself, the screen's width less its gutters, under one 13 px
   muted line of its model and time, and each thing its agent said in a row is a
