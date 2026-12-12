@@ -495,7 +495,7 @@ above it, on the gutters.
 | **我**                 | Named 我: your face (72 px), your name as a title and the team as a caption, which together open 个人资料, then 个人 and 团队 as groups, 成员, 频道 and 智能体 with how many. 快捷键 is not on a phone; 退出登录 is in 账户与设备.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | **频道**               | Back to Home, the channel's `# name`, and under them its views 聊天 · 看板 · 文件, edge to edge. Its topics are pills above the conversation. Tapping a message opens its sheet: a row of reactions, then 回复, 复制, 复制链接, 置顶, 转为任务, 编辑, and 撤回, asked once more.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | **The channel's page** | Tapping its name opens it: 成员 (faces and presence, 添加智能体), 置顶 with how many, 通知, 谁能看到, then 归档频道 and 退出频道 in red, each asked in a sheet. 置顶 leads back to it, and it back to the chat.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| **看板**               | 全部 or 我的 above, then the stages as groups with how many; a row is the status dot, the title, and what it asks of you, owner, due (red once late) and its number under it. 已完成 shows the latest three, the cancelled among them, then "全部 N 个已完成". **+ 新任务** floats at the foot.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **看板**               | The board's filter above (全部 or 我的, the owner and topic pickers when there is a choice), then the stages as groups with how many; a row is the status dot, the title, and what it asks of you, owner, due (red once late) and its number under it. 已完成 shows the latest three, the cancelled among them, then "全部 N 个已完成". **+ 新任务** floats at the foot.                                                                                                                                                                                                                                                                                                                                                           |
 | **文件**               | Rows of a 40 px picture, the name, and who · day · size; in 文件与存储, where · day · size, only the channel's name giving way, and 删除 in red, asked in a sheet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | **任务**               | Its number in the bar; its state, title and description on the page; the people, 截止 and 优先级 as one group; 完成标准, PR and 记录 as headed groups, a long link breaking anywhere; the next step stays at the foot as the task scrolls.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **新任务**             | × closes it. The title (a title-size field) and the description in one group; the people and 优先级 open the system's picker, 截止 a sheet of 今天, 明天, 下周一, any day or none; 完成标准 ends in **+ 添加完成标准**; 创建任务 floats at the foot, a capsule, dimmed until there is a title.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -513,16 +513,17 @@ read has 14 px; a page's one action (创建任务, 新任务, 在 T3 中继续) 
 
 From 576 to 1279 px the sidebar sits beside the content (see **Sidebar**: closed below 900 px,
 open from there). On a touch screen (a coarse pointer, whatever the width) every target takes a
-finger: sidebar rows, topics and the board's stage pills grow to 44 px; the header's
+finger: sidebar rows and topics grow to 44 px; the header's
 tabs and icons, the new-channel `+`, the sidebar icon and the magnifier keep their drawn
 size and take 44 px of taps around it. A mouse keeps the compact sizes. The edges are
 narrow so the content has the screen: 0.75 rem gutters beside and below the content, 0.5 rem inside
 the sidebar, a header no taller than its tabs need. Touch has no Esc, so a page leads back
 from a bar at its top-left; the sidebar already says where you are, so the bar holds
 only the way back. A task has no bar: it sits on the board, and the 看板 tab lit above
-it leads back. Held upright (below 1024 px) the board shows one stage at a time
-and a page replaces the view. Held wide, an open task sits beside the board — one
-stage, its card marked by a green edge — instead of replacing it.
+it leads back. Held upright (below 1024 px) the board is the phone's list (see
+**Board**) and a page replaces the view. Held wide, an open task sits beside the
+board — the list again, the open task's row lit and **+ 新任务** at the foot of the
+list's own column — instead of replacing it.
 
 ## Elevation & Depth
 
@@ -573,7 +574,8 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   24 px in search. Every name beside it — channels, topics and people — starts
   on one edge, and people's faces in the sidebar are the icon's size.
 - **Segmented control**: a channel's views (聊天 | 看板 | 成员 | 文件; links to their
-  addresses, the one on screen the current page) and a narrow board's stages: a grey track, the chosen segment a raised white (dark: grey) thumb that
+  addresses, the one on screen the current page), the board's 全部 / 我的, and your
+  notifications: a grey track, the chosen segment a raised white (dark: grey) thumb that
   eases in. In the top bar it is the page's primary control: 38 px tall, 15 px labels.
 - **Menu**: what pops over the page from the control that opens it (Radix
   DropdownMenu): a white surface at the third elevation, `--radius-lg`, rows of 36 px
@@ -803,10 +805,11 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   of you and its due day ("11月30日", in the danger colour once past and still open,
   from the moment that day ends, with no word for it) — beside its owner/reviewer faces; a
   decision or rework is marked by an orange or red rule on its left. A new task
-  starts from the dashed `+` card at the end of 待开始. Below 1024 px the stages are a
-  segmented control, each with how many it holds, opening on the stage that asks
-  something of you, else the first that holds a task; the stages not shown are hidden until found, so the browser's
-  find reaches their tasks and switches to the stage of a match. Above the columns the board narrows: 全部 / 我的 (yours: you own,
+  starts from the dashed `+` card at the end of 待开始. Too narrow for five columns
+  (below 1024 px, or below 1280 px beside an open task) the board is one list at any
+  width, the phone's: the stages as groups with how many, every task a row (see the
+  phone's **看板**), **+ 新任务** floating at the foot. Above the columns or the list,
+  the same bar narrows the board: 全部 / 我的 (yours: you own,
   review or decide on it), then a picker of owners and one of topics, each only when
   the board holds more than one to choose; the address keeps the choice, and an owner
   or topic the board no longer holds narrows nothing. Every unfinished task is on the

@@ -17,9 +17,8 @@ import { useToday } from '../shared/clock.js';
 import { memberName, topicTitle } from '../shared/names.js';
 import { ALL_TASKS, type BoardFilter } from '../shared/board-filter.js';
 import { PlaceLink } from '../shared/place-link.js';
-import { untilFound } from '../shared/until-found.js';
-import { usePhone } from '../shared/screen-size.js';
-import { PhoneBoard } from './phone-board.js';
+import { useMedia } from '../shared/screen-size.js';
+import { BoardList } from './board-list.js';
 
 /**
  * The channel's finished tasks older than those the board starts with
@@ -136,6 +135,7 @@ export function Board({
   taskHref,
   onNewTask,
   openId = null,
+  beside = false,
   filter = ALL_TASKS,
   onFilter = () => undefined,
 }: {
@@ -146,6 +146,8 @@ export function Board({
   onNewTask: () => void;
   /** The task whose page is open, beside the board on a wide tablet. */
   openId?: string | null;
+  /** A task's page (open or new) shares the screen with the board. */
+  beside?: boolean;
   filter?: BoardFilter;
   onFilter?: (filter: BoardFilter) => void;
 }) {
@@ -182,42 +184,95 @@ export function Board({
           : t.state.owner !== null && memberKey(t.state.owner) === who)) &&
       (topic === '' || t.topicId === topic),
   );
-  const phone = usePhone();
+  // Too narrow for five columns (a phone, a tablet held upright, or a wide
+  // tablet beside an open task), the board is its stages as groups.
+  const upright = useMedia('(max-width: 1023px)');
+  const tablet = useMedia('(max-width: 1279px)');
+  const narrow = upright || (tablet && beside);
   const [showCancelled, setShowCancelled] = useState(false);
   const cancelled = items.filter((t) => t.state.status === 'cancelled');
   const byStage = new Map<StageId, Task[]>(stages.map((s) => [s.id, []]));
   for (const task of items)
-    // A phone's finished group shows the cancelled too, newest first.
-    if (showCancelled || phone || task.state.status !== 'cancelled')
+    // The list's finished group shows the cancelled too, newest first.
+    if (showCancelled || narrow || task.state.status !== 'cancelled')
       byStage.get(stageOf(task.state.status))?.push(task);
   // Open work by urgency; what is done, the most recently finished first.
   for (const [stage, list] of byStage)
     list.sort(stage === 'done' ? byFinish : byUrgency);
-  const firstAsk = stages.find((s) =>
-    byStage.get(s.id)?.some((t) => humanAsk(t, data)),
+  // What narrows the board, the same at every width: everyone's or yours,
+  // then an owner and a topic, each only when the board holds more than one.
+  const narrowing = (
+    <div className="board-filter" role="group" aria-label="筛选任务">
+      <div className="segmented" role="group" aria-label="谁的任务">
+        {(
+          [
+            ['all', '全部'],
+            ['mine', '我的'],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={who === value}
+            onClick={() => {
+              onFilter({ ...filter, who: value });
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {owners.size > 1 && (
+        <select
+          aria-label="负责人"
+          value={owners.has(who) ? who : ''}
+          onChange={(event) => {
+            onFilter({
+              ...filter,
+              who: event.currentTarget.value || 'all',
+            });
+          }}
+        >
+          <option value="">所有负责人</option>
+          {[...owners].map(([key, name]) => (
+            <option key={key} value={key}>
+              {name}
+            </option>
+          ))}
+        </select>
+      )}
+      {topics.length > 0 && (
+        <select
+          aria-label="话题"
+          value={topic}
+          onChange={(event) => {
+            onFilter({ ...filter, topic: event.currentTarget.value });
+          }}
+        >
+          <option value="">所有话题</option>
+          {topics.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.title}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
   );
-  // A narrow board opens where something asks of you, else on the first
-  // stage that holds a task.
-  const firstHeld = stages.find((s) => (byStage.get(s.id)?.length ?? 0) > 0);
-  const [column, setColumn] = useState<StageId>(
-    firstAsk?.id ?? firstHeld?.id ?? 'proposed',
-  );
-  // One stage at a time shows the stage of the task that is open.
-  const openStage = items.find((t) => t.id === openId)?.state.status;
-  const [shownStage, setShownStage] = useState<typeof openStage>(undefined);
-  if (shownStage !== openStage) {
-    setShownStage(openStage);
-    if (openStage) setColumn(stageOf(openStage));
-  }
-  if (phone)
+  if (narrow)
     return (
-      <PhoneBoard
+      <BoardList
         data={data}
         byStage={byStage}
-        mine={who === 'mine'}
-        onMine={(mine) => {
-          onFilter({ ...filter, who: mine ? 'mine' : 'all' });
-        }}
+        filter={narrowing}
+        empty={
+          who === 'mine'
+            ? '没有你的任务。'
+            : who !== 'all' || topic !== ''
+              ? '没有符合的任务。'
+              : '还没有任务。'
+        }
+        openId={openId}
         openTask={openTask}
         onNewTask={onNewTask}
         older={older}
@@ -225,83 +280,7 @@ export function Board({
     );
   return (
     <section aria-label="任务看板">
-      <div className="board-filter" role="group" aria-label="筛选任务">
-        <div className="segmented" role="group" aria-label="谁的任务">
-          {(
-            [
-              ['all', '全部'],
-              ['mine', '我的'],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={who === value}
-              onClick={() => {
-                onFilter({ ...filter, who: value });
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        {owners.size > 1 && (
-          <select
-            aria-label="负责人"
-            value={owners.has(who) ? who : ''}
-            onChange={(event) => {
-              onFilter({
-                ...filter,
-                who: event.currentTarget.value || 'all',
-              });
-            }}
-          >
-            <option value="">所有负责人</option>
-            {[...owners].map(([key, name]) => (
-              <option key={key} value={key}>
-                {name}
-              </option>
-            ))}
-          </select>
-        )}
-        {topics.length > 0 && (
-          <select
-            aria-label="话题"
-            value={topic}
-            onChange={(event) => {
-              onFilter({ ...filter, topic: event.currentTarget.value });
-            }}
-          >
-            <option value="">所有话题</option>
-            {topics.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.title}
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-      {/* A narrow board shows one stage at a time. */}
-      <div className="board-stages">
-        <div className="column-switcher" role="group" aria-label="阶段">
-          {stages.map((s) => (
-            <button
-              key={s.id}
-              type="button"
-              data-status={s.tone}
-              aria-pressed={column === s.id}
-              onClick={() => {
-                setColumn(s.id);
-              }}
-            >
-              {s.label}
-              <span className="column-count">
-                {String(byStage.get(s.id)?.length ?? 0)}
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
+      {narrowing}
       <div className="board">
         {stages.map((s) => {
           const tasks = byStage.get(s.id) ?? [];
@@ -310,13 +289,7 @@ export function Board({
               key={s.id}
               className="board-column"
               data-status={s.tone}
-              data-current={column === s.id ? 'true' : undefined}
               aria-label={s.label}
-              // A stage a narrow board isn't showing is still found by find
-              // in page, which shows it.
-              ref={untilFound(column !== s.id, () => {
-                setColumn(s.id);
-              })}
             >
               <h3 className="column-heading">
                 <span className="dot" aria-hidden="true" />
@@ -342,7 +315,6 @@ export function Board({
                   onClick={onNewTask}
                 >
                   <PlusIcon />
-                  <span className="add-card-label">新任务</span>
                 </button>
               )}
               {s.id === 'done' && cancelled.length > 0 && (
