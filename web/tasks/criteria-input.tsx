@@ -74,14 +74,16 @@ export function CriteriaInput({ initial }: { initial: string[] }) {
         <button
           type="button"
           className="quiet add-criterion"
-          aria-label="添加完成标准"
           onClick={() => {
             focus.current = rows.length;
             setRows((old) => [...old, '']);
           }}
         >
           <PlusIcon />
-          {phone && <span>添加完成标准</span>}
+          {/* Its name, read on a phone and heard everywhere. */}
+          <span className={phone ? undefined : 'visually-hidden'}>
+            添加完成标准
+          </span>
         </button>
       </li>
     </ul>

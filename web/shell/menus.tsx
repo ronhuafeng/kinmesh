@@ -44,20 +44,12 @@ export function Item({
   );
 }
 /**
- * A person's mark: their initials in a round of the primary colour, not
- * their picture. The last two characters of a Chinese name (as Feishu
- * shows one), the initials of a Latin one.
+ * A person's mark: one character in a round of the primary colour, not
+ * their picture — the first of their name, as every face without a picture
+ * shows it.
  */
 export function initials(name: string) {
-  const chars = Array.from(name.trim());
-  if (chars.length === 0) return '?';
-  if (/\p{Script=Han}/u.test(name)) return chars.slice(-2).join('');
-  const words = name.trim().split(/\s+/);
-  return (
-    words.length > 1
-      ? (words[0]?.[0] ?? '') + (words[1]?.[0] ?? '')
-      : chars.slice(0, 2).join('')
-  ).toUpperCase();
+  return (Array.from(name.trim())[0] ?? '?').toUpperCase();
 }
 export function Mark({
   name,

@@ -956,8 +956,8 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   A row leaves when its cause is resolved; there is nothing to dismiss. Expired
   deliveries are not listed; they stay on their message's delivery line.
 - **Your mark and your menu**: at the foot of the sidebar, a row like a person's —
-  your **mark** (your initials, the last two characters of a Chinese name, on the
-  primary colour, round, 32 px; never your picture) and your name. A small moon on
+  your **mark** (the first character of your name, as every face without a picture
+  shows it, on the primary colour, round, 32 px; never your picture) and your name. A small moon on
   the mark's edge says you are in quiet time (paused, or outside your hours). It opens your menu (a
   **Menu**, above it): your mark, name and team; the state of notifications ("通知已开",
   "通知暂停到 08:00", "通知时段外，09:00 恢复") and, one choice away, 暂停 1 小时 / 暂停到明早 or
