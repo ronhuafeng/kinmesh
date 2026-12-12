@@ -5282,19 +5282,7 @@ button.open-row:hover:not(:disabled) {
       calc(var(--space-48) + var(--space-32) + var(--space-8));
     border-right: 0;
   }
-  /* The organization, small and quiet, above the large title. */
-  /* The name and the title start on the list's edge. */
-  .sidebar .team-row {
-    min-height: 0;
-    padding: 0;
-  }
-  .sidebar .team-name,
-  .sidebar .team-name[data-long] {
-    font-size: var(--text-secondary);
-    font-weight: var(--weight-regular);
-    letter-spacing: 0;
-    color: var(--ink-muted);
-  }
+  /* The title starts on the list's edge. */
   .sidebar nav {
     gap: 0;
   }
@@ -6156,26 +6144,17 @@ button.open-row:hover:not(:disabled) {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A person's mark: initials on the primary colour, round like every face,
- * the size of a channel's icon beside it. */
+/* Your mark: your face, the size of a channel's icon beside it. */
 .mark {
   position: relative;
   flex: none;
   display: inline-grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--primary);
-  color: var(--on-primary);
-  font-size: var(--text-secondary);
-  font-weight: var(--weight-strong);
-  line-height: 1;
 }
-.mark[data-size='lg'] {
-  width: 40px;
-  height: 40px;
-  font-size: var(--text-body);
+.mark > .avatar {
+  --size: 32px;
+}
+.mark[data-size='lg'] > .avatar {
+  --size: 40px;
 }
 /* Notifications paused or off: a small moon on the mark's edge. */
 .mark-moon {
@@ -6902,9 +6881,8 @@ dialog.sheet::backdrop {
   .phone-dock-tools button:hover:not(:disabled) {
     background: none;
   }
-  .phone-dock-tools .mark {
-    width: 28px;
-    height: 28px;
+  .phone-dock-tools .mark > .avatar {
+    --size: 28px;
   }
   /* Search has the screen under its bar. */
   .search-page {

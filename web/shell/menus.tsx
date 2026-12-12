@@ -1,5 +1,6 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { type ReactNode, useState } from 'react';
+import { Avatar } from '../shared/faces.js';
 import { SettingsIcons } from '../shared/icons.js';
 import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 import { request } from '../shared/api.js';
@@ -44,18 +45,16 @@ export function Item({
   );
 }
 /**
- * A person's mark: one character in a round of the primary colour, not
- * their picture — the first of their name, as every face without a picture
- * shows it.
+ * Your mark: your face, as everyone sees it — your picture, or your first
+ * character where you have none — with a moon on its edge in quiet time.
  */
-export function initials(name: string) {
-  return (Array.from(name.trim())[0] ?? '?').toUpperCase();
-}
 export function Mark({
+  id,
   name,
   quiet = false,
   size = 'md',
 }: {
+  id: string;
   name: string;
   /** Notifications paused: a small moon on its edge. */
   quiet?: boolean;
@@ -63,7 +62,7 @@ export function Mark({
 }) {
   return (
     <span className="mark" data-size={size} aria-hidden="true">
-      {initials(name)}
+      <Avatar kind="human" name={name} id={id} />
       {quiet && (
         <span className="mark-moon">
           <SettingsIcons.moon size={16} />
@@ -109,6 +108,7 @@ export function AccountMenu({
     <Menu.Root>
       <Menu.Trigger className="account-row">
         <Mark
+          id={data.human.id}
           name={data.human.name}
           quiet={paused !== null || opens !== null}
         />
@@ -123,7 +123,7 @@ export function AccountMenu({
           collisionPadding={8}
         >
           <div className="menu-identity">
-            <Mark name={data.human.name} size="lg" />
+            <Mark id={data.human.id} name={data.human.name} size="lg" />
             <span>
               <strong>{data.human.name}</strong>
               <span className="muted">{data.team.name}</span>
