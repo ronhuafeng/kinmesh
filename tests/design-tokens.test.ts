@@ -25,6 +25,14 @@ import config from '../stylelint.config.js';
 // these prove a token reaches both of them, and that a stylesheet can't go
 // around the tokens.
 
+// DESIGN.md names tokens; a value written in its prose would be a second
+// copy of a token or of the code, free to drift from both.
+await test('DESIGN.md states no length or duration below its token frontmatter', () => {
+  const [, , prose = ''] = readFileSync(DESIGN_MD, 'utf8').split(/^---$/m);
+  const values = prose.match(/\b\d+(?:\.\d+)?\s?(?:px|pt|ms|rem|em|s)\b/g);
+  assert.deepEqual(values, null);
+});
+
 await test('a token changed in tokens/ reaches the stylesheet and DESIGN.md, light and dark', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'kinmesh-tokens-'));
   try {
