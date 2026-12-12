@@ -125,7 +125,7 @@ await test('a stylesheet takes its type, space and motion from the tokens', asyn
   // safe area are not spaces between things.
   assert.deepEqual(
     await lint(
-      '.a { font-size: var(--text-secondary); font-family: var(--mono); line-height: var(--leading-snug); font-weight: var(--weight-strong); margin: 0 auto var(--space-16) 6vw; padding: calc(var(--space-3) + env(safe-area-inset-bottom)) 50%; gap: calc(-1 * var(--space-2)); transition: opacity var(--dur) var(--ease-out), color 0s; width: 44px; top: 0.5rem; }\n',
+      '.a { font-size: var(--text-secondary); font-family: var(--mono); line-height: var(--leading-snug); font-weight: var(--weight-strong); margin: 0 auto var(--space-16) 6vw; padding: calc(var(--space-12) + env(safe-area-inset-bottom)) 50%; gap: calc(-1 * var(--space-8)); transition: opacity var(--dur) var(--ease-out), color 0s; width: 44px; top: 0.5rem; }\n',
     ),
     [],
   );
