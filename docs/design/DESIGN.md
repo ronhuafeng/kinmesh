@@ -125,45 +125,37 @@ typography:
     fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif'
     fontSize: 1.0625rem
     fontWeight: 400
-    lineHeight: 1.5
-  code:
-    fontFamily: '"Maple Mono", "Code Han", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", monospace'
-    fontSize: 0.85rem
-    fontWeight: 400
-    lineHeight: 1.5
-  heading:
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif'
-    fontSize: 0.9375rem
-    fontWeight: 600
     lineHeight: 1.4
-    letterSpacing: -0.015em
-  label:
+  body-strong:
     fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif'
-    fontSize: 0.9375rem
+    fontSize: 1rem
     fontWeight: 600
-    lineHeight: 1.4
-  large-title:
-    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif'
-    fontSize: 2.125rem
-    fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: -0.015em
-  small:
+    lineHeight: 1.5
+  caption:
     fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif'
     fontSize: 0.8125rem
     fontWeight: 400
     lineHeight: 1.4
-  title:
+  code:
+    fontFamily: '"Maple Mono", "Code Han", ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", monospace'
+    fontSize: 0.85em
+    fontWeight: 400
+    lineHeight: 1.5
+  display:
     fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif'
-    fontSize: 1.125rem
+    fontSize: 2.125rem
     fontWeight: 700
-    lineHeight: 1.3
-    letterSpacing: -0.015em
-  ui:
+    lineHeight: 1.25
+  secondary:
     fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif'
     fontSize: 0.9375rem
     fontWeight: 400
     lineHeight: 1.4
+  title:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif'
+    fontSize: 1.375rem
+    fontWeight: 600
+    lineHeight: 1.25
 rounded:
   full: 999px
   lg: 8px
@@ -171,13 +163,14 @@ rounded:
   none: 0px
   sm: 4px
 spacing:
-  '1': 4px
-  '2': 8px
-  '3': 12px
-  '4': 16px
-  '5': 24px
-  '6': 32px
-  '7': 48px
+  '4': 0.25rem
+  '8': 0.5rem
+  '12': 0.75rem
+  '16': 1rem
+  '20': 1.25rem
+  '24': 1.5rem
+  '32': 2rem
+  '48': 3rem
   target-header: 38px
   target-row: 40px
   target-touch: 44px
@@ -187,25 +180,25 @@ components:
   button-primary:
     backgroundColor: '{colors.primary}'
     textColor: '{colors.on-primary}'
-    typography: '{typography.label}'
+    typography: '{typography.secondary}'
     rounded: '{rounded.md}'
     height: '{spacing.target-header}'
   button-secondary:
     backgroundColor: '{colors.fill}'
     textColor: '{colors.ink}'
-    typography: '{typography.label}'
+    typography: '{typography.secondary}'
     rounded: '{rounded.md}'
     height: '{spacing.target-header}'
   field:
     backgroundColor: '{colors.fill}'
     textColor: '{colors.ink}'
-    typography: '{typography.ui}'
+    typography: '{typography.secondary}'
     rounded: '{rounded.md}'
   card:
     backgroundColor: '{colors.paper}'
     textColor: '{colors.ink}'
     rounded: '{rounded.md}'
-    padding: '{spacing.3}'
+    padding: '{spacing.12}'
   list:
     backgroundColor: '{colors.paper}'
     rounded: '{rounded.lg}'
@@ -227,7 +220,7 @@ components:
     backgroundColor: '{colors.canvas}'
     textColor: '{colors.ink}'
   sidebar-row:
-    typography: '{typography.ui}'
+    typography: '{typography.secondary}'
     rounded: '{rounded.md}'
     height: '{spacing.target-row}'
   inline-code:
@@ -398,7 +391,7 @@ button text.
 
 - One UI face, the system's: `-apple-system, BlinkMacSystemFont, "SF Pro Text",
 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif`.
-  Headings 600–700 with slight negative tracking; no serif, no uppercase labels.
+  No serif, no uppercase labels.
 - Monospace only for code and identifiers (T3 references, IDs); times and labels
   are set in the UI face. Times, dates and numbers use tabular figures.
 - The monospace is Maple Mono (Normal, no ligatures) at 0.6 em, self-hosted, with
@@ -408,22 +401,32 @@ button text.
   size. Chinese punctuation in code keeps its full width. A visit whose font is not
   there in time keeps the system's `ui-monospace` throughout; code never changes
   width while it is read.
-- The scale, on a 16 px root (`--text-body`, `--text-ui`, `--text-small`; the
-  `typography` tokens): what is
-  read — messages, a task's text — 16 px on a wide screen and 17 px on a phone;
-  controls, sidebar rows, names and fields 15 px (fields 16 px on a phone); secondary
-  text (times, where, presence, section labels, the day) 12–13 px in `--ink-muted`.
-- The team name: the UI face, 700, 18 px (15 px when long). On a phone's Home it is
-  small and muted above the large title.
-- A phone's Home has an iOS large title, "频道", 34 px bold.
+- **Six styles, and nothing between them** (the `typography` tokens; each is a
+  size, a leading and a weight): **display** 34 over 42, bold — Home's large title,
+  sign-in; **title** 22 over 28, semibold — a page's or a profile's name, the team,
+  `#` and `##` in what is read; **body** 16 over 24 on a wide screen, 17 over 24 on
+  a phone — what is read and a phone's rows; **body strong**, the same in semibold —
+  names, a heading in what is read below `##`; **secondary** 15 over 21 — controls,
+  buttons, a wide screen's rows, tables, what explains a row (fields 16 on a phone,
+  so nothing zooms); **caption** 13 over 18 in `--ink-muted` — times, dates, counts,
+  where, a group's heading. Code is 0.85 em of the text around it.
+- **Two weights**: regular for what is read and for every row; semibold for titles,
+  names, a heading, a button's label, the chosen segment and what is unread, which
+  is how a row says it. Bold belongs to the display size alone.
+- The team name is a title (the secondary size when long); on a phone's Home it is
+  small and muted above the large title, "频道".
 
 ## Layout
 
-- **Spacing**: the `spacing` tokens, 4, 8, 12, 16, 24, 32, 48. Targets are generous:
-  sidebar rows 40 px, header controls 38 px, a finger's 44 px on touch.
+- **Spacing**: every margin, padding and gap is one of the `spacing` tokens, 4, 8,
+  12, 16, 20, 24, 32, 48, or a sum of them; a hairline where a line's width is meant.
+  Targets are generous: sidebar rows 40 px, header controls 38 px, a finger's 44 px
+  on touch.
 
 - **Columns**: every view starts on the main area's gutter, beside the navigation:
-  32 px on a wide screen, 20 px on a tablet, 16 px on a phone.
+  32 px on a wide screen, 20 px on a tablet and a phone. On a phone a card stands
+  16 px from the screen's edges and what is in it 16 px inside it, and a group's
+  heading stands on its card's text.
   A conversation and its composer are one column of `--conversation` (960 px), its
   prose held to `--reading` (720 px) while code, tables and diagrams may use the
   rest; a page (an agent, a task, the Inbox, a settings section) is one column of
@@ -583,7 +586,7 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   the last 90 seconds (an open workspace keeps it so); an agent while a worker can
   wake it, so an agent nobody runs is offline before anyone asks it. Others see it
   change without reloading.
-- **Message**: avatar, then a line of name (15 px, 600), time (12 px, muted) and,
+- **Message**: avatar, then a line of name (15 px, semibold), time (caption) and,
   only in the whole channel ("全部"), the topic as a pill after a little more room;
   inside a topic there is no tag.
 - **Message group**: one author's messages within five minutes of each other form a
@@ -602,7 +605,10 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   strikethrough (also beside Chinese punctuation), a hairline rule, tables, images,
   and http(s) links opening in a new tab. A bare address is a link wherever it starts
   and stops before Chinese text or trailing punctuation. A message's headings sit
-  under the page's own: `#` and `##` one step above the text, the rest as bold text. A
+  under the page's own: `#` and `##` are a title, the rest the text in semibold; a
+  heading has 24 px over it and 8 under it, so a section is told by its space. On a
+  phone the text is 17 over 24, its paragraphs, blocks and tables 16 apart and its
+  list items 8. A
   fenced code block (``` or ~~~) is one rounded block in the monospace, never
   boxed line by line, and keeps its language. In a declared language it is highlighted
   by class only, its keywords, strings, numbers, names, types, attributes and comments
@@ -950,7 +956,7 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   each has its address (`?settings=<id>`). A section is **groups**, 32 px apart,
   its first heading centred on the map's 设置 row: each under a 13 px semibold
   heading in the muted ink (none when the section is one group), its rows divided
-  by hairlines. A **row** is its label (15 px, 500) and its value or control ending on the
+  by hairlines. A **row** is its label (15 px, regular) and its value or control ending on the
   column's right edge, the hairline carrying the eye across. A **state** sits
   beside what it is about as a soft pill in the secondary size: green with a dot
   when it is on (这台设备 ● 已开启, 此浏览器 ● 正在使用, 来自飞书), grey otherwise (a
@@ -1116,12 +1122,14 @@ fallback.
 
 ### Motion
 
-Short and purposeful: 100 ms (`--dur-press`) for a press; 150 ms (`--dur-fast`) for
-hover and selection; 200 ms
-(`--dur`) for what moves or appears — the segmented thumb, the composer's focus,
-popovers, a new message, a card lifting, a page fading in when it opens — up to
-320 ms for cards travelling between status columns and checklists drawing their ticks
-on acceptance; ease-out or a gentle spring. Only the travelling cards move: the page
+Short and purposeful, every time a `duration` token: 100 ms (`--dur-press`) for a
+press; 150 ms (`--dur-fast`) for hover and selection; 200 ms (`--dur`) for what moves
+or appears — the segmented thumb, the composer's focus, popovers, a new message, a
+card lifting, a page fading in when it opens; 300 ms (`--dur-slow`) for cards
+travelling between status columns and checklists drawing their ticks on acceptance,
+each tick a press later than the one before; 600 ms (`--dur-linger`) for a highlight
+fading once seen; 1.2 s (`--dur-loop`) a beat of what repeats while waiting; ease-out
+or a gentle spring. Only the travelling cards move: the page
 around them never cross-fades and keeps taking clicks and taps. Going from one place to another at the
 same level (one view to the next, one settings section to the next) shows the next at
 once; only opening something new eases in. With reduced motion nothing moves, slides

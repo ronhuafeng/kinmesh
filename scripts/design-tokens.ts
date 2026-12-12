@@ -36,6 +36,9 @@ const NAMES: Record<string, string> = {
   'duration.base': 'dur',
   'duration.fast': 'dur-fast',
   'duration.press': 'dur-press',
+  'duration.slow': 'dur-slow',
+  'duration.linger': 'dur-linger',
+  'duration.loop': 'dur-loop',
   'easing.out': 'ease-out',
   'easing.spring': 'spring',
   'control.touch': 'target-touch',
@@ -161,25 +164,25 @@ const COMPONENTS = `components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
-    typography: "{typography.label}"
+    typography: "{typography.secondary}"
     rounded: "{rounded.md}"
     height: "{spacing.target-header}"
   button-secondary:
     backgroundColor: "{colors.fill}"
     textColor: "{colors.ink}"
-    typography: "{typography.label}"
+    typography: "{typography.secondary}"
     rounded: "{rounded.md}"
     height: "{spacing.target-header}"
   field:
     backgroundColor: "{colors.fill}"
     textColor: "{colors.ink}"
-    typography: "{typography.ui}"
+    typography: "{typography.secondary}"
     rounded: "{rounded.md}"
   card:
     backgroundColor: "{colors.paper}"
     textColor: "{colors.ink}"
     rounded: "{rounded.md}"
-    padding: "{spacing.3}"
+    padding: "{spacing.12}"
   list:
     backgroundColor: "{colors.paper}"
     rounded: "{rounded.lg}"
@@ -201,7 +204,7 @@ const COMPONENTS = `components:
     backgroundColor: "{colors.canvas}"
     textColor: "{colors.ink}"
   sidebar-row:
-    typography: "{typography.ui}"
+    typography: "{typography.secondary}"
     rounded: "{rounded.md}"
     height: "{spacing.target-row}"
   inline-code:
