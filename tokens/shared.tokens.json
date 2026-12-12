@@ -50,55 +50,107 @@
     }
   },
   "text": {
+    "display": {
+      "$type": "dimension",
+      "$value": {
+        "value": 2.125,
+        "unit": "rem"
+      },
+      "$description": "The one large word on a screen: Home's team, sign-in."
+    },
+    "title": {
+      "$type": "dimension",
+      "$value": {
+        "value": 1.375,
+        "unit": "rem"
+      },
+      "$description": "A page's or a section's title, and # and ## in what is read."
+    },
     "body": {
       "$type": "dimension",
       "$value": {
         "value": 1,
         "unit": "rem"
-      }
+      },
+      "$description": "What is read and written on a desk."
     },
     "body-phone": {
       "$type": "dimension",
       "$value": {
         "value": 1.0625,
         "unit": "rem"
-      }
+      },
+      "$description": "What is read and written on a phone, and its rows."
     },
-    "ui": {
+    "secondary": {
       "$type": "dimension",
       "$value": {
         "value": 0.9375,
         "unit": "rem"
-      }
+      },
+      "$description": "Controls, buttons, tables and what explains a row."
     },
-    "small": {
+    "caption": {
       "$type": "dimension",
       "$value": {
         "value": 0.8125,
         "unit": "rem"
-      }
+      },
+      "$description": "Times, dates, counts and a group's heading."
     },
     "code": {
       "$type": "dimension",
       "$value": {
         "value": 0.85,
         "unit": "em"
-      }
+      },
+      "$description": "Code, relative to the text around it."
+    }
+  },
+  "leading": {
+    "tight": {
+      "$type": "number",
+      "$value": 1.25,
+      "$description": "Titles and display: 22 over 28."
+    },
+    "snug": {
+      "$type": "number",
+      "$value": 1.4,
+      "$description": "A phone's text (17 over 24), controls and captions."
+    },
+    "body": {
+      "$type": "number",
+      "$value": 1.5,
+      "$description": "A desk's text: 16 over 24."
+    }
+  },
+  "weight": {
+    "regular": {
+      "$type": "fontWeight",
+      "$value": 400,
+      "$description": "Everything that is read."
+    },
+    "strong": {
+      "$type": "fontWeight",
+      "$value": 600,
+      "$description": "Titles, names, a row's title, a heading in what is read."
+    },
+    "display": {
+      "$type": "fontWeight",
+      "$value": 700,
+      "$description": "Only the display size."
     }
   },
   "typography": {
-    "large-title": {
+    "display": {
       "$type": "typography",
       "$value": {
         "fontFamily": "{font.sans}",
-        "fontSize": {
-          "value": 2.125,
-          "unit": "rem"
-        },
-        "fontWeight": 700,
-        "lineHeight": 1.2,
+        "fontSize": "{text.display}",
+        "fontWeight": "{weight.display}",
+        "lineHeight": "{leading.tight}",
         "letterSpacing": {
-          "value": -0.015,
+          "value": 0,
           "unit": "em"
         }
       }
@@ -107,30 +159,11 @@
       "$type": "typography",
       "$value": {
         "fontFamily": "{font.sans}",
-        "fontSize": {
-          "value": 1.125,
-          "unit": "rem"
-        },
-        "fontWeight": 700,
-        "lineHeight": 1.3,
+        "fontSize": "{text.title}",
+        "fontWeight": "{weight.strong}",
+        "lineHeight": "{leading.tight}",
         "letterSpacing": {
-          "value": -0.015,
-          "unit": "em"
-        }
-      }
-    },
-    "heading": {
-      "$type": "typography",
-      "$value": {
-        "fontFamily": "{font.sans}",
-        "fontSize": {
-          "value": 0.9375,
-          "unit": "rem"
-        },
-        "fontWeight": 600,
-        "lineHeight": 1.4,
-        "letterSpacing": {
-          "value": -0.015,
+          "value": 0,
           "unit": "em"
         }
       }
@@ -140,8 +173,8 @@
       "$value": {
         "fontFamily": "{font.sans}",
         "fontSize": "{text.body}",
-        "fontWeight": 400,
-        "lineHeight": 1.5,
+        "fontWeight": "{weight.regular}",
+        "lineHeight": "{leading.body}",
         "letterSpacing": {
           "value": 0,
           "unit": "em"
@@ -153,47 +186,47 @@
       "$value": {
         "fontFamily": "{font.sans}",
         "fontSize": "{text.body-phone}",
-        "fontWeight": 400,
-        "lineHeight": 1.5,
+        "fontWeight": "{weight.regular}",
+        "lineHeight": "{leading.snug}",
         "letterSpacing": {
           "value": 0,
           "unit": "em"
         }
       }
     },
-    "ui": {
+    "body-strong": {
       "$type": "typography",
       "$value": {
         "fontFamily": "{font.sans}",
-        "fontSize": "{text.ui}",
-        "fontWeight": 400,
-        "lineHeight": 1.4,
+        "fontSize": "{text.body}",
+        "fontWeight": "{weight.strong}",
+        "lineHeight": "{leading.body}",
         "letterSpacing": {
           "value": 0,
           "unit": "em"
         }
       }
     },
-    "label": {
+    "secondary": {
       "$type": "typography",
       "$value": {
         "fontFamily": "{font.sans}",
-        "fontSize": "{text.ui}",
-        "fontWeight": 600,
-        "lineHeight": 1.4,
+        "fontSize": "{text.secondary}",
+        "fontWeight": "{weight.regular}",
+        "lineHeight": "{leading.snug}",
         "letterSpacing": {
           "value": 0,
           "unit": "em"
         }
       }
     },
-    "small": {
+    "caption": {
       "$type": "typography",
       "$value": {
         "fontFamily": "{font.sans}",
-        "fontSize": "{text.small}",
-        "fontWeight": 400,
-        "lineHeight": 1.4,
+        "fontSize": "{text.caption}",
+        "fontWeight": "{weight.regular}",
+        "lineHeight": "{leading.snug}",
         "letterSpacing": {
           "value": 0,
           "unit": "em"
@@ -204,12 +237,9 @@
       "$type": "typography",
       "$value": {
         "fontFamily": "{font.code}",
-        "fontSize": {
-          "value": 0.85,
-          "unit": "rem"
-        },
-        "fontWeight": 400,
-        "lineHeight": 1.5,
+        "fontSize": "{text.code}",
+        "fontWeight": "{weight.regular}",
+        "lineHeight": "{leading.body}",
         "letterSpacing": {
           "value": 0,
           "unit": "em"
@@ -255,53 +285,61 @@
     }
   },
   "space": {
-    "1": {
-      "$type": "dimension",
-      "$value": {
-        "value": 4,
-        "unit": "px"
-      }
-    },
-    "2": {
-      "$type": "dimension",
-      "$value": {
-        "value": 8,
-        "unit": "px"
-      }
-    },
-    "3": {
-      "$type": "dimension",
-      "$value": {
-        "value": 12,
-        "unit": "px"
-      }
-    },
     "4": {
       "$type": "dimension",
       "$value": {
-        "value": 16,
-        "unit": "px"
-      }
+        "value": 0.25,
+        "unit": "rem"
+      },
+      "$description": "Every margin, padding and gap is one of these, or a sum of them."
     },
-    "5": {
+    "8": {
       "$type": "dimension",
       "$value": {
-        "value": 24,
-        "unit": "px"
+        "value": 0.5,
+        "unit": "rem"
       }
     },
-    "6": {
+    "12": {
       "$type": "dimension",
       "$value": {
-        "value": 32,
-        "unit": "px"
+        "value": 0.75,
+        "unit": "rem"
       }
     },
-    "7": {
+    "16": {
       "$type": "dimension",
       "$value": {
-        "value": 48,
-        "unit": "px"
+        "value": 1.0,
+        "unit": "rem"
+      }
+    },
+    "20": {
+      "$type": "dimension",
+      "$value": {
+        "value": 1.25,
+        "unit": "rem"
+      }
+    },
+    "24": {
+      "$type": "dimension",
+      "$value": {
+        "value": 1.5,
+        "unit": "rem"
+      }
+    },
+    "32": {
+      "$type": "dimension",
+      "$value": {
+        "value": 2.0,
+        "unit": "rem"
+      }
+    },
+    "48": {
+      "$type": "dimension",
+      "$value": {
+        "value": 3.0,
+        "unit": "rem"
       }
     }
   },
@@ -365,6 +403,30 @@
         "value": 200,
         "unit": "ms"
       }
+    },
+    "slow": {
+      "$type": "duration",
+      "$value": {
+        "value": 300,
+        "unit": "ms"
+      },
+      "$description": "A surface that slides or grows."
+    },
+    "linger": {
+      "$type": "duration",
+      "$value": {
+        "value": 600,
+        "unit": "ms"
+      },
+      "$description": "A highlight fading after it has been seen."
+    },
+    "loop": {
+      "$type": "duration",
+      "$value": {
+        "value": 1200,
+        "unit": "ms"
+      },
+      "$description": "One beat of something that repeats while waiting."
     }
   },
   "easing": {

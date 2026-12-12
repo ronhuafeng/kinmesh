@@ -49,11 +49,12 @@ function withoutReferences(value: string): string {
     .replace(/\benv\(\s*[a-z-]+\s*\)/gi, ' ');
 }
 
-/** The lengths a value states itself, other than nothing at all. */
+/** The lengths a value states itself, other than nothing at all; a share
+ * of the screen, like a share of the parent, is a proportion and not one. */
 export function rawLengths(value: string): string[] {
   return [
     ...withoutReferences(value).matchAll(
-      /(?<![\w.#-])-?(?:\d+\.?\d*|\.\d+)(?:px|rem|em|ch|ex|vh|vw|dvh|dvw|svh|lvh|vmin|vmax)\b/gi,
+      /(?<![\w.#-])-?(?:\d+\.?\d*|\.\d+)(?:px|rem|em|ch|ex)\b/gi,
     ),
   ]
     .map((match) => match[0])

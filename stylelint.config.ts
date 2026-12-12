@@ -31,13 +31,22 @@ export default {
         'inherit',
         '/^calc\\(var\\(--size\\) \\* [0-9.]+\\)$/',
       ],
-      // Type is the tokens' sizes and faces.
+      // Type is the tokens' sizes, faces, leadings and weights.
       'font-size': [
         '/^var\\(--text-[a-z-]+\\)$/',
         'inherit',
         '/^calc\\(var\\(--size\\) \\* [0-9.]+\\)$/',
       ],
       'font-family': ['/^var\\(--(font|mono|mono-block)\\)$/', 'inherit'],
+      // A line box made of tokens alone (a control's height, a size times a
+      // leading) is still the tokens' own.
+      'line-height': [
+        '/^var\\(--leading-[a-z]+\\)$/',
+        '1',
+        'inherit',
+        '/^calc\\((?:[\\s()*/+-]|\\d+(?:\\.\\d+)?(?![\\w%])|var\\(--[a-z0-9-]+\\))+\\)$/',
+      ],
+      'font-weight': ['/^var\\(--weight-[a-z]+\\)$/', 'inherit'],
     },
     'kinmesh/token-policy': {
       tokens,
