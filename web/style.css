@@ -5505,8 +5505,9 @@ button.open-row:hover:not(:disabled) {
     padding: var(--space-4) var(--space-12);
     font-size: var(--text-secondary);
   }
-  /* iOS zooms into a field set below 16 px; every field is 16 px here. */
-  input,
+  /* iOS zooms into a field set below 16 px; every field is 16 px here,
+   * but a task's title, already larger. */
+  input:not(.title-input),
   textarea,
   select {
     font-size: var(--text-body) !important;
@@ -5728,9 +5729,37 @@ button.open-row:hover:not(:disabled) {
   .page.task-page .task-title:has(.title-input) {
     margin-bottom: calc(-1 * var(--space-12));
   }
+  /* 创建任务 floats at the foot, dimmed as a disabled button is until
+   * the task has a title. */
   .page.task-page .create-task {
+    position: sticky;
+    bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
+    z-index: 2;
     justify-self: stretch;
-    min-height: 2.75rem;
+    min-height: var(--space-48);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--elev-2);
+  }
+  .page.task-page form:has(.title-input:placeholder-shown) .create-task {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  /* The criteria end in a row that adds one, in the primary colour. */
+  .page.task-page .add-criterion {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-height: var(--target-touch);
+    margin: 0;
+    padding: 0;
+    color: var(--primary);
+    font-size: var(--text-body-phone);
+  }
+  .page.task-page .due-choice {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
   }
   /* A record line: the face, then what happened over when. */
   .page.task-page .history li {
@@ -6609,6 +6638,18 @@ dialog.sheet::backdrop {
     color: var(--ink-muted);
     font-size: var(--text-body-phone);
     font-weight: var(--weight-strong);
+  }
+  /* A task's groups are headed the same way; the section's own gap is
+   * the space under the heading. */
+  .page.task-page :is(.task-criteria, .task-pull-requests, .task-history) h3 {
+    margin: 0 0 0 var(--space-16);
+    color: var(--ink-muted);
+    font-size: var(--text-body-phone);
+    font-weight: var(--weight-strong);
+  }
+  /* A long link in a criterion or the record breaks anywhere. */
+  .page.task-page :is(.criteria, .history) {
+    overflow-wrap: anywhere;
   }
   /* The map opens on who you are: your face, your name, your team. */
   .settings-list .settings-me {

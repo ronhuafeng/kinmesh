@@ -39,6 +39,7 @@ import {
   SunMoon,
   Users,
   type LucideIcon,
+  X,
 } from 'lucide-react';
 
 /**
@@ -85,6 +86,8 @@ export const PriorityIcon = icon(Flag);
 export const AttachIcon = icon(Paperclip);
 /** A file that downloads. */
 export const FileIcon = icon(File);
+/** Closes what was opened to make something, leaving it unmade. */
+export const CloseIcon = icon(X);
 /** Back to the place above, on a phone. */
 export const BackIcon = icon(ChevronLeft);
 /** A row that opens what it names. */

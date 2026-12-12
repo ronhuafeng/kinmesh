@@ -81,7 +81,7 @@ export function TaskPage({
         onClose={onClose}
         className="task-page grouped"
         tabLeadsBack
-        bar={data.channel ? '# ' + data.channel.name : ''}
+        bar={'#' + String(task.position)}
       >
         <TaskEdit
           task={task}
@@ -105,8 +105,8 @@ export function TaskPage({
       onClose={onClose}
       className="task-page grouped"
       tabLeadsBack
-      // The title is the page's own first line; the bar says where it is.
-      bar={data.channel ? '# ' + data.channel.name : ''}
+      // The title is the page's own first line; the bar says which task.
+      bar={'#' + String(task.position)}
     >
       <div className="page-body" data-status={task.state.status}>
         <TaskLayout
