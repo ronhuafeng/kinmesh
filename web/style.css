@@ -4242,7 +4242,7 @@ button.inbox-main:focus-visible::after {
   }
   .projects.thread .messages {
     align-self: start;
-    padding: 0 var(--space-4) var(--space-24);
+    padding: 0 0 var(--space-24);
   }
   .projects.thread .t3-bar {
     position: sticky;
