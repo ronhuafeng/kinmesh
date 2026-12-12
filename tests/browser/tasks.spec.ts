@@ -782,6 +782,7 @@ test('a card moving on the board leaves the page still and taking clicks', async
  */
 test('a phone’s board is its stages as groups, the finished few and 新任务 at the foot', async ({
   page,
+  browser,
   context,
   hub,
 }) => {
@@ -790,8 +791,8 @@ test('a phone’s board is its stages as groups, the finished few and 新任务 
   const state = await snapshot(context.request, hub.origin);
   if (!state.channel) throw new Error('Local channel missing');
   const tasks = `${hub.origin}/api/teams/${state.team.id}/channels/${state.channel.id}/tasks`;
-  const create = async (title: string) => {
-    const made = await context.request.post(tasks, {
+  const create = async (title: string, request = context.request) => {
+    const made = await request.post(tasks, {
       data: {
         operationKey: randomUUID(),
         title,
@@ -808,6 +809,14 @@ test('a phone’s board is its stages as groups, the finished few and 新任务 
     return TaskResult.parse(await made.json()).task;
   };
   await create('Still to start');
+  // Someone else's task: they accept it, so it is not yours.
+  const theirs = await browser.newContext();
+  try {
+    await signIn(await theirs.newPage(), hub, 'grace@example.com');
+    await create('Grace decides this', theirs.request);
+  } finally {
+    await theirs.close();
+  }
   // Five finished, so the group has more than it shows.
   for (let n = 0; n < 5; n++) {
     const task = await create(`Finished ${String(n)}`);
@@ -822,15 +831,16 @@ test('a phone’s board is its stages as groups, the finished few and 新任务 
   }
   await page.goto(`${hub.origin}/?channel=${state.channel.id}&view=board`);
   const board = page.getByRole('region', { name: '任务看板' });
-  await expect(board.getByRole('region', { name: '待开始 1' })).toBeVisible();
+  await expect(board.getByRole('region', { name: '待开始 2' })).toBeVisible();
   const done = board.getByRole('region', { name: '已完成 5' });
   const finished = done.getByRole('button', { name: /^Finished/ });
   await expect(finished).toHaveCount(3);
   await done.getByRole('button', { name: '全部 5 个已完成' }).click();
   await expect(finished).toHaveCount(5);
-  // The tasks here are no one's yet, so none is yours.
+  // Yours: the one you accept stays, Grace's goes.
   await board.getByRole('button', { name: '我的', exact: true }).click();
-  await expect(board.getByText('没有你的任务。')).toBeVisible();
+  await expect(board.getByText('Grace decides this')).toHaveCount(0);
+  await expect(board.getByText('Still to start')).toBeVisible();
   const add = board.getByRole('button', { name: '新任务' });
   const box = await add.boundingBox();
   if (!box) throw new Error('新任务 missing');
