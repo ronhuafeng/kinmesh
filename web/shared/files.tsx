@@ -1,4 +1,6 @@
 import { Empty } from './empty.js';
+import { Sheet } from './sheet.js';
+import { usePhone } from './screen-size.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { TeamFile } from '../../src/domain/communication.js';
@@ -10,7 +12,7 @@ import { inline } from './attachments.js';
 import { FileIcon } from './icons.js';
 import { memberName } from './names.js';
 import { Notice } from './forms.js';
-import { shortTime } from './format.js';
+import { shortDay } from './format.js';
 import { ListRow } from './list.js';
 
 const Page = z.strictObject({
@@ -61,6 +63,7 @@ export function Files({
   const listed = useRef(path);
   const older = useRef(false);
   const action = useAction({ 404: '这个文件已经不在了。' });
+  const phone = usePhone();
   // Read again whenever the workspace changes: a file shared or removed
   // anywhere shows here at once, and older pages already read stay.
   useEffect(() => {
@@ -126,11 +129,31 @@ export function Files({
       </button>
     </Notice>
   );
+  const remove = (f: File) => {
+    void action
+      .send(
+        `/api/teams/${data.team.id}/channels/${f.channelId}/attachments/${f.attachment.id}/remove`,
+        {},
+      )
+      .then((done) => {
+        if (!done) return;
+        setAsked(null);
+        setFiles((old) =>
+          (old ?? []).filter((o) => o.attachment.id !== f.attachment.id),
+        );
+      });
+  };
+  const askedFile = files?.find((f) => f.attachment.id === asked);
   if (files === null) return failed ? retry : null;
   if (files.length === 0)
     return <Empty mark={<FileIcon size={24} />}>还没有文件。</Empty>;
+  // A file stays in a channel after it is archived or left.
   const channelName = (id: string) =>
-    data.channels.items.find((c) => c.id === id)?.name ?? '频道';
+    [
+      ...data.channels.items,
+      ...data.archivedChannels,
+      ...data.leftChannels,
+    ].find((c) => c.id === id)?.name ?? '频道';
   return (
     <>
       <ul className="list-rows" aria-label="文件">
@@ -156,47 +179,49 @@ export function Files({
                 )
               }
               title={f.attachment.name}
-              detail={[
-                memberName({ kind: 'human', humanId: f.uploader }, data),
-                '#' + channelName(f.channelId),
-                shortTime(f.createdAt),
-                fileSize(f.attachment.size),
-              ].join(' · ')}
+              // A channel's 文件 say who shared each; every channel's say
+              // where. Only that name gives way: the day and size stay whole.
+              detail={
+                <span className="file-meta">
+                  <span>
+                    {channelId
+                      ? memberName({ kind: 'human', humanId: f.uploader }, data)
+                      : '#' + channelName(f.channelId)}
+                  </span>
+                  <span>
+                    {' · ' +
+                      shortDay(f.createdAt) +
+                      ' · ' +
+                      fileSize(f.attachment.size)}
+                  </span>
+                </span>
+              }
               onOpen={() => {
                 openMessage(f.channelId, f.messageId);
               }}
               end={
-                <button
-                  type="button"
-                  className="link-button"
-                  data-danger={asking ? 'true' : undefined}
-                  disabled={action.disabled}
-                  onClick={() => {
-                    if (!asking) {
-                      setAsked(f.attachment.id);
-                      return;
-                    }
-                    void action
-                      .send(
-                        `/api/teams/${data.team.id}/channels/${f.channelId}/attachments/${f.attachment.id}/remove`,
-                        {},
-                      )
-                      .then((done) => {
-                        if (!done) return;
-                        setAsked(null);
-                        setFiles((old) =>
-                          (old ?? []).filter(
-                            (o) => o.attachment.id !== f.attachment.id,
-                          ),
-                        );
-                      });
-                  }}
-                  onBlur={() => {
-                    if (asking) setAsked(null);
-                  }}
-                >
-                  {asking ? '确认删除' : '删除'}
-                </button>
+                // A phone's channel shows its files; removing them is in
+                // 文件与存储, asked once more in a sheet.
+                phone && channelId ? undefined : (
+                  <button
+                    type="button"
+                    className="link-button"
+                    data-danger={asking || phone ? 'true' : undefined}
+                    disabled={action.disabled}
+                    onClick={() => {
+                      if (!asking) {
+                        setAsked(f.attachment.id);
+                        return;
+                      }
+                      remove(f);
+                    }}
+                    onBlur={() => {
+                      if (asking && !phone) setAsked(null);
+                    }}
+                  >
+                    {asking && !phone ? '确认删除' : '删除'}
+                  </button>
+                )
               }
             />
           );
@@ -209,6 +234,31 @@ export function Files({
       )}
       {failed && retry}
       {action.error && <Notice>{action.error}</Notice>}
+      {phone && (
+        <Sheet
+          open={askedFile !== undefined}
+          label="删除文件"
+          note={
+            askedFile
+              ? '从团队里删除「' +
+                askedFile.attachment.name +
+                '」，谁都打不开了。'
+              : ''
+          }
+          actions={[
+            {
+              label: '删除文件',
+              danger: true,
+              onSelect: () => {
+                if (askedFile) remove(askedFile);
+              },
+            },
+          ]}
+          onClose={() => {
+            setAsked(null);
+          }}
+        />
+      )}
     </>
   );
 }

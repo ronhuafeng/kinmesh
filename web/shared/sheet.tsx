@@ -16,7 +16,8 @@ export interface SheetAction {
  * the screen over the dimmed page, the destructive one last in red, and
  * 取消 apart. A confirmation is the same sheet: one sentence of what will
  * happen (`note`) over the one action. Choosing closes it, then acts; the
- * dimmed page, Esc and 取消 close it without acting.
+ * dimmed page, Esc and 取消 close it without acting. A sheet that only says
+ * how something is done has no actions, and closes on 好.
  */
 export function Sheet({
   open,
@@ -25,6 +26,7 @@ export function Sheet({
   head,
   actions,
   onClose,
+  close = actions.length > 0 ? '取消' : '好',
 }: {
   open: boolean;
   label: string;
@@ -33,6 +35,8 @@ export function Sheet({
   head?: ReactNode;
   actions: readonly SheetAction[];
   onClose: () => void;
+  /** The words that close it. */
+  close?: string;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -81,7 +85,7 @@ export function Sheet({
           className="sheet-action sheet-cancel"
           onClick={onClose}
         >
-          取消
+          {close}
         </button>
       </div>
     </dialog>

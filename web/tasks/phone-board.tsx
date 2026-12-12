@@ -90,6 +90,11 @@ export function PhoneBoard({
                           openTask(task.id);
                         }}
                       >
+                        <span
+                          className="board-dot"
+                          data-status={task.state.status}
+                          aria-hidden="true"
+                        />
                         <span className="list-row-text">
                           <span className="list-row-title">
                             {task.priority === 'high' && (
@@ -102,29 +107,20 @@ export function PhoneBoard({
                             )}
                             {task.title}
                           </span>
-                          {(ask !== null ||
-                            owner !== '' ||
-                            task.due !== null) && (
-                            <span className="list-row-detail">
-                              {ask && <span className="board-ask">{ask}</span>}
-                              {[owner, task.due ? dueLabel(task.due) : '']
-                                .filter(Boolean)
-                                .map((part, at) => (
-                                  <span
-                                    key={part}
-                                    data-late={
-                                      at === (owner ? 1 : 0) &&
-                                      task.due &&
-                                      late(task, today)
-                                        ? 'true'
-                                        : undefined
-                                    }
-                                  >
-                                    {part}
-                                  </span>
-                                ))}
-                            </span>
-                          )}
+                          <span className="list-row-detail">
+                            {ask && <span className="board-ask">{ask}</span>}
+                            {owner && <span>{owner}</span>}
+                            {task.due && (
+                              <span
+                                data-late={
+                                  late(task, today) ? 'true' : undefined
+                                }
+                              >
+                                {dueLabel(task.due)}
+                              </span>
+                            )}
+                            <span>#{task.position}</span>
+                          </span>
                         </span>
                       </button>
                     </li>

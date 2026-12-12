@@ -898,6 +898,10 @@ button.person[data-muted] .person-name {
   color: var(--primary);
   padding: var(--space-4) var(--space-8);
 }
+/* A link that takes something away, or says something is wrong: red. */
+.link-button[data-danger] {
+  color: var(--danger);
+}
 .link-button:hover:not(:disabled) {
   background: transparent;
   border-color: transparent;
@@ -5163,8 +5167,18 @@ button.list-row-main:hover:not(:disabled) .list-row-title {
 .list-row-end .link-button {
   padding-inline: 0;
 }
-.list-row-end .link-button[data-danger] {
-  color: var(--danger);
+.file-meta {
+  display: flex;
+  min-width: 0;
+}
+.file-meta > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.file-meta > :last-child {
+  flex: none;
+  white-space: pre;
 }
 .list-row .channel-icon {
   --size: 32px;
@@ -6633,6 +6647,13 @@ dialog.sheet::backdrop {
   }
   .phone-board .list-row-detail > span + span::before {
     content: ' · ';
+  }
+  .phone-board .board-dot {
+    flex: none;
+    width: var(--space-8);
+    height: var(--space-8);
+    border-radius: 50%;
+    background: var(--tone);
   }
   .phone-board .board-ask {
     color: var(--primary);

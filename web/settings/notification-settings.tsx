@@ -3,6 +3,7 @@ import type { NotifyHours } from '../../src/domain/notify.js';
 import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 import { useRequest } from '../shared/api.js';
 import { Notice } from '../shared/forms.js';
+import { Sheet } from '../shared/sheet.js';
 import {
   currentSubscription,
   pushSupported,
@@ -45,6 +46,7 @@ function ThisDevice() {
   const [here, setHere] = useState<Here>('unknown');
   // A test sent just now says so on its button for a moment.
   const [tried, setTried] = useState(false);
+  const [how, setHow] = useState(false);
   useEffect(() => {
     void readHere().then(setHere, () => {
       setHere('unsupported');
@@ -113,15 +115,38 @@ function ThisDevice() {
               开启
             </button>
           ) : here === 'denied' ? (
-            <span className="muted">浏览器拦截了通知，可在网站设置中允许</span>
+            // A state, and how to change it one tap away.
+            <button
+              type="button"
+              className="link-button"
+              data-danger="true"
+              onClick={() => {
+                setHow(true);
+              }}
+            >
+              已拦截
+            </button>
           ) : here === 'home-screen' ? (
-            <span className="muted">添加到主屏幕后可以接收通知</span>
+            <span className="muted">先添加到主屏幕</span>
           ) : here === 'unsupported' ? (
-            <span className="muted">这个浏览器收不到通知</span>
+            <span className="muted">不支持</span>
           ) : null}
         </span>
       </div>
       {action.error && <Notice>{action.error}</Notice>}
+      <Sheet
+        open={how}
+        label="允许通知"
+        note={
+          iosInBrowser() || installed()
+            ? '在 iPhone 的「设置」›「通知」›「Kinmesh」里打开「允许通知」。'
+            : '在浏览器地址栏左侧的网站设置里，把「通知」改为允许。'
+        }
+        actions={[]}
+        onClose={() => {
+          setHow(false);
+        }}
+      />
     </>
   );
 }
@@ -136,6 +161,7 @@ const installed = () =>
  */
 function Install() {
   const [, redraw] = useState(0);
+  const [steps, setSteps] = useState(false);
   useEffect(() => {
     const changed = () => {
       redraw((n) => n + 1);
@@ -173,9 +199,28 @@ function Install() {
       </button>
     </Row>
   ) : iPhone ? (
-    <Row label="安装">
-      <span className="muted">在 Safari 中点「分享」›「添加到主屏幕」</span>
-    </Row>
+    <>
+      <Row label="安装">
+        <button
+          type="button"
+          className="link-button"
+          onClick={() => {
+            setSteps(true);
+          }}
+        >
+          添加到主屏幕
+        </button>
+      </Row>
+      <Sheet
+        open={steps}
+        label="添加到主屏幕"
+        note="在 Safari 中点「分享」，再选「添加到主屏幕」。"
+        actions={[]}
+        onClose={() => {
+          setSteps(false);
+        }}
+      />
+    </>
   ) : macSafari ? (
     <Row label="安装">
       <span className="muted">
