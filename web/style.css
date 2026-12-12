@@ -4242,7 +4242,7 @@ button.inbox-main:focus-visible::after {
   }
   .projects.thread .messages {
     align-self: start;
-    padding-bottom: var(--space-24);
+    padding: 0 var(--space-4) var(--space-24);
   }
   .projects.thread .t3-bar {
     position: sticky;
@@ -4275,31 +4275,35 @@ button.inbox-main:focus-visible::after {
     clip-path: inset(50%);
   }
   .projects.thread li[data-actor='user'] .message-text {
-    max-width: 85%;
-    padding: var(--space-8) var(--space-12);
+    max-width: 75%;
+    padding: var(--space-12) var(--space-16);
     border-radius: var(--radius-lg);
     background: var(--fill);
   }
   /* An exchange starts apart from the one before it. */
   .projects.thread li[data-actor='user']:not([data-continued]) {
-    margin-top: var(--space-32);
+    margin-top: var(--space-48);
   }
   .projects.thread .day-divider + li[data-actor='user'] {
-    margin-top: var(--space-12);
+    margin-top: var(--space-16);
+  }
+  /* The answer stands nearer its question than the next question does. */
+  .projects.thread li[data-actor='agent']:not([data-continued]) {
+    margin-top: var(--space-24);
   }
   /* Each thing an agent said in a row is a paragraph of its answer. */
   .projects.thread li[data-actor='agent'][data-continued] {
-    margin-top: var(--space-8);
+    margin-top: var(--space-16);
     padding-top: 0;
   }
   .projects.thread li[data-actor='user'][data-continued] {
-    margin-top: var(--space-4);
+    margin-top: var(--space-8);
   }
   /* What was answered is the page itself, under one quiet line: the model
    * and the time. */
   .projects.thread li[data-actor='agent'] header {
     gap: 0;
-    margin-bottom: var(--space-4);
+    margin-bottom: var(--space-8);
     color: var(--ink-muted);
   }
   .projects.thread li[data-actor='agent'] header strong {
@@ -4345,7 +4349,6 @@ button.inbox-main:focus-visible::after {
     margin-left: calc(-1 * var(--depth) * var(--step));
   }
   .projects.thread li[data-actor='agent'] .message-text pre {
-    font-size: var(--text-caption);
     white-space: pre;
   }
   /* The last of a line scrolls clear of the copy button over it. */
@@ -5405,24 +5408,9 @@ button.open-row:hover:not(:disabled) {
   .sidebar nav :is(button, a)[data-unread] .channel-row .channel-row-time {
     color: var(--ink);
   }
-  /* What is read all day is set larger on a phone, 17 over 24, and its
-   * parts stand a paragraph's 16 apart, a list's items 8. */
+  /* What is read all day is set larger on a phone, 17 over 24. */
   :root {
     --text-reading: var(--text-body-phone);
-  }
-  .message-text {
-    line-height: var(--leading-snug);
-  }
-  .message-text :is(p, ul, ol, blockquote, pre, .md-table) {
-    margin-bottom: var(--space-16);
-  }
-  .message-text li + li,
-  .message-text li > :is(ul, ol) {
-    margin-top: var(--space-8);
-  }
-  .message-text > :last-child,
-  .message-text :is(li, blockquote) > :last-child {
-    margin-bottom: 0;
   }
   .message-body header strong,
   .author-link {
@@ -6667,8 +6655,7 @@ button.open-row:hover:not(:disabled) {
   .projects.thread .messages > li[data-actor='user'] .message-text {
     border-radius: var(--radius-xxl);
   }
-  .message-text .code-block,
-  .message-text .md-table {
+  .message-text pre {
     border-radius: var(--radius-xl);
   }
   .projects.thread .t3-bar {
@@ -6686,5 +6673,73 @@ button.open-row:hover:not(:disabled) {
   .projects.thread .t3-bar a.button {
     box-shadow: var(--elev-2);
     pointer-events: auto;
+  }
+  /* What is read, in a conversation or a thread, is set on the type
+   * scale: a title for a heading in it, the body for the text, the
+   * secondary size for a table, code at its share of the text and a
+   * caption for what is said about it; its parts stand 8, 16 or 24 apart,
+   * so a paragraph is told from a line and a section from a paragraph. */
+  .message-text {
+    line-height: var(--leading-snug);
+  }
+  .message-text :is(p, ul, ol, blockquote) {
+    margin: 0 0 var(--space-16);
+  }
+  .message-text :is(ul, ol) {
+    padding-left: var(--space-20);
+  }
+  .message-text li + li,
+  .message-text li > :is(ul, ol) {
+    margin-top: var(--space-8);
+  }
+  .message-text :is(li, blockquote) > :is(ul, ol, p, pre):last-child,
+  .message-text > :last-child {
+    margin-bottom: 0;
+  }
+  .message-text :is(h3, h4) {
+    margin: var(--space-24) 0 var(--space-8);
+    font-size: var(--text-title);
+    line-height: var(--leading-tight);
+    font-weight: var(--weight-strong);
+    letter-spacing: -0.01em;
+  }
+  .message-text :is(h3, h4):first-child {
+    margin-top: 0;
+  }
+  /* A rule before a heading says what the space over it already does. */
+  .message-text hr {
+    margin: var(--space-24) 0;
+  }
+  .message-text hr:has(+ :is(h3, h4)) {
+    display: none;
+  }
+  /* Code in a line is told by its face alone; a block keeps its ground. */
+  .message-text :not(pre) > code {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: var(--text-code);
+  }
+  .message-text pre {
+    margin: 0 0 var(--space-16);
+    font-size: var(--text-code);
+  }
+  /* A table is rows on the page: no frame and no ground, its first column
+   * on the text's edge. */
+  .md-table {
+    margin: 0 0 var(--space-16);
+    border: 0;
+    border-radius: 0;
+  }
+  .md-table th,
+  .md-table td {
+    padding: var(--space-8) var(--space-16) var(--space-8) 0;
+  }
+  .md-table :is(th, td):last-child {
+    padding-right: 0;
+  }
+  .md-table th {
+    background: none;
+    border-bottom-color: var(--hairline);
   }
 }

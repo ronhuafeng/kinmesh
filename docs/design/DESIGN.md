@@ -458,7 +458,7 @@ sidebar sits beside a content column of at least 360 px):
   name among the silent ones). A row is the channel's icon, its name and the time of
   its newest message (the time today, otherwise the day), then "author：text" on one
   line — the text without its Markdown, cut with an ellipsis — and the waiting dot.
-  While the channel is unread its name is semibold rather than medium, and the text
+  While the channel is unread its name is semibold rather than regular, and the text
   and time are in ink rather than muted. No channel is current here, and the team is
   not here: it is a view of each channel.
 - **Opening**: an address with no place in it opens on 收件箱 when something waits on
@@ -505,6 +505,17 @@ sidebar sits beside a content column of at least 360 px):
   ends in a chevron. A choice among a few is a row showing its value that opens the
   system's picker, never a segmented control squeezed into the row. An agent's face,
   name and state are centred over its groups; 停用智能体 is a group of its own, centred.
+- **What is read on a phone** (a message, a thread) is set on the type scale: a
+  title for `#` and `##` in it, body strong for the rest, the text 17 over 24, a
+  table in the secondary size, code at its share of the text, a caption for who,
+  when and the day. Its parts stand 8 between a list's items and under a heading, 16
+  between paragraphs and around a block of code or a table, 24 over a heading; in a
+  thread what was asked is at most three quarters of the width, 12 over and under
+  its words and 16 beside them, its answer 24 under it and the next question 48
+  under that, and the text keeps 20 from the screen's edges. Code in a line is told
+  by its face alone, with no ground or edge; a table is rows on the page, with no
+  frame and no ground under its head, its first column on the text's edge; a rule
+  just before a heading is not drawn.
 - **Shapes on a phone**: what is chosen among on one line (a channel's views, the
   board's stages, 我的) is a capsule, and so is its chosen part; the composer and what
   a person asked in a thread have the 22 px corner; a block of code or a table in what
@@ -620,9 +631,7 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   and http(s) links opening in a new tab. A bare address is a link wherever it starts
   and stops before Chinese text or trailing punctuation. A message's headings sit
   under the page's own: `#` and `##` are a title, the rest the text in semibold; a
-  heading has 24 px over it and 8 under it, so a section is told by its space. On a
-  phone the text is 17 over 24, its paragraphs, blocks and tables 16 apart and its
-  list items 8. A
+  heading has 24 px over it and 8 under it, so a section is told by its space. A
   fenced code block (``` or ~~~) is one rounded block in the monospace, never
   boxed line by line, and keeps its language. In a declared language it is highlighted
   by class only, its keywords, strings, numbers, names, types, attributes and comments
@@ -755,13 +764,13 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   person asked is a filled block against the far edge, as wide as its words; an
   answer is the page itself, the screen's width less its gutters, under one 13 px
   muted line of its model and time, and each thing its agent said in a row is a
-  paragraph of it. A list steps in 18 px a level; code (13 px) and tables keep the
+  paragraph of it. A list steps in 20 px a level; code and tables keep the
   page's width from however deep in a list, and scroll sideways rather than wrap. **在 T3 中继续 ↗**
   is the page's one action, so there it floats at the screen's foot, a capsule the
   page's width and 48 px high, however short or long the thread. Nothing there is written, marked
   unread or notified; it is read from T3 as the workspace opens and again each time the page does, so the page shows at once what was last read and then what T3 says now; a thread is read as its row is pointed at or reached, so it opens read. A name too long for its row fades out at the row's edge and is said in full
   on hover. A channel someone else wrote in since you last read it has its name in
-  semibold (the others medium); it reads as read once its newest message has been
+  semibold (the others regular); it reads as read once its newest message has been
   on screen in a visible tab, on any device (in a topic, as far as what is new is in
   that topic). There are no unread counts. Where the browser shows an app badge, it
   counts the decisions waiting on you; with none, it is a dot while anything is
