@@ -5,6 +5,7 @@ import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 import { ConnectT3 } from './connect-t3.js';
 import { workerConnected } from '../shared/format.js';
 import { ChooseModel } from './choose-model.js';
+import { choiceWords } from './model-options.js';
 import { Group, OpenRow, Row } from '../shared/list.js';
 
 /**
@@ -96,7 +97,13 @@ export function AgentSetup({
     ) : (
       <OpenRow
         label="模型"
-        value={agent.preferences.modelId}
+        value={[
+          agent.preferences.modelId,
+          ...choiceWords(
+            agent.preferences.options,
+            agent.preferences.interactionMode,
+          ),
+        ].join(' · ')}
         onOpen={() => {
           setChanging(true);
         }}

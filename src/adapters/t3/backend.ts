@@ -156,9 +156,12 @@ export class T3Backend implements ExecutionBackend {
         provider: provider.driverKind,
         instanceId: provider.providerInstanceId,
         model: request.model.modelId,
+        ...(request.model.options === undefined
+          ? {}
+          : { options: request.model.options }),
       },
       runtimeMode: request.mode,
-      interactionMode: 'default',
+      interactionMode: request.model.interactionMode ?? 'default',
       ...(request.message === undefined ? {} : { message: request.message }),
     };
   }

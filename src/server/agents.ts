@@ -106,7 +106,12 @@ export function registerAgents(
       p,
       teamId,
       agentId,
-      { providerId: managed.providerId, modelId: agent.preferences.modelId },
+      {
+        providerId: managed.providerId,
+        modelId: agent.preferences.modelId,
+        options: agent.preferences.options,
+        interactionMode: agent.preferences.interactionMode,
+      },
       WORKER_GRANT,
     );
     if (issued !== null) writeAgentToken(directory, agentId, issued.token);
