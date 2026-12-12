@@ -6,6 +6,7 @@ import { OwnWorkerPage } from '../agents/own-worker-page.js';
 import { Page } from '../shared/page.js';
 import { ProjectsPage, ThreadPage } from '../projects/projects-page.js';
 import { SearchPage } from '../search/palette.js';
+import { readRecent } from './use-recent.js';
 import { SettingsPage } from '../settings/settings-page.js';
 import { TaskPage } from '../tasks/task-page.js';
 import { useNavigation, useScreen, useActions } from './contexts.js';
@@ -141,6 +142,7 @@ export function FocusPages() {
         <Page label="搜索" onClose={closeFocus} tabLeadsBack>
           <SearchPage
             commands={commands}
+            recent={readRecent()}
             remote={remote}
             onClose={closeFocus}
           />

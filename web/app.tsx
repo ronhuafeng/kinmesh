@@ -11,6 +11,7 @@ import { useShared } from './shell/use-shared.js';
 import { useShortcuts } from './shell/use-shortcuts.js';
 import { useSidebar } from './shell/use-sidebar.js';
 import { useTitle } from './shell/use-title.js';
+import { useRecent } from './shell/use-recent.js';
 import { useWorkspace } from './shell/use-workspace.js';
 import { Workspace } from './shell/workspace.js';
 import { usePhone } from './shared/screen-size.js';
@@ -33,6 +34,7 @@ export function App() {
   useAppBadge(workspace.data, workspace.status === 'signedout');
   usePush(workspace.data);
   useTitle(workspace.status === 'signedout' ? null : workspace.data, place);
+  useRecent(place);
   if (workspace.unreadable) return <Broken />;
   if (workspace.status === 'signedout')
     return <Auth denied={workspace.denied} />;

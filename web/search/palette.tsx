@@ -21,6 +21,8 @@ export interface Command {
   /** A channel shows its icon in place of the "#" its label starts with. */
   channel?: { id: string; name: string };
   run: () => void;
+  /** Changes what search shows, and leaves it open. */
+  stays?: boolean;
 }
 /** Every word typed must appear somewhere in the label, hint or group. */
 export function matches(command: Command, query: string) {
@@ -40,8 +42,22 @@ export type Remote = (query: string, signal: AbortSignal) => Promise<Command[]>;
  * What is typed, the results, the one active. With `remote`, two or more
  * characters also find messages and files, after what is on screen.
  */
-export function useSearch(commands: Command[], remote?: Remote) {
+export function useSearch(
+  commands: Command[],
+  remote?: Remote,
+  {
+    idle,
+    cap,
+  }: {
+    /** Shown before anything is typed, in place of everything. */
+    idle?: Command[];
+    /** At most this many of a group, then the way to all of them. */
+    cap?: number;
+  } = {},
+) {
   const [query, setQuery] = useState('');
+  // The one group shown whole, once its 全部 is chosen.
+  const [only, setOnly] = useState<string | null>(null);
   const [active, setActive] = useState(0);
   const [found, setFound] = useState<{ query: string; items: Command[] }>({
     query: '',
@@ -72,10 +88,20 @@ export function useSearch(commands: Command[], remote?: Remote) {
       stop.abort();
     };
   }, [query]);
-  const results = [
-    ...commands.filter((c) => matches(c, query)),
-    ...(found.query === query.trim() ? found.items : []),
-  ].slice(0, 40);
+  const all =
+    idle && query.trim() === ''
+      ? idle
+      : [
+          ...commands.filter((c) => matches(c, query)),
+          ...(found.query === query.trim() ? found.items : []),
+        ];
+  const results = (
+    only !== null
+      ? all.filter((c) => c.group === only)
+      : cap === undefined
+        ? all
+        : capped(all, cap, setOnly)
+  ).slice(0, 40);
   const current = results[Math.min(active, results.length - 1)];
   return {
     query,
@@ -102,6 +128,7 @@ export function useSearch(commands: Command[], remote?: Remote) {
         onChange: (e: ChangeEvent<HTMLInputElement>) => {
           setQuery(e.target.value);
           setActive(0);
+          setOnly(null);
         },
         onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -120,6 +147,34 @@ export function useSearch(commands: Command[], remote?: Remote) {
   };
 }
 export type Search = ReturnType<typeof useSearch>;
+/** Each group's first `cap`, then one row that shows the group whole. */
+function capped(
+  commands: Command[],
+  cap: number,
+  show: (group: string) => void,
+): Command[] {
+  const counts = new Map<string, number>();
+  for (const c of commands) counts.set(c.group, (counts.get(c.group) ?? 0) + 1);
+  const seen = new Map<string, number>();
+  const out: Command[] = [];
+  for (const c of commands) {
+    const n = (seen.get(c.group) ?? 0) + 1;
+    seen.set(c.group, n);
+    if (n <= cap) out.push(c);
+    const total = counts.get(c.group) ?? 0;
+    if (n === cap && total > cap)
+      out.push({
+        id: 'all-' + c.group,
+        group: c.group,
+        label: '全部 ' + String(total) + ' 个',
+        stays: true,
+        run: () => {
+          show(c.group);
+        },
+      });
+  }
+  return out;
+}
 /** ⌘K / Ctrl+K anywhere opens the search, or closes it again. */
 export function useShortcut(toggle: () => void) {
   const latest = useRef(toggle);
@@ -395,14 +450,21 @@ export function SidebarSearch({
 export function SearchPage({
   commands,
   remote,
+  recent,
   onClose,
 }: {
   commands: Command[];
   remote?: Remote;
+  /** The places opened last, by command id, offered before anything is typed. */
+  recent: string[];
   /** Back to where search was opened from. */
   onClose: () => void;
 }) {
-  const search = useSearch(commands, remote);
+  const idle = recent
+    .map((id) => commands.find((c) => c.id === id))
+    .filter((c): c is Command => c !== undefined)
+    .map((c) => ({ ...c, group: '最近' }));
+  const search = useSearch(commands, remote, { idle, cap: 5 });
   const field = useRef<HTMLInputElement>(null);
   const page = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -440,7 +502,7 @@ export function SearchPage({
   }, [search.query]);
   function run(command: Command | undefined) {
     if (!command) return;
-    onClose();
+    if (!command.stays) onClose();
     command.run();
   }
   return (

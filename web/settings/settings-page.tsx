@@ -94,7 +94,7 @@ export function SettingsPage({
   if (phone && section === '')
     return (
       <Page label="设置" onClose={onClose} tabLeadsBack>
-        <SettingsList hrefOf={sectionHref} onSelect={onSection} />
+        <SettingsList data={data} hrefOf={sectionHref} onSelect={onSection} />
       </Page>
     );
   const id = sectionOf(section) ? section : FIRST.personal;

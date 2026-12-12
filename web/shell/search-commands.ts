@@ -55,14 +55,17 @@ export function commandsOf(
         openTaskIn(task.channelId, task.id);
       },
     })),
-    ...(['chat', 'board', 'team', 'files'] as const).map((v) => ({
-      id: 'view-' + v,
-      group: '视图',
-      label: { chat: '聊天', board: '看板', team: '成员', files: '文件' }[v],
-      run: () => {
-        setView(v);
-      },
-    })),
+    // A phone's views are in the channel's bar; search never repeats them.
+    ...(phone ? [] : (['chat', 'board', 'team', 'files'] as const)).map(
+      (v) => ({
+        id: 'view-' + v,
+        group: '视图',
+        label: { chat: '聊天', board: '看板', team: '成员', files: '文件' }[v],
+        run: () => {
+          setView(v);
+        },
+      }),
+    ),
     // Places to go first, so a name typed finds its place before an
     // action that mentions it; then the actions.
     ...data.channels.items.map((c) => ({
