@@ -453,7 +453,7 @@ test('a criterion row removed with Backspace stays removed after a reload', asyn
     0,
   );
 });
-test('a wide tablet keeps the board, one stage, beside the task that is open', async ({
+test('a wide tablet keeps the board, as its list, beside the task that is open', async ({
   page,
   hub,
 }) => {
@@ -463,11 +463,13 @@ test('a wide tablet keeps the board, one stage, beside the task that is open', a
   await page.getByRole('button', { name: '新任务' }).first().click();
   const task = page.getByRole('region', { name: '新任务', exact: true });
   await expect(task).toBeVisible();
-  // The board stays, one stage at a time, and the page leads back by touch:
-  // the task has no back bar, the 看板 tab lit above it closes it.
+  // The board stays as the narrow list, its filter on top, and the page
+  // leads back by touch: the task has no back bar, the 看板 tab lit above
+  // it closes it.
   const board = page.getByRole('region', { name: '任务看板' });
   await expect(board).toBeVisible();
-  await expect(board.getByRole('group', { name: '阶段' })).toBeVisible();
+  await expect(board.getByRole('group', { name: '筛选任务' })).toBeVisible();
+  await expect(page.locator('.board-column')).toHaveCount(0);
   const [left, right] = await Promise.all([
     board.boundingBox(),
     task.boundingBox(),
@@ -525,43 +527,34 @@ test('a card is a link to its task, titled one level under its stage', async ({
 });
 
 /**
- * Proves a narrow board's other stages are hidden until found: their tasks
- * are out of sight, yet a find-in-page match in one (its `beforematch`)
- * switches the board to that stage, with the task on screen.
+ * Proves a board too narrow for five columns is the phone's list at any
+ * width: every stage a group that counts its tasks, the same filter on
+ * top, and what it narrows to kept when the columns return.
  */
-test('find in page reaches a task in a stage a narrow board isn’t showing', async ({
+test('a tablet’s board is the stages as groups, under the same filter', async ({
   page,
   hub,
 }) => {
   await signIn(page, hub);
-  await newTask(page, { title: 'Hidden until found', criteria: ['Found'] });
+  await newTask(page, { title: 'Listed on a tablet', criteria: ['Listed'] });
   await backToBoard(page);
   await page.setViewportSize({ width: 800, height: 900 });
-  const stages = page.getByRole('group', { name: '阶段' });
-  // Each stage says how many it holds.
+  const board = page.getByRole('region', { name: '任务看板' });
+  const proposed = board.getByRole('region', { name: '待开始 1' });
   await expect(
-    stages.getByRole('button', { name: /^待开始\s*1$/ }),
+    proposed.getByRole('button', { name: /^Listed on a tablet/ }),
   ).toBeVisible();
-  await stages.getByRole('button', { name: '已完成' }).click();
-  const proposed = page.locator('.board-column[aria-label="待开始"]');
-  await expect(proposed).toHaveAttribute('hidden', 'until-found');
-  const card = page.getByRole('article', { name: 'Hidden until found' });
-  await expect(card).toBeHidden();
-  // What the browser does on a match there, before it scrolls to it.
-  await proposed.dispatchEvent('beforematch');
-  await expect(stages.getByRole('button', { name: '待开始' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(proposed).not.toHaveAttribute('hidden');
-  await expect(card).toBeVisible();
-  await expect(
-    page.locator('.board-column[aria-label="已完成"]'),
-  ).toHaveAttribute('hidden', 'until-found');
-  // Where every stage shows, none is hidden.
+  await expect(page.locator('.board-column')).toHaveCount(0);
+  const filter = board.getByRole('group', { name: '筛选任务' });
+  await filter.getByRole('button', { name: '我的', exact: true }).click();
+  await expect(proposed).toBeVisible();
+  // Wide enough for the columns, the board narrows as it did.
   await page.setViewportSize({ width: 1440, height: 900 });
   for (const name of ['待开始', '进行中', '审核中', '待验收', '已完成'])
     await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
+  await expect(
+    filter.getByRole('button', { name: '我的', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
 });
 
 /**

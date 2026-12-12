@@ -45,6 +45,7 @@ export function Views() {
     looking,
     pageAgent,
     loadedPlace,
+    onBoardPage,
   } = useScreen();
   const { openMessageIn, openTaskIn, openDirect, incoming, refresh } =
     useActions();
@@ -136,6 +137,7 @@ export function Views() {
               taskHref={hrefs.task}
               onNewTask={startNewTask}
               openId={focus?.kind === 'task' ? focus.id : null}
+              beside={onBoardPage}
               filter={boardFilter}
               onFilter={setBoardFilter}
             />

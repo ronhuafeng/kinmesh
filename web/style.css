@@ -2155,9 +2155,8 @@ dd {
     margin-bottom: var(--space-24);
   }
 }
-/* A narrow board picks one stage with these pills, which share its width. */
-/* A segmented control: a narrow board's stages, and your notifications. */
-.column-switcher,
+/* A segmented control: whose tasks the board shows, and your
+ * notifications. */
 .segmented {
   gap: 0;
   overflow-x: auto;
@@ -2165,16 +2164,6 @@ dd {
   padding: var(--space-4);
   border-radius: var(--radius-lg);
   background: var(--fill);
-}
-.column-switcher {
-  display: none;
-  margin: 0 0 var(--space-12);
-}
-/* How many a stage holds, after its name. */
-.column-count {
-  margin-left: var(--space-4);
-  color: var(--ink-muted);
-  font-weight: var(--weight-regular);
 }
 /* What the board shows: everyone's or yours, one owner, one topic; the
  * pickers appear only when the board holds more than one to choose. */
@@ -2199,7 +2188,6 @@ dd {
 .segmented {
   display: inline-flex;
 }
-.column-switcher button,
 .segmented button {
   flex: 1 0 auto;
   display: inline-flex;
@@ -2214,27 +2202,10 @@ dd {
   font-size: var(--text-secondary);
   font-weight: var(--weight-regular);
 }
-.column-switcher button:hover:not(:disabled),
 .segmented button:hover:not(:disabled) {
   background: transparent;
   border-color: transparent;
 }
-/* The stages share the board's width: all five always in sight. */
-.column-switcher button {
-  flex: 1 1 0;
-  min-width: 0;
-  gap: var(--space-4);
-  padding-inline: var(--space-4);
-}
-.column-switcher button::before {
-  content: '';
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: var(--tone);
-}
-.column-switcher button[aria-pressed='true'],
-.column-switcher button[aria-pressed='true']:hover:not(:disabled),
 .segmented button[aria-pressed='true'],
 .segmented button[aria-pressed='true']:hover:not(:disabled) {
   color: var(--ink);
@@ -3842,69 +3813,81 @@ button.roster-person:hover:not(:disabled) {
   font-weight: var(--weight-strong);
   color: var(--ink);
 }
-/* A narrow board shows one stage at a time: on a phone, on a tablet held
- * upright, and on a wide tablet beside an open task. */
-@media (max-width: 1023px) {
-  .column-switcher {
-    display: flex;
-  }
-  .board {
-    display: block;
-    overflow: visible;
-  }
-  .board-column {
-    display: none;
-  }
-  .board-column[data-current] {
-    display: grid;
-  }
-  /* The chosen pill already names the stage. */
-  .board-column .column-heading {
-    display: none;
-  }
-}
-@media (min-width: 1024px) and (max-width: 1279px) {
-  .view-content[data-beside] .column-switcher {
-    display: flex;
-  }
-  .view-content[data-beside] .board {
-    display: block;
-    overflow: visible;
-  }
-  .view-content[data-beside] .board-column {
-    display: none;
-  }
-  .view-content[data-beside] .board-column[data-current] {
-    display: grid;
-  }
-  .view-content[data-beside] .board-column .column-heading {
-    display: none;
-  }
-}
-/* A stage the board isn't showing is hidden until found: find in page still
- * reaches its tasks, and a match brings the stage on screen. Where all show,
- * so does it; a browser without it hides the stage as before. */
-.board-column[hidden] {
-  content-visibility: visible;
-}
-@supports (content-visibility: hidden) {
-  @media (max-width: 1023px) {
-    .board-column[hidden='until-found'] {
-      display: block;
-      content-visibility: hidden;
-      padding: 0;
-    }
-  }
-  @media (min-width: 1024px) and (max-width: 1279px) {
-    .view-content[data-beside] .board-column[hidden='until-found'] {
-      display: block;
-      content-visibility: hidden;
-      padding: 0;
-    }
-  }
-}
 .task-card .card-marker {
   justify-self: start;
+}
+/* A board too narrow for columns: its filter over the stages, each a
+ * group; a task's line under its title says what it asks of you, in the
+ * primary colour, then who has it and when it is due, red once late. The
+ * open task's row is lit. */
+.board-list {
+  padding-bottom: calc(var(--space-48) * 2);
+}
+.board-list .board-row .list-row-main {
+  min-height: calc(var(--space-48) + var(--space-8));
+}
+.board-list .list-row-detail {
+  font-size: var(--text-caption);
+}
+.board-list .list-row-detail > span + span::before {
+  content: ' · ';
+}
+.board-list .board-dot {
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+  border-radius: 50%;
+  background: var(--tone);
+}
+.board-list .board-ask {
+  color: var(--primary);
+}
+.board-list [data-late] {
+  color: var(--danger);
+}
+.board-list .board-more {
+  color: var(--primary);
+}
+.board-list .list-row-main[aria-current] {
+  background: var(--hover);
+}
+.board-list .board-filter {
+  margin: 0;
+}
+/* 新任务 floats at the foot, where a thumb is. */
+.board-new {
+  position: fixed;
+  right: var(--space-16);
+  bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: var(--space-48);
+  padding: 0 var(--space-20) 0 var(--space-16);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--primary);
+  box-shadow: var(--elev-2);
+  color: var(--on-primary);
+  font-size: var(--text-body-phone);
+  font-weight: var(--weight-strong);
+}
+/* Beside an open task it stays at the foot of the board's own column. */
+.view-content[data-beside] > [role='tabpanel']:has(> .board-list) {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+}
+.view-content[data-beside] .board-list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+.view-content[data-beside] .board-new {
+  position: sticky;
+  margin: auto 0 0 auto;
 }
 /* A new task starts here, as the last card of Proposed. */
 .add-card {
@@ -3921,20 +3904,6 @@ button.roster-person:hover:not(:disabled) {
   border-color: var(--ink-subtle);
   background: transparent;
   color: var(--ink);
-}
-/* Its word shows only where the card is a row (a phone). */
-.add-card-label {
-  display: none;
-}
-/* The stages, and on a phone yours beside them. */
-.board-stages {
-  display: flex;
-  align-items: stretch;
-  gap: var(--space-8);
-}
-.board-stages > .column-switcher {
-  flex: 1;
-  min-width: 0;
 }
 /* The people in a channel follow it after a line, not a heading, spaced as
  * the channels' heading is: the sidebar's gap above; below, the heading's
@@ -5753,94 +5722,6 @@ button.open-row:hover:not(:disabled) {
   .page.task-page .route-buttons > button.subtle-danger {
     color: var(--danger);
   }
-  /* A phone's board: one stage at a time, its tasks one inset list on the
-   * grey canvas, a new task its last row; an empty stage shows nothing. */
-  :root:has([role='tabpanel'][data-state='active'] .board),
-  :root:has([role='tabpanel'][data-state='active'] .board) body,
-  .workspace-main:has([role='tabpanel'][data-state='active'] .board)
-    .view-content {
-    background: var(--paper);
-  }
-  /* Five stages and yours in one row: the names alone, each on one line. */
-  .column-switcher button {
-    white-space: nowrap;
-  }
-  .column-switcher button::before {
-    display: none;
-  }
-  .board-column[data-current] {
-    gap: 0;
-    padding: 0 var(--gutter);
-    background: var(--surface);
-  }
-  .board-column[data-status='awaiting-human']:has(> .task-card) {
-    background: var(--surface);
-    box-shadow: none;
-  }
-  .board-column::after {
-    display: none;
-  }
-  .board-column[data-current]:not(
-      :has(> .task-card, > .add-card, > .column-toggle)
-    ) {
-    display: none;
-  }
-  .board-column > .task-card,
-  .board-column > .task-card:hover {
-    gap: var(--space-4);
-    padding: var(--space-12) 0;
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    translate: none;
-  }
-  .board-column > .task-card h4 {
-    font-size: var(--text-body-phone);
-    font-weight: var(--weight-regular);
-  }
-  /* Its people beside it; what it asks and when it is due under the title. */
-  .board-column > .task-card {
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: var(--space-12);
-    align-items: center;
-  }
-  .board-column > .task-card > :not(footer),
-  .board-column > .task-card footer > :not(.card-people) {
-    grid-column: 1;
-  }
-  .board-column > .task-card footer {
-    display: contents;
-  }
-  .board-column > .task-card .card-people {
-    grid-column: 2;
-    grid-row: 1 / span 3;
-    margin: 0;
-  }
-  .board-column > :is(.add-card, .column-toggle),
-  .board-column > :is(.add-card, .column-toggle):hover:not(:disabled) {
-    display: flex;
-    justify-content: flex-start;
-    align-items: center;
-    gap: var(--space-8);
-    min-height: 2.75rem;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    justify-self: stretch;
-    width: 100%;
-    color: var(--primary);
-    font-size: var(--text-body-phone);
-    font-weight: var(--weight-regular);
-  }
-  .add-card-label {
-    display: inline;
-  }
-  .board-column
-    > :is(.task-card, .add-card, .column-toggle)
-    + :is(.task-card, .add-card, .column-toggle) {
-    border-top: var(--hairline-width) solid var(--hairline);
-  }
   /* An agent's page opens on the agent, centred over its groups. */
   .agent-head {
     flex-direction: column;
@@ -5933,9 +5814,6 @@ button.open-row:hover:not(:disabled) {
   .sidebar :is(nav, .people) .channel-topics button {
     height: 44px;
     line-height: calc(var(--target-touch) - 2 * var(--hairline-width));
-  }
-  .column-switcher button {
-    min-height: 44px;
   }
   .view-switch a,
   .sidebar-toggle,
@@ -6589,56 +6467,6 @@ dialog.sheet::backdrop {
   .settings-count {
     margin-left: auto;
     color: var(--ink-muted);
-  }
-  /* A phone's board: 全部 or 我的 over the stages, each a group; a task's
-   * line under its title says what it asks of you, in the primary colour,
-   * then who has it and when it is due, red once late. */
-  .phone-board {
-    padding-bottom: calc(var(--space-48) * 2);
-  }
-  .phone-board .board-row .list-row-main {
-    min-height: calc(var(--space-48) + var(--space-8));
-  }
-  .phone-board .list-row-detail {
-    font-size: var(--text-caption);
-  }
-  .phone-board .list-row-detail > span + span::before {
-    content: ' · ';
-  }
-  .phone-board .board-dot {
-    flex: none;
-    width: var(--space-8);
-    height: var(--space-8);
-    border-radius: 50%;
-    background: var(--tone);
-  }
-  .phone-board .board-ask {
-    color: var(--primary);
-  }
-  .phone-board [data-late] {
-    color: var(--danger);
-  }
-  .phone-board .board-more {
-    color: var(--primary);
-  }
-  /* 新任务 floats at the foot, where a thumb is. */
-  .board-new {
-    position: fixed;
-    right: var(--space-16);
-    bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
-    z-index: 15;
-    display: flex;
-    align-items: center;
-    gap: var(--space-8);
-    height: var(--space-48);
-    padding: 0 var(--space-20) 0 var(--space-16);
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: var(--primary);
-    box-shadow: var(--elev-2);
-    color: var(--on-primary);
-    font-size: var(--text-body-phone);
-    font-weight: var(--weight-strong);
   }
   /* A phone's Inbox is written on the page: a face, what it is in the
    * reading size, who · where · when under it, and its fix under that. */

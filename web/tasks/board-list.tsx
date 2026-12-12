@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import type { Task } from '../../src/domain/tasks.js';
 import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 import { Empty } from '../shared/empty.js';
@@ -9,28 +9,34 @@ import { humanAsk, stages, type StageId } from '../shared/task-status.js';
 import { useToday } from '../shared/clock.js';
 import { dueLabel, late } from './model.js';
 
-/** How many finished tasks a phone shows before the way to all of them. */
+/** How many finished tasks the list shows before the way to all of them. */
 const DONE_SHOWN = 3;
 
 /**
- * A phone's board: the stages as groups, each with how many, the tasks as
- * rows that say what is asked of you, who has them and when they are due.
- * Finished work shows its last few; 全部 or 我的 narrows it; 新任务 floats
- * at the foot.
+ * A board too narrow for five columns (a phone, a tablet held upright, or
+ * beside an open task): the stages as groups, each with how many, the tasks
+ * as rows that say what is asked of you, who has them and when they are
+ * due. Finished work shows its last few; the board's own filter narrows it;
+ * 新任务 floats at the foot.
  */
-export function PhoneBoard({
+export function BoardList({
   data,
   byStage,
-  mine,
-  onMine,
+  filter,
+  empty,
+  openId,
   openTask,
   onNewTask,
   older,
 }: {
   data: WorkspaceSnapshot;
   byStage: Map<StageId, Task[]>;
-  mine: boolean;
-  onMine: (mine: boolean) => void;
+  /** What narrows the board: the same bar as above its columns. */
+  filter: ReactNode;
+  /** Said when nothing is left to show. */
+  empty: string;
+  /** The task whose page is open beside it. */
+  openId: string | null;
   openTask: (id: string) => void;
   onNewTask: () => void;
   older: { more: boolean; busy: boolean; load: () => void };
@@ -39,32 +45,10 @@ export function PhoneBoard({
   const today = useToday();
   const any = stages.some((s) => (byStage.get(s.id)?.length ?? 0) > 0);
   return (
-    <section aria-label="任务看板" className="page grouped phone-board">
+    <section aria-label="任务看板" className="page grouped board-list">
       <div className="page-body settings-body">
-        <div className="segmented" role="group" aria-label="谁的任务">
-          {(
-            [
-              [false, '全部'],
-              [true, '我的'],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={mine === value}
-              onClick={() => {
-                onMine(value);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        {!any && (
-          <Empty mark={<BoardIcon size={24} />}>
-            {mine ? '没有你的任务。' : '还没有任务。'}
-          </Empty>
-        )}
+        {filter}
+        {!any && <Empty mark={<BoardIcon size={24} />}>{empty}</Empty>}
         {stages.map((s) => {
           const tasks = byStage.get(s.id) ?? [];
           if (tasks.length === 0) return null;
@@ -86,6 +70,7 @@ export function PhoneBoard({
                       <button
                         type="button"
                         className="list-row-main"
+                        aria-current={task.id === openId ? 'true' : undefined}
                         onClick={() => {
                           openTask(task.id);
                         }}
