@@ -1362,6 +1362,14 @@ button.author-link:hover:not(:disabled) {
     white-space: nowrap;
   }
 }
+/* A finger has no pointer to follow: search marks no result as the one
+ * Enter would take. */
+@media (hover: none) {
+  .search-page .palette [role='option'][aria-selected='true'] {
+    background: none;
+    color: inherit;
+  }
+}
 /* The composer floats on the bottom edge of the reading column: a band
  * of the page fades the conversation out behind it, and the field itself
  * is solid surface at the second elevation. */
@@ -6606,6 +6614,29 @@ dialog.sheet::backdrop {
     color: var(--ink-muted);
     font-size: var(--text-body-phone);
     font-weight: var(--weight-strong);
+  }
+  /* The map opens on who you are: your face, your name, your team. */
+  .settings-list .settings-me {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+    padding-bottom: var(--space-8);
+  }
+  .settings-list .settings-me h2 {
+    margin: var(--space-8) 0 0;
+    color: var(--ink);
+    font-size: var(--text-title);
+    line-height: var(--leading-tight);
+  }
+  .settings-list .settings-me p {
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: var(--text-caption);
+  }
+  .settings-count {
+    margin-left: auto;
+    color: var(--ink-muted);
   }
   .page.grouped .settings-group > :not(.settings-group-title) {
     border-inline: var(--hairline-width) solid var(--hairline);

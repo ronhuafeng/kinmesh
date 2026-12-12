@@ -1,6 +1,8 @@
 import { PlaceLink } from '../shared/place-link.js';
 import { BackIcon } from '../shared/icons.js';
 import { GROUPS, inOrder, lit, COMING } from './sections.js';
+import { Avatar } from '../shared/faces.js';
+import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 
 /**
  * In settings the sidebar is the map: back to where you were, then the
@@ -70,54 +72,65 @@ export function SettingsNav({
     </nav>
   );
 }
-/** A phone's map: the two groups as iOS grouped lists. */
+/**
+ * A phone's map: who you are and your team at its head, then the two
+ * groups as iOS grouped lists, with how many there are where it helps.
+ * What is for a keyboard, and what is not built yet, is not on a phone.
+ */
 export function SettingsList({
+  data,
   hrefOf,
   onSelect,
 }: {
+  data: WorkspaceSnapshot;
   hrefOf: (id: string) => string;
   onSelect: (id: string) => void;
 }) {
+  const counts: Record<string, number> = {
+    members: data.people.length,
+    channels: data.channels.items.length,
+    agents: data.agents.length,
+  };
   return (
     <div className="settings-list">
+      <header className="settings-me">
+        <Avatar
+          kind="human"
+          name={data.human.name}
+          id={data.human.id}
+          size="xl"
+        />
+        <h2>{data.human.name}</h2>
+        <p>{data.team.name}</p>
+      </header>
       {GROUPS.map((group) => (
         <section key={group.id} aria-label={group.label}>
           <h2>{group.label}</h2>
           <ul>
-            {inOrder(group.id).map((s) => (
-              <li key={s.id}>
-                <PlaceLink
-                  className="button"
-                  href={hrefOf(s.id)}
-                  onOpen={() => {
-                    onSelect(s.id);
-                  }}
-                >
-                  <s.icon size={20} />
-                  <span>{s.label}</span>
-                </PlaceLink>
-              </li>
-            ))}
+            {inOrder(group.id)
+              .filter((s) => s.id !== 'shortcuts')
+              .map((s) => (
+                <li key={s.id}>
+                  <PlaceLink
+                    className="button"
+                    href={hrefOf(s.id)}
+                    onOpen={() => {
+                      onSelect(s.id);
+                    }}
+                  >
+                    <s.icon size={20} />
+                    <span>{s.label}</span>
+                    {counts[s.id] !== undefined && (
+                      <span className="settings-count">
+                        {String(counts[s.id])}
+                      </span>
+                    )}
+                  </PlaceLink>
+                </li>
+              ))}
           </ul>
         </section>
       ))}
-      <section aria-label={COMING.label}>
-        <ul>
-          <li>
-            <PlaceLink
-              className="button"
-              href={hrefOf(COMING.id)}
-              data-planned="true"
-              onOpen={() => {
-                onSelect(COMING.id);
-              }}
-            >
-              <COMING.icon size={20} />
-              <span>{COMING.label}</span>
-            </PlaceLink>
-          </li>
-        </ul>
-      </section>
     </div>
   );
 }
