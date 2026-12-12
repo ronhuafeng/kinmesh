@@ -431,8 +431,19 @@ export const MessageRow = memo(function MessageRow({
             ? !withdrawn &&
               !editing &&
               (phone ? (
-                // Only the chosen message holds its sheet.
-                chosen && (
+                // A tap anywhere on it opens its sheet; a screen reader has
+                // this button for it. Only the chosen message holds the sheet.
+                !chosen ? (
+                  <button
+                    type="button"
+                    className="visually-hidden"
+                    onClick={() => {
+                      act.choose(m.id);
+                    }}
+                  >
+                    消息操作
+                  </button>
+                ) : (
                   <MessageSheet
                     open
                     path={path}

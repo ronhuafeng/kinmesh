@@ -14,10 +14,13 @@ export function useMedia(media: string) {
     () => false,
   );
 }
+const PHONE = '(max-width: 575px)';
 /** True on a phone-sized screen, where places stack instead of sitting side by side. */
 export function usePhone() {
-  return useMedia('(max-width: 575px)');
+  return useMedia(PHONE);
 }
+/** Whether the screen is a phone's now, for a choice made once. */
+export const isPhone = () => window.matchMedia(PHONE).matches;
 /**
  * Beside the sidebar, how much room there is: narrow (576–899 px, an upright
  * tablet) or wide; null on a phone, where places stack.

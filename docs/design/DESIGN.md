@@ -380,6 +380,7 @@ chose one (外观 in settings):
 | `--fill`, `--sunken`, `--hover`, `--selected` | Fields, segmented track, grey buttons; code; a current row; the chosen segment |
 | `--ink`, `--ink-muted`, `--ink-subtle`        | Primary and secondary text; tertiary for glyphs only, never text               |
 | `--hairline`, `--hairline-strong`             | Separators (`--hairline-width`: 0.5 px on a 2x screen); control edges          |
+| `--scrim`                                     | Dims the page under a sheet                                                    |
 | `--primary` (+ `-hover`, `-soft`), `--focus`  | Primary actions, the current tab, links, focus                                 |
 | `--human`, `--agent` (+ `-soft`, `-text`)     | Identity colour of people and agents (avatar grounds)                          |
 | `--decision` (+ `-soft`, `-text`), `--badge`  | The decision waiting on you, the Inbox; used sparingly                         |
@@ -444,85 +445,69 @@ button text.
   "正在刷新…" when a refresh is slow, or "连不上 Kinmesh" when out of reach; narrower
   than 1024 px, where it would crowd the views, it hangs just under the bar's end, over
   the content, so neither the bar nor anything under it moves when it comes and goes. A page has no back row of its own there. On a
-  phone the bar is the way back, the place's name and the views, as before.
+  phone the bar is the way back and the place's name (see **Phone**).
 
 ### Phone
 
 Below 576 px the places stack instead of sitting side by side (from 576 px the
-sidebar sits beside a content column of at least 360 px):
+sidebar sits beside a content column of at least 360 px). Every screen is designed
+for the phone as itself, at the iPhone 16 Pro's 402 × 874 pt, on these rules:
 
-- **One page colour**: a phone has no grey canvas. What is read or chosen among —
-  the channels, the projects, a stage's tasks, a thread — is written straight on the
-  page, with nothing drawn around or between the rows; only what is set (a page of
-  rows) is held in a group, told from the page by a hairline and a 22 px corner.
-- **Home** is the sidebar as a page: the team name, 项目, then the heading "频道"
-  with its `+` and the channels under it, the most recently written in first (by
-  name among the silent ones). A row is the channel's icon, its name and the time of
-  its newest message (the time today, otherwise the day), then "author：text" on one
-  line — the text without its Markdown, cut with an ellipsis — and the waiting dot.
-  While the channel is unread its name is semibold rather than regular, and the text
-  and time are in ink rather than muted. No channel is current here, and the team is
-  not here: it is a view of each channel.
-- **Opening**: an address with no place in it opens on 收件箱 when something waits on
-  you, otherwise on Home; an address that names a place always opens there.
-- **What floats at Home's foot**: two capsules, 48 px high, on the page's gutters and
-  over what scrolls under them. At the start **收件箱**, its icon and name, filled in
-  the primary colour with how many things wait on you when any do; at the end 搜索
-  (the magnifier) and 我 (your mark), each named for a screen reader. They are on
-  Home only: every other place has the screen, and its bar leads back.
-- **Search** is a page at `?search` (⌘K on a keyboard) under its bar: the field at
-  the bottom, a capsule just above the keyboard (or the screen's foot, with none) and
-  ready to type in, the results above it with the best match nearest the thumb — the
-  same results, keys and actions as beside a sidebar. A choice goes there and leaves
-  search; Esc or Back returns to where it was opened.
-- **A bar** is the page itself, with no line under it: the way back is a round 44 px
-  button on the gutter, resting on the page (`--elev-1`), and what the place is stands
-  in the middle of the screen.
-- **A channel** has the screen under a bar: back to Home and the channel's whole
-  `# name`, then under them, edge to edge, its views 聊天 | 看板 | 成员 | 文件 (成员
-  the same gallery as on a wider screen, its add tile included).
-  Its topics are pills above the conversation; there is no bottom bar.
-- **The board on a phone** is one stage at a time: the five stages
-  as one segmented control, their names alone, and **我的** beside it, a toggle that
-  stands for the board's pickers (dark while on). The stage's tasks are rows
-  on the page: a row is the title (17 px), what it asks of you and its due day under it, and
-  its faces at the end; a new task is the last row of 待开始 (**+ 新任务**, in the
-  primary colour), and an empty stage shows nothing.
-- **A task on a phone** is a grouped page: where it is (its state, not the lifecycle
-  bar; a new task has none), the title and the description on the page — typed into
-  one group on a new task — then the people, 截止 and 优先级 as one group of
-  rows, 完成标准, PR (its title, then which it is and what GitHub says) and 记录 (a
-  face, what happened, its time under it) as groups under their headings, and what
-  else you may do as one group of rows, cancelling last and red; 创建任务 spans the
-  column.
-- **Fingers and fields**: every target takes taps over 44 px, drawn no larger than it
-  is; fields are 16 px, so nothing zooms.
-- **A page** (agent, task, a worker you run) opens under its own bar: back, then what it
-  is — a task's channel, since its title leads the page; an agent's bar is only the
-  way back, its face and name leading the page.
-- **Grouped pages**: a page of rows (an agent, a task, a settings section) is a grouped
-  page: each group is held by a hairline with a 22 px corner; a group's heading sits
-  over it on the text's edge, 17 px semibold and muted; its rows are 17 px and 52 px
-  tall, the hairlines between them start at the text, and a row that opens something
-  ends in a chevron. A choice among a few is a row showing its value that opens the
-  system's picker, never a segmented control squeezed into the row. An agent's face,
-  name and state are centred over its groups; 停用智能体 is a group of its own, centred.
-- **What is read on a phone** (a message, a thread) is set on the type scale: a
-  title for `#` and `##` in it, body strong for the rest, the text 17 over 24, a
-  table in the secondary size, code at its share of the text, a caption for who,
-  when and the day. Its parts stand 8 between a list's items and under a heading, 16
-  between paragraphs and around a block of code or a table, 24 over a heading; in a
-  thread what was asked is at most three quarters of the width, 12 over and under
-  its words and 16 beside them, its answer 24 under it and the next question 48
-  under that, and the text keeps 20 from the screen's edges. Code in a line is told
-  by its face alone, with no ground or edge; a table is rows on the page, with no
-  frame and no ground under its head, its first column on the text's edge; a rule
-  just before a heading is not drawn.
-- **Shapes on a phone**: what is chosen among on one line (a channel's views, the
-  board's stages, 我的) is a capsule, and so is its chosen part; the composer and what
-  a person asked in a thread have the 22 px corner; a block of code or a table in what
-  is read has 14 px; a page's one action (创建任务, 在 T3 中继续) is a capsule.
-- **我** is the settings map (see **Settings**); 退出登录 is in 账户与设备.
+1. **One page colour, named in the bar.** A phone has no grey canvas. A bar is the
+   page itself, with no line under it: the way back is a round 44 px button on the
+   gutter, resting on the page (`--elev-1`), and the screen's name stands in the
+   middle. Only Home has a large title. Something being made (a new task) closes
+   with × instead of going back.
+2. **A list is written on the page; a set is a group.** What is read or chosen
+   among (channels, tasks, files, the Inbox, search's results) is rows straight on
+   the page, 52 px with a mark at the start, 48 without, hairlines starting at the
+   text. Only what is set is held in a group: a hairline with a 22 px corner, its
+   heading over it on the text's edge, 17 px semibold and muted, its rows 17 px and
+   52 px tall, a row that opens something ending in a chevron, a row's one action
+   (恢复, 加入, 删除) a word at its end — red when it takes something away.
+3. **Acting on a thing is a sheet.** Its actions rise from the screen's foot over
+   the page, dimmed by `--scrim`: rows of 56 px in a group with the 22 px corner,
+   the destructive one last and red, 取消 apart below. A confirmation is the same
+   sheet: one sentence of what will happen over the one action. A sheet that only
+   says how something is done has no actions and closes on 好.
+4. **Choosing is the system's.** A choice among a few is a row showing its value
+   that opens the system's picker, never a segmented control squeezed into the row;
+   a few presets people mean (a due day) are a sheet.
+5. **Nothing for a keyboard on touch**: no highlighted result, no 快捷键, no
+   shortcut hints.
+6. **An empty screen** is a 56 px round mark and one line, a third of the way down,
+   with its one action if it has one.
+7. **States**: loading shows skeleton rows; out of reach is "连不上 Kinmesh" under
+   the bar's name; a toast floats above the controls at the foot; a field's error
+   is a caption under it.
+
+Every target takes taps over 44 px, drawn no larger than it is; fields are 16 px so
+nothing zooms (a task's title, larger, keeps its title size). What floats at a
+screen's foot (Home's controls, 新任务, 创建任务, a task's next step) stands 16 px
+above it, on the gutters.
+
+| Screen                 | What it is                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Home**               | The sidebar as a page: the team name in body strong, 项目, then the heading "频道" as a title with its `+`, the channels under it, the most recently written in first (by name among the silent ones). A row is the channel's icon, its name and the time of its newest message (today's time, else the day), then "author：text" on one line without its Markdown, and the waiting dot; unread, the name is semibold and the text and time in ink. At its foot float two 48 px capsules on the gutters: **收件箱** (filled in the primary colour with how many wait on you when any do), then 搜索 and 我. They are on Home only.                                                                                                 |
+| **Opening**            | An address with no place in it opens on 收件箱 when something waits on you, otherwise on Home; an address that names a place always opens there.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **收件箱**             | Rows on the page: a face, what it is (17 px), then who · where · when as a caption, and a fix under it in the primary colour; a decision's or a problem's mark stands in the gutter. Empty: "都处理完了。"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **搜索**               | A page at `?search` (⌘K on a keyboard): the field a capsule at the foot, just above the keyboard, the results above it with the best nearest the thumb. Before anything is typed, 最近: the last eight places opened on this device. Typed: 频道, 人, 任务, then 操作, five of each and "全部 N 个" for the rest; the views are never in it. A choice goes there and leaves search.                                                                                                                                                                                                                                                                                                                                                |
+| **我**                 | The settings map: your face (72 px), your name as a title, the team as a caption, then 个人 and 团队 as groups, 成员, 频道 and 智能体 with how many. 快捷键 and what is not built yet are not on a phone; 退出登录 is in 账户与设备.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **频道**               | Back to Home, the channel's `# name`, and under them its views 聊天 · 看板 · 文件, edge to edge. Its topics are pills above the conversation. Tapping a message opens its sheet: a row of reactions, then 回复, 复制, 复制链接, 置顶, 转为任务, 编辑, and 撤回, asked once more.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **The channel's page** | Tapping its name opens it: 成员 (faces and presence, 添加智能体), 置顶 with how many, 通知, 谁能看到, then 归档频道 and 退出频道 in red, each asked in a sheet. 置顶 leads back to it, and it back to the chat.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **看板**               | 全部 or 我的 above, then the stages as groups with how many; a row is the status dot, the title, and what it asks of you, owner, due (red once late) and its number under it. 已完成 shows the latest three, the cancelled among them, then "全部 N 个已完成". **+ 新任务** floats at the foot.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **文件**               | Rows of a 40 px picture, the name, and who · day · size; in 文件与存储, where · day · size, only the channel's name giving way, and 删除 in red, asked in a sheet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **任务**               | Its number in the bar; its state, title and description on the page; the people, 截止 and 优先级 as one group; 完成标准, PR and 记录 as headed groups, a long link breaking anywhere; the next step stays at the foot as the task scrolls.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **新任务**             | × closes it. The title (a title-size field) and the description in one group; the people and 优先级 open the system's picker, 截止 a sheet of 今天, 明天, 下周一, any day or none; 完成标准 ends in **+ 添加完成标准**; 创建任务 floats at the foot, a capsule, dimmed until there is a title.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **智能体**             | Its face, name and state centred over its groups; T3's options named in words (推理强度, 服务等级, 交互方式; any other split at its capitals), valued in T3's; 停用智能体 a group of its own, centred.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **通知**               | Values are states: 这台设备 "已拦截" in red and 安装 "添加到主屏幕" each open how in a sheet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **项目 and a thread**  | What is read on a phone is set on the type scale: a title for `#` and `##`, body strong for the rest, the text 17 over 24, a table in the secondary size, code at its share of the text, a caption for who, when and the day. Its parts stand 8 between a list's items and under a heading, 16 between paragraphs and around code or a table, 24 over a heading; what was asked is at most three quarters wide, 12 over and under its words and 16 beside them, its answer 24 under it, the next question 48 under that, the text 20 from the screen's edges. Code in a line is told by its face alone; a table is rows on the page with no frame, its first column on the text's edge; a rule just before a heading is not drawn. |
+| **登录**               | The brand and the display title at the top, the line under it, and 使用飞书登录 full width at the foot, nothing boxed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+
+**Shapes on a phone**: what is chosen among on one line (a channel's views, 全部 /
+我的) is a capsule, and so is its chosen part; the composer, a group, a sheet and what a
+person asked in a thread have the 22 px corner; a block of code or a table in what is
+read has 14 px; a page's one action (创建任务, 新任务, 在 T3 中继续) is a capsule.
 
 ### Tablet
 
@@ -596,6 +581,14 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   the muted ink, hairline separators between groups, a danger row in the danger
   colour. A pointer or the arrow keys light a row with the hover fill; Esc or a
   click elsewhere closes it, focus returning to what opened it.
+- **Sheet** (a phone's actions and confirmations; a native `<dialog>`): it rises
+  from the screen's foot over the page dimmed by `--scrim`, inset 8 px and above the
+  home indicator: its rows 56 px in a surface group with the 22 px corner, 17 px
+  words centred, hairlines between them, the destructive one last in the danger
+  colour; then 取消 in its own group, semibold. A confirmation's one sentence stands
+  over its action as a centred caption; a row of reactions, when it has one, is a
+  group above. The dimmed page, Esc and 取消 close it without acting; choosing closes
+  it and then acts.
 - **Hour picker**: an hour of the day chosen in place, written as the time
   ("09:00") in tabular figures on one hairline underline that turns the primary
   colour under the pointer or focus, no box; the list is the browser's own.
@@ -797,7 +790,7 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   channel then keeps only ink); "全部" is never highlighted. The tree's trunk hangs
   from the channel icon's centre, and topics start on the channel names' edge. A topic is highlighted
   only while its channel's chat or board is the current place. Leaving is **退出 #_name_** in search; on a phone the topics are pills
-  above the conversation, the same list (the one you are in first when the list doesn't reach it), and "退出频道" waits where the conversation begins. A channel
+  above the conversation, the same list (the one you are in first when the list doesn't reach it), and leaving is on the channel's page (see **Phone**). A channel
   or topic just created is opened.
 - **Board**: five stage columns, the stages of the lifecycle: 待开始 (proposed) →
   进行中 (working) → 审核中 (review) → 待验收 (human sign-off) → 已完成 (done). Rework
@@ -879,7 +872,7 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   place: it reads as the title until touched, Enter or leaving the field keeps a new
   name, Esc puts it back, and a name refused (one the team already uses) goes back to
   the one it has, the reason under it. Then one group: 角色, then what it runs on —
-  模型, each option T3 reports for that model and `interactionMode`, then T3 with
+  模型, each option T3 reports for that model and 交互方式, then T3 with
   its mode — the role, the model and the options each chosen in place from its row
   (applied as chosen), T3's row opening its connection; or the next setup step under
   the group. 频道: each
@@ -910,10 +903,12 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   provider T3 can't run now is listed with T3's own words after its name and can't be
   chosen; a model T3 no longer lists stays the row's value. When T3 left models out of
   its short list, the next row is a search typed in place (在 T3 里查找更多模型). Each
-  option T3 reports for the model is a row named and valued as T3 names them
-  (`reasoningEffort`, `high`), at T3's default until chosen (T3 默认 when it names
-  none); an option with one value is that value. `interactionMode` (`default`,
-  `plan`) is the last such row. Kinmesh translates and merges none of T3's names. Where
+  option T3 reports for the model is a row named in words — 推理强度, 服务等级,
+  交互方式 for T3's `reasoningEffort`, `serviceTier` and `interactionMode`, any other
+  split at its capitals ("Context window") — and valued as T3 values it (`high`), at
+  T3's default until chosen (T3 默认 when it names none); an option with one value is
+  that value. 交互方式 (默认, 先出计划) is the last such row. Kinmesh merges none of
+  T3's options. Where
   Kinmesh keeps agents' Codex homes, one muted line under it names this agent's, to
   copy into a Codex provider's CODEX_HOME in T3. After
   that the agent page's line of what it runs on takes the step's place.
@@ -1009,10 +1004,11 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   it has expired; **换一个**
   replaces it; 文件与存储 lists the files of
   every channel you are in, newest first, each a 40 px square of the picture (or a
-  file mark), its name, and "who · #channel · when · size" in the secondary size;
-  the row opens its message, and **删除** at its end becomes a red **确认删除** for a
-  second press (leaving the button takes it back). On a phone, 我 opens the
-  map as two groups of rows (subtle ink for planned ones), and a
+  file mark), its name, and "#channel · day · size" in the secondary size, only the
+  channel's name giving way; the row opens its message, and **删除** at its end
+  becomes a red **确认删除** for a second press (leaving the button takes it back; on
+  a phone a sheet asks). On a phone, 我 opens the
+  map under your face, name and team (see **Phone**), and a
   section opens under a bar naming it, which leads back to the map.
 - **通知** (the section): what may interrupt you is Kinmesh's rule (what concerns
   you, in channels you haven't muted; every message only where you follow), so
@@ -1067,7 +1063,7 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   one is there, which then replaces it at once; only a slow switch puts a skeleton
   in its place.
 - **Search** (the command palette): a magnifier in the team name's row, with no
-  shortcut badge (on a phone, its own tab; see **Phone**). It or ⌘K / Ctrl+K turns
+  shortcut badge (on a phone, its own page; see **Phone**). It or ⌘K / Ctrl+K turns
   the row into a field grown from the magnifier (the name hides), and the results
   hang below it, wider than the sidebar; Esc, a click elsewhere or a choice folds it
   back to the name. A closed sidebar opens to hold it. It jumps to
@@ -1086,7 +1082,7 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   arrow keys keep the highlighted result in view.
 - **收件箱** in the sidebar: what waits on you across the team is a row above the
   channels, its icon in the muted ink and how many things wait counted at its end; it
-  is not among a channel's views. On a phone it is a bottom tab.
+  is not among a channel's views. On a phone it floats at Home's foot.
 - **文件** (a channel's view): the channel's files, newest first, as list rows (see
   **Settings**, 文件与存储), the reading measure wide; with none, the Inbox's quiet mark
   (a file) and "还没有文件。".

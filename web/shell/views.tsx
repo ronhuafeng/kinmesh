@@ -98,9 +98,6 @@ export function Views() {
                 setView('board');
               }}
               openAgent={openAgent}
-              onLeave={() => {
-                selectChannel('');
-              }}
               onTeam={() => {
                 setView('team');
               }}
