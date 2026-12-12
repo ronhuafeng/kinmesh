@@ -58,8 +58,7 @@ export function Sidebar() {
           {/* The organization, as Feishu names it, set as a wordmark,
                     with search at the end of its row. A long name wraps to
                     two lines, smaller. */}
-          {phone ? // A phone's search and the team's settings are reached from
-          // its foot (搜索, 我, which says the team): Home starts with
+          {phone ? // its foot (搜索, 我, which says the team): Home starts with // A phone's search and the team's settings are reached from
           // what is in it.
           null : (
             <SidebarSearch
