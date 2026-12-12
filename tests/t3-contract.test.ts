@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import { z } from 'zod';
 import { ExecutionFailure } from '../src/domain/execution.js';
 import { T3Backend } from '../src/adapters/t3/backend.js';
-import { ValidatedTools, ToolList } from '../src/adapters/t3/contracts.js';
+import {
+  Capabilities,
+  ValidatedTools,
+  ToolList,
+} from '../src/adapters/t3/contracts.js';
+import { offer } from '../src/adapters/t3/providers.js';
 import {
   backendFixture,
   MockWire,
@@ -297,4 +302,40 @@ await test('MOCK: endpoint identities and response thread/run mismatches fail cl
   } finally {
     await f.dispose();
   }
+});
+/**
+ * Proves choosing an agent's runtime hides nothing T3 offers: each model's
+ * options with T3's defaults, the count of models left out of the short
+ * list, and a provider T3 can't run now, with T3's reason.
+ */
+await test('MOCK: the runtime choice keeps every option, the omitted count and unavailable providers', () => {
+  const capabilities = Capabilities.parse(
+    structuredClone(captured.orchestrator_capabilities),
+  );
+  const [codex] = capabilities.providers;
+  assert.ok(codex);
+  const offered = offer({
+    ...capabilities,
+    providers: [
+      codex,
+      {
+        ...codex,
+        providerInstanceId: 'claudeAgent',
+        driverKind: 'claudeAgent',
+        constraints: ['Provider instance is disabled.'],
+      },
+    ],
+  });
+  const [first, disabled] = offered.providers;
+  assert.ok(first && disabled);
+  assert.equal(first.omitted, 5);
+  assert.equal(first.launchMode, 'approval-required');
+  assert.deepEqual(first.unavailable, []);
+  assert.deepEqual(first.models[0]?.options[0], {
+    id: 'fixture-id-2',
+    values: ['low', 'medium', 'high', 'xhigh', 'max', 'ultra'],
+    default: 'low',
+  });
+  assert.deepEqual(disabled.unavailable, ['Provider instance is disabled.']);
+  assert.equal(disabled.models.length, codex.models.length);
 });

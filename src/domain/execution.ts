@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { InteractionMode, OptionSelections } from './runtime-choice.js';
 export const Reference = z.strictObject({
   backend: z.literal('t3'),
   environmentId: z.string().min(1),
@@ -22,9 +23,15 @@ export const Launch = z.strictObject({
   ]),
   title: z.string().trim().min(1).max(200),
   message: z.string().min(1).max(120000).optional(),
+  /**
+   * What the run is on. Options and an interaction mode are present only
+   * when chosen, so a run on T3's defaults reads as it always has.
+   */
   model: z.strictObject({
     providerId: z.string().min(1),
     modelId: z.string().min(1),
+    options: OptionSelections.optional(),
+    interactionMode: InteractionMode.optional(),
   }),
   mode: z
     .enum(['approval-required', 'auto-accept-edits', 'auto', 'full-access'])

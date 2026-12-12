@@ -870,7 +870,13 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   setup offers ("监督", "自动", "完全访问"). When the deployment connects T3 there is no
   first step (until it has connected, the step reads "正在连接 T3…"), and
   **重新连接** is how a person signs in to that T3 for a broader mode.
-  Then choose what the agent runs on from one list of every provider's models; where
+  Then choose what the agent runs on from one list of every provider's models, a
+  provider T3 can't run now listed with why (在 T3 里未启用) and not to be chosen, and a
+  search (在 T3 里查找更多模型) when T3 left models out of its short list; then every
+  option T3 reports for the chosen model as a segmented control, T3's default pressed
+  (默认 first when it names none; 开 and 关 for a switch; an option with one value is
+  that value), and 工作方式 (直接做 | 先出计划). The agent page's 模型 line adds the
+  values chosen over T3's defaults and 先出计划 after the model. Where
   Kinmesh keeps agents' Codex homes, one muted line under it names this agent's, to
   copy into a Codex provider's CODEX_HOME in T3. After
   that the agent page's line of what it runs on takes the step's place.

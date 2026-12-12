@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AgentId, HumanId, TeamId } from './contracts.js';
 import { Reference } from './execution.js';
+import { InteractionMode, OptionSelections } from './runtime-choice.js';
 
 export const Scope = z.enum([
   'agents:read',
@@ -24,8 +25,13 @@ export const Preferences = z
     environmentId: BoundedId.nullable(),
     providerId: BoundedId.nullable(),
     modelId: BoundedId.nullable(),
+    /** The model's options as T3 names them; absent: T3's defaults. */
+    options: OptionSelections.optional(),
+    /** How its runs work; absent: straight on (`default`). */
+    interactionMode: InteractionMode.optional(),
   })
-  .refine((v) => v.modelId === null || v.providerId !== null);
+  .refine((v) => v.modelId === null || v.providerId !== null)
+  .refine((v) => v.modelId !== null || v.options === undefined);
 export const ProfileInput = z.strictObject({
   name: z.string().trim().min(1).max(80),
   role: z.enum(['developer', 'reviewer', 'assistant']),

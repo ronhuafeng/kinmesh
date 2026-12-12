@@ -29,7 +29,7 @@ import {
   type DeliveryReason,
   spaceDirectory,
 } from '../domain/inbox.js';
-import type { Launch } from '../domain/execution.js';
+import { Launch } from '../domain/execution.js';
 import { WorkerBinding, type WorkerConfig } from '../runtime/worker-config.js';
 import type { DeliveryStage } from '../runtime/worker-lifecycle.js';
 import {
@@ -287,17 +287,27 @@ export async function deliver(
       throw new ExecutionFailure('incompatible');
     if (handle.identity.environmentId !== preferences.environmentId)
       throw new EnvironmentChanged();
-    const model = {
+    // The model's options and how its runs work, as the agent's owner chose
+    // them in T3's terms: a thread keeps what it was launched with.
+    const model = Launch.shape.model.parse({
       providerId: preferences.providerId,
       modelId: preferences.modelId,
-    };
+      ...(preferences.options === undefined || preferences.options.length === 0
+        ? {}
+        : { options: preferences.options }),
+      ...(preferences.interactionMode === undefined ||
+      preferences.interactionMode === 'default'
+        ? {}
+        : { interactionMode: preferences.interactionMode }),
+    });
     const execution = handle.identity;
     const backend = handle.backend;
     // The grant's ceiling, or the broadest mode below it the provider runs.
     const mode = backend.mode(model.providerId);
     // The agent's conversation in this topic (or in the channel outside
     // topics) continues in its thread,
-    // unless the thread runs another model or runtime mode, lives under
+    // unless the thread runs another model, other options or interaction
+    // mode (T3 can't change them in a thread), or runtime mode, lives under
     // another T3 authority, or is a scratch thread while the channel has a
     // project in the space: then this delivery starts a new one.
     const previous = await store.inbox.conversation(claim);

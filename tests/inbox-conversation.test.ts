@@ -600,6 +600,65 @@ await test('another model starts a new conversation', async () => {
   }
 });
 
+/**
+ * Proves an agent runs on the options and interaction mode its owner chose
+ * in T3's terms, and that a thread keeps what it was launched with: T3 can't
+ * change them in a thread, so another choice starts a new one.
+ */
+await test('the chosen options and interaction mode reach T3; another choice starts a new thread', async () => {
+  const f = await inboxFixture();
+  try {
+    const choose = async (
+      options: { id: string; value: string | boolean }[],
+      interactionMode: 'default' | 'plan',
+    ) => {
+      const profile = await f.store.agents.get(
+        f.principal,
+        f.teamId,
+        f.agent.id,
+      );
+      await f.store.agents.update(f.principal, f.teamId, f.agent.id, {
+        name: profile.name,
+        role: profile.role,
+        memoryLocation: profile.memoryLocation,
+        preferences: { ...profile.preferences, options, interactionMode },
+      });
+    };
+    await choose([{ id: 'reasoningEffort', value: 'high' }], 'plan');
+    f.wire.values.t3_thread_read = assistantRead('Planned');
+    await mention(f);
+    assert.equal((await attempt(f)).state, 'acked');
+    const [first] = calls(f, 't3_thread_launch');
+    assert.deepEqual(
+      z
+        .object({ modelSelection: z.object({ options: z.unknown() }).loose() })
+        .loose()
+        .parse(first).modelSelection.options,
+      [{ id: 'reasoningEffort', value: 'high' }],
+    );
+    assert.equal(first?.interactionMode, 'plan');
+    // The same choice: the conversation continues in its thread.
+    await mention(f);
+    assert.equal((await attempt(f)).state, 'acked');
+    assert.equal(calls(f, 't3_thread_launch').length, 1);
+    assert.equal(calls(f, 't3_thread_send').length, 1);
+    // Another effort: a new thread, launched with it.
+    await choose([{ id: 'reasoningEffort', value: 'low' }], 'plan');
+    await mention(f);
+    assert.equal((await attempt(f)).state, 'acked');
+    assert.equal(calls(f, 't3_thread_launch').length, 2);
+    assert.deepEqual(
+      z
+        .object({ modelSelection: z.object({ options: z.unknown() }).loose() })
+        .loose()
+        .parse(calls(f, 't3_thread_launch')[1]).modelSelection.options,
+      [{ id: 'reasoningEffort', value: 'low' }],
+    );
+  } finally {
+    await f.dispose();
+  }
+});
+
 await test('each topic is its own conversation; the channel outside topics is another', async () => {
   const f = await inboxFixture();
   try {

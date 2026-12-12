@@ -307,8 +307,34 @@ test('connect T3 and an agent in two clicks: the hub keeps the credential and wa
       ? route.fulfill({
           json: {
             providers: [
-              { id: 'cursor', models: [] },
-              { id: 'isolated-ada', models: ['model-x'] },
+              {
+                id: 'cursor',
+                driverKind: 'cursor',
+                models: [],
+                omitted: 0,
+                launchMode: null,
+                unavailable: ['Provider instance is disabled.'],
+              },
+              {
+                id: 'isolated-ada',
+                driverKind: 'codex',
+                models: [
+                  {
+                    id: 'model-x',
+                    options: [
+                      {
+                        id: 'reasoningEffort',
+                        values: ['low', 'high'],
+                        default: 'low',
+                      },
+                      { id: 'cyberAccessProgram', values: ['standard'] },
+                    ],
+                  },
+                ],
+                omitted: 0,
+                launchMode: 'full-access',
+                unavailable: [],
+              },
             ],
           },
         })
@@ -361,17 +387,35 @@ test('connect T3 and an agent in two clicks: the hub keeps the credential and wa
   // Once T3 answers, reading again lists its models.
   reachable = true;
   await refreshNow(page);
-  // One choice: the model, grouped by provider; providers without models are left out.
+  // One choice: the model, grouped by provider; a provider T3 can't run is
+  // listed with why, and can't be chosen.
   await expect(choose.getByLabel('模型', { exact: true })).toHaveValue(
     'isolated-ada\nmodel-x',
   );
-  await expect(choose.locator('optgroup')).toHaveCount(1);
+  await expect(choose.locator('optgroup')).toHaveCount(2);
+  await expect(choose.locator('optgroup').first()).toHaveAttribute(
+    'label',
+    'cursor（在 T3 里未启用）',
+  );
+  // Every option T3 reports for the model, T3's default pressed; one with a
+  // single value is that value; then how its runs work.
+  const effort = choose.getByRole('group', { name: '推理强度' });
+  await expect(effort.getByRole('button', { name: 'low' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(choose).toContainText('standard');
+  await effort.getByRole('button', { name: 'high' }).click();
+  await choose
+    .getByRole('group', { name: '工作方式' })
+    .getByRole('button', { name: '先出计划' })
+    .click();
   await choose.getByRole('button', { name: '连接 Ada' }).click();
   // The hub started its own worker for Ada; no file was edited.
   await untilReady(page);
   // What it runs on is said once, each row opening what changes it.
   await expect(
-    page.getByRole('button', { name: /^模型\s*model-x$/ }),
+    page.getByRole('button', { name: /^模型\s*model-x · high · 先出计划$/ }),
   ).toBeVisible();
   // How Ada runs is what the person chose in T3.
   await expect(

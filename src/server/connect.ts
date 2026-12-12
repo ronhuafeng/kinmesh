@@ -393,6 +393,10 @@ export function registerConnect(
   app.get('/api/teams/:teamId/t3/providers', async (request, reply) => {
     reply.header('Cache-Control', 'no-store');
     const { teamId } = TeamPath.parse(request.params);
+    // A search finds the models T3 leaves out of its short list.
+    const { search } = z
+      .strictObject({ search: z.string().trim().min(1).max(200).optional() })
+      .parse(request.query);
     const connection = await store.t3Connections.connection(
       principal(request),
       teamId,
@@ -401,11 +405,9 @@ export function registerConnect(
     try {
       const credential = runCredential(connection.endpoint);
       if (credential === null) throw new Error('No credential');
-      return {
-        // A healthy T3 answers in well under a second; a failed read is
-        // simply read again, so nobody waits long on one that is down.
-        providers: await hub.providers(credential, AbortSignal.timeout(3000)),
-      };
+      // A healthy T3 answers in well under a second; a failed read is
+      // simply read again, so nobody waits long on one that is down.
+      return await hub.providers(credential, AbortSignal.timeout(3000), search);
     } catch {
       return reply.code(503).send({ error: 'T3 providers unavailable' });
     }

@@ -9,6 +9,10 @@ import { DomainError } from '../domain/errors.js';
 import type { GrantInput } from '../domain/agents.js';
 import type { TeamId } from '../domain/contracts.js';
 import { AgentId } from '../domain/contracts.js';
+import type {
+  InteractionMode,
+  OptionSelection,
+} from '../domain/runtime-choice.js';
 
 const Provider = z.string().trim().min(1).max(256);
 
@@ -132,7 +136,12 @@ export function managedRepository(
       p: Principal,
       teamId: TeamId,
       agentId: AgentId,
-      choice: { providerId: string; modelId: string },
+      choice: {
+        providerId: string;
+        modelId: string;
+        options?: OptionSelection[] | undefined;
+        interactionMode?: InteractionMode | undefined;
+      },
       input: GrantInput,
     ) {
       return atomic(async () => {
@@ -149,6 +158,15 @@ export function managedRepository(
             environmentId: t3.environmentId,
             providerId,
             modelId: Provider.parse(choice.modelId),
+            // Stored only when chosen, so an agent on T3's defaults reads as
+            // it did before there were choices.
+            ...(choice.options === undefined || choice.options.length === 0
+              ? {}
+              : { options: choice.options }),
+            ...(choice.interactionMode === undefined ||
+            choice.interactionMode === 'default'
+              ? {}
+              : { interactionMode: choice.interactionMode }),
           },
         });
         const old = await binding(teamId, agentId);

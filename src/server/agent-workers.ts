@@ -2,6 +2,7 @@ import { type Hub, TEAM_MCP_GRANT, WORKER_GRANT } from './connect.js';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { AgentId, TeamId } from '../domain/contracts.js';
+import { InteractionMode, OptionSelections } from '../domain/runtime-choice.js';
 import { removeAgentToken, writeAgentToken } from '../runtime/managed.js';
 import type { Store } from '../persistence/store.js';
 import type { CodexHomes } from '../adapters/space/client.js';
@@ -53,6 +54,9 @@ export function registerAgentWorkers(
         .strictObject({
           providerId: z.string().trim().min(1).max(256),
           modelId: z.string().trim().min(1).max(256),
+          // What T3 offers for the model; none chosen leaves T3's defaults.
+          options: OptionSelections.default([]),
+          interactionMode: InteractionMode.default('default'),
         })
         .parse(request.body);
       const issued = await store.managed.connect(

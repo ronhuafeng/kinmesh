@@ -59,7 +59,23 @@ export const Capabilities = z.object({
     z.object({
       providerInstanceId: z.string(),
       driverKind: z.string(),
-      models: z.array(z.object({ id: z.string() })),
+      models: z.array(
+        z.object({
+          id: z.string(),
+          label: z.string().nullish(),
+          options: z
+            .array(
+              z.object({
+                id: z.string(),
+                values: z.array(z.union([z.string(), z.boolean()])),
+                default: z.union([z.string(), z.boolean()]).nullish(),
+              }),
+            )
+            .nullish(),
+        }),
+      ),
+      /** Models left out of `models`, found by `search`. */
+      omittedModels: z.number().int().nonnegative().nullish(),
       /** Absent or null when T3 names no modes for the provider. */
       runtimeModes: z.array(z.string()).nullish(),
       canRunChildTask: z.boolean(),

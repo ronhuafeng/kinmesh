@@ -57,8 +57,30 @@ async function connectFixture(overrides: Partial<Omit<Hub, 'directory'>> = {}) {
       if (!ok) throw new Error('Denied');
       return credential;
     },
-    providers: () =>
-      Promise.resolve([{ id: 'isolated-dev', models: ['model-a'] }]),
+    providers: (_credential, _signal, search) =>
+      Promise.resolve({
+        providers: [
+          {
+            id: 'isolated-dev',
+            driverKind: 'codex',
+            models: [
+              {
+                id: search ?? 'model-a',
+                options: [
+                  {
+                    id: 'reasoningEffort',
+                    values: ['low', 'high'],
+                    default: 'low',
+                  },
+                ],
+              },
+            ],
+            omitted: search === undefined ? 1 : 0,
+            launchMode: 'full-access' as const,
+            unavailable: [],
+          },
+        ],
+      }),
     // The person chose Full access on T3's approval page.
     ceiling: () => Promise.resolve('full-access' as const),
     discover: () => Promise.resolve('http://127.0.0.1:3773/mcp'),
@@ -255,10 +277,38 @@ await test('a person connects T3 from the browser; the credential is saved priva
       ).statusCode,
       409,
     );
+    // Each model comes with its options, and a search reads the models T3
+    // leaves out of its short list.
     const providers = await f.call('GET', f.team + '/t3/providers');
-    assert.deepEqual(providers.json<unknown>(), {
-      providers: [{ id: 'isolated-dev', models: ['model-a'] }],
-    });
+    assert.deepEqual(
+      providers.json<{ providers: { models: unknown[]; omitted: number }[] }>()
+        .providers[0],
+      {
+        id: 'isolated-dev',
+        driverKind: 'codex',
+        models: [
+          {
+            id: 'model-a',
+            options: [
+              {
+                id: 'reasoningEffort',
+                values: ['low', 'high'],
+                default: 'low',
+              },
+            ],
+          },
+        ],
+        omitted: 1,
+        launchMode: 'full-access',
+        unavailable: [],
+      },
+    );
+    const found = await f.call('GET', f.team + '/t3/providers?search=model-b');
+    assert.equal(
+      found.json<{ providers: { models: { id: string }[] }[] }>().providers[0]
+        ?.models[0]?.id,
+      'model-b',
+    );
     // A refused sign-in is reported, and nothing is saved.
     await f.call('POST', f.team + '/t3/connect', { endpoint, replace: true });
     f.approve(false);
@@ -408,6 +458,35 @@ await test('connecting an agent gives the hub’s worker a private credential th
     await assert.rejects(() => f.store.agents.resolveToken(revoked));
     await f.call('POST', f.agentPath + '/lifecycle', { lifecycle: 'active' });
     assert.ok(await f.store.agents.resolveToken(loadAgentToken(tokenFile)));
+    // The model's options and interaction mode, as T3 names them, are kept
+    // with the model, and re-enabling keeps them.
+    const chosen = {
+      environmentId: 'env-live',
+      providerId: 'isolated-other',
+      modelId: 'model-b',
+      options: [
+        { id: 'reasoningEffort', value: 'high' },
+        { id: 'fastMode', value: true },
+      ],
+      interactionMode: 'plan',
+    };
+    assert.equal(
+      (
+        await f.call('POST', f.agentPath + '/connect', {
+          providerId: 'isolated-other',
+          modelId: 'model-b',
+          options: chosen.options,
+          interactionMode: 'plan',
+        })
+      ).statusCode,
+      200,
+    );
+    await f.call('POST', f.agentPath + '/lifecycle', { lifecycle: 'disabled' });
+    await f.call('POST', f.agentPath + '/lifecycle', { lifecycle: 'active' });
+    assert.deepEqual(
+      (await f.store.agents.get(f.principal, f.teamId, f.agent.id)).preferences,
+      chosen,
+    );
     // Revoking the worker credential from the list disconnects the agent.
     const current = await f.store.managed.binding(
       f.principal,
