@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
-import { BackIcon } from './icons.js';
+import { BackIcon, CloseIcon } from './icons.js';
 import { useMedia } from './screen-size.js';
 import { composing } from './keys.js';
 import { useFocusReturn } from './focus-return.js';
@@ -35,6 +35,7 @@ export function Page({
   className,
   bar = label,
   tabLeadsBack = false,
+  making = false,
 }: {
   label: string;
   onClose: () => void;
@@ -42,6 +43,8 @@ export function Page({
   className?: string;
   bar?: ReactNode | false;
   tabLeadsBack?: boolean;
+  /** Something being made: its bar closes with ×, leaving it unmade. */
+  making?: boolean;
 }) {
   const headerStart = useContext(HeaderStart);
   const tablet = useMedia('(min-width: 576px) and (max-width: 1279px)');
@@ -105,12 +108,12 @@ export function Page({
           <button
             type="button"
             className="quiet icon-button"
-            aria-label="返回"
+            aria-label={making ? '关闭' : '返回'}
             onClick={() => {
               close.current();
             }}
           >
-            <BackIcon size={20} />
+            {making ? <CloseIcon size={20} /> : <BackIcon size={20} />}
           </button>
           <span className="page-bar-title">{bar}</span>
         </div>

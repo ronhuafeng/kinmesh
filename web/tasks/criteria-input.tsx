@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { composing } from '../shared/keys.js';
 import { PlusIcon } from '../shared/icons.js';
+import { usePhone } from '../shared/screen-size.js';
 
 /**
  * "Done when", written as the checklist it becomes: one condition per row,
@@ -8,6 +9,7 @@ import { PlusIcon } from '../shared/icons.js';
  */
 export function CriteriaInput({ initial }: { initial: string[] }) {
   const [rows, setRows] = useState(initial.length > 0 ? initial : ['']);
+  const phone = usePhone();
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const focus = useRef<number | null>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -72,13 +74,14 @@ export function CriteriaInput({ initial }: { initial: string[] }) {
         <button
           type="button"
           className="quiet add-criterion"
-          aria-label="添加一条标准"
+          aria-label="添加完成标准"
           onClick={() => {
             focus.current = rows.length;
             setRows((old) => [...old, '']);
           }}
         >
           <PlusIcon />
+          {phone && <span>添加完成标准</span>}
         </button>
       </li>
     </ul>

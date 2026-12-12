@@ -46,7 +46,7 @@ export function NewTaskPage({
       onClose={onClose}
       className="task-page grouped"
       tabLeadsBack
-      bar={data.channel ? '# ' + data.channel.name : '新任务'}
+      making
     >
       <div
         className="page-body"
