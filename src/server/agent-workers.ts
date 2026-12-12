@@ -44,6 +44,22 @@ export function registerAgentWorkers(
       }
     },
   );
+  // The model's options and how its runs work: nothing else changes.
+  app.post(
+    '/api/teams/:teamId/agents/:agentId/runtime-options',
+    async (request, reply) => {
+      reply.header('Cache-Control', 'no-store');
+      const { teamId, agentId } = AgentPath.parse(request.params);
+      const choice = z
+        .strictObject({
+          options: OptionSelections,
+          interactionMode: InteractionMode,
+        })
+        .parse(request.body);
+      await store.managed.choose(principal(request), teamId, agentId, choice);
+      return reply.code(204).send();
+    },
+  );
   app.post(
     '/api/teams/:teamId/agents/:agentId/connect',
     async (request, reply) => {

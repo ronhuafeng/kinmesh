@@ -487,6 +487,35 @@ await test('connecting an agent gives the hub’s worker a private credential th
       (await f.store.agents.get(f.principal, f.teamId, f.agent.id)).preferences,
       chosen,
     );
+    // Changing an option or the interaction mode changes nothing else: no
+    // credential is issued, no worker is started.
+    const grantsBeforeTuning = await f.store.agents.grants(
+      f.principal,
+      f.teamId,
+      f.agent.id,
+    );
+    assert.equal(
+      (
+        await f.call('POST', f.agentPath + '/runtime-options', {
+          options: [{ id: 'reasoningEffort', value: 'low' }],
+          interactionMode: 'default',
+        })
+      ).statusCode,
+      204,
+    );
+    assert.deepEqual(
+      (await f.store.agents.get(f.principal, f.teamId, f.agent.id)).preferences,
+      {
+        environmentId: 'env-live',
+        providerId: 'isolated-other',
+        modelId: 'model-b',
+        options: [{ id: 'reasoningEffort', value: 'low' }],
+      },
+    );
+    assert.deepEqual(
+      await f.store.agents.grants(f.principal, f.teamId, f.agent.id),
+      grantsBeforeTuning,
+    );
     // Revoking the worker credential from the list disconnects the agent.
     const current = await f.store.managed.binding(
       f.principal,

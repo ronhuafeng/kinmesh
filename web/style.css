@@ -354,8 +354,7 @@ textarea {
   align-items: baseline;
   gap: 0.5rem;
 }
-.field label,
-.field-label > span {
+.field label {
   font-size: 0.8125rem;
   font-weight: 500;
   color: var(--ink-muted);
@@ -5184,6 +5183,28 @@ button.open-row:hover:not(:disabled) {
  * unseen; the row shows the value. */
 .select-row {
   position: relative;
+}
+/* A search typed in its own row of the group: the row is its field. */
+.search-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+.search-row input:focus,
+.search-row input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.search-row:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
 }
 .select-row select {
   position: absolute;

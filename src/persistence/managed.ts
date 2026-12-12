@@ -208,6 +208,37 @@ export function managedRepository(
       });
     },
     /**
+     * The model's options and the interaction mode for an agent that has a
+     * model, as T3 names them: what it runs on and its credentials stay.
+     * Stored only when chosen, as `connect` stores them.
+     */
+    choose(
+      p: Principal,
+      teamId: TeamId,
+      agentId: AgentId,
+      choice: { options: OptionSelection[]; interactionMode: InteractionMode },
+    ) {
+      return atomic(async () => {
+        await person(p, teamId);
+        const profile = await agents.get(p, teamId, agentId);
+        const { environmentId, providerId, modelId } = profile.preferences;
+        const preferences = { environmentId, providerId, modelId };
+        if (preferences.modelId === null) throw new DomainError('conflict');
+        await agents.update(p, teamId, agentId, {
+          name: profile.name,
+          role: profile.role,
+          memoryLocation: profile.memoryLocation,
+          preferences: {
+            ...preferences,
+            ...(choice.options.length === 0 ? {} : { options: choice.options }),
+            ...(choice.interactionMode === 'default'
+              ? {}
+              : { interactionMode: choice.interactionMode }),
+          },
+        });
+      });
+    },
+    /**
      * A new Team MCP credential for an agent the hub serves, to be written
      * into its Codex home; kept with `keepTeamMcp` once it is there.
      */
