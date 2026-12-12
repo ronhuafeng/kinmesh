@@ -845,8 +845,10 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   place: it reads as the title until touched, Enter or leaving the field keeps a new
   name, Esc puts it back, and a name refused (one the team already uses) goes back to
   the one it has, the reason under it. Then one group: 角色, then what it runs on —
-  模型 and T3 with its mode — each row opening what changes it (the role's choices,
-  the model list, T3's connection), or the next setup step under the group. 频道: each
+  模型, each option T3 reports for that model and `interactionMode`, then T3 with
+  its mode — the role, the model and the options each chosen in place from its row
+  (applied as chosen), T3's row opening its connection; or the next setup step under
+  the group. 频道: each
   channel it is in, a row that opens it, and **加入 #_channel_** when it isn't in the
   channel on screen. 最近的请求, newest first, only from channels the reader can read,
   two lines each: the request's first line without the mentions that addressed it,
@@ -870,13 +872,14 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   setup offers ("监督", "自动", "完全访问"). When the deployment connects T3 there is no
   first step (until it has connected, the step reads "正在连接 T3…"), and
   **重新连接** is how a person signs in to that T3 for a broader mode.
-  Then choose what the agent runs on from one list of every provider's models, a
-  provider T3 can't run now listed with why (在 T3 里未启用) and not to be chosen, and a
-  search (在 T3 里查找更多模型) when T3 left models out of its short list; then every
-  option T3 reports for the chosen model as a segmented control, T3's default pressed
-  (默认 first when it names none; 开 and 关 for a switch; an option with one value is
-  that value), and 工作方式 (直接做 | 先出计划). The agent page's 模型 line adds the
-  values chosen over T3's defaults and 先出计划 after the model. Where
+  Then choose the model in its row, from one list of every provider's models: a
+  provider T3 can't run now is listed with T3's own words after its name and can't be
+  chosen; a model T3 no longer lists stays the row's value. When T3 left models out of
+  its short list, the next row is a search typed in place (在 T3 里查找更多模型). Each
+  option T3 reports for the model is a row named and valued as T3 names them
+  (`reasoningEffort`, `high`), at T3's default until chosen (T3 默认 when it names
+  none); an option with one value is that value. `interactionMode` (`default`,
+  `plan`) is the last such row. Kinmesh translates and merges none of T3's names. Where
   Kinmesh keeps agents' Codex homes, one muted line under it names this agent's, to
   copy into a Codex provider's CODEX_HOME in T3. After
   that the agent page's line of what it runs on takes the step's place.

@@ -13,7 +13,8 @@ import {
   managedOf,
 } from '../shared/t3.js';
 import { workerConnected } from '../shared/format.js';
-import { ChooseModel } from './choose-model.js';
+import { RuntimeRows, useOffered } from './runtime-rows.js';
+import { Group } from '../shared/list.js';
 import {
   Issued,
   WORKER_SCOPES,
@@ -92,6 +93,7 @@ export function OwnWorker({
   const [loadError, setLoadError] = useState('');
   const [editing, setEditing] = useState(false);
   const [returning, setReturning] = useState(false);
+  const offered = useOffered(data.team.id);
   // Revoking stops the worker that uses it: a second press says so.
   const [revoking, setRevoking] = useState<string | null>(null);
   const { begin, settle, drop, reads } = useLive();
@@ -210,17 +212,33 @@ export function OwnWorker({
   // Back to Kinmesh: choosing the model connects it, and the credentials
   // above are revoked as Kinmesh's worker takes over.
   const back = returning ? (
-    <ChooseModel
-      agent={agent}
-      data={data}
-      onDone={() => {
-        setReturning(false);
-        onDone();
-      }}
-      onCancel={() => {
-        setReturning(false);
-      }}
-    />
+    <>
+      <Group>
+        <RuntimeRows
+          fresh
+          agent={agent}
+          teamId={data.team.id}
+          providers={offered.providers}
+          search={offered.search}
+          onSearch={offered.setSearch}
+          onDone={() => {
+            setReturning(false);
+            onDone();
+          }}
+        />
+      </Group>
+      <p>
+        <button
+          type="button"
+          className="link-button"
+          onClick={() => {
+            setReturning(false);
+          }}
+        >
+          保持不变
+        </button>
+      </p>
+    </>
   ) : (
     <p>
       <button

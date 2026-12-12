@@ -5,7 +5,9 @@ import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 import { ConnectT3 } from './connect-t3.js';
 import { workerConnected } from '../shared/format.js';
 import { ChooseModel } from './choose-model.js';
-import { choiceWords } from './model-options.js';
+import { RuntimeRows, useOffered } from './runtime-rows.js';
+import { useCodexHome } from './codex-home.js';
+import { CopyButton } from '../shared/copy-button.js';
 import { Group, OpenRow, Row } from '../shared/list.js';
 
 /**
@@ -27,7 +29,8 @@ export function AgentSetup({
   /** The rows that lead the group: who the agent is. */
   children: ReactNode;
 }) {
-  const [changing, setChanging] = useState(false);
+  const offered = useOffered(data.team.id);
+  const codexHome = useCodexHome(data.team.id, agent.id);
   // Reconnecting lasts until T3's connection is made again.
   const [reconnectFrom, setReconnectFrom] = useState<{
     connectedAt: string | undefined;
@@ -61,24 +64,13 @@ export function AgentSetup({
         agentName={agent.name}
       />
     );
-  else if ((!managed && !handRun) || changing)
-    next = (
-      <ChooseModel
-        agent={agent}
-        data={data}
-        onDone={() => {
-          setChanging(false);
-          onDone();
-        }}
-        {...(managed
-          ? {
-              onCancel: () => {
-                setChanging(false);
-              },
-            }
-          : {})}
-      />
-    );
+  // A T3 that lists no models: what it runs on is typed.
+  else if (
+    !handRun &&
+    Array.isArray(offered.providers) &&
+    offered.providers.length === 0
+  )
+    next = <ChooseModel agent={agent} teamId={data.team.id} onDone={onDone} />;
   const where = connection && t3Where(connection);
   // What it runs on, each row opening what changes it.
   const t3Row = where && t3Ready && !reconnecting && (
@@ -90,32 +82,37 @@ export function AgentSetup({
       }}
     />
   );
-  const modelRow =
+  // The model and its options, each a row chosen in place.
+  const runtimeRows =
     next === null &&
     (handRun ? (
       <Row label="模型">{agent.preferences.modelId} · 自己运行</Row>
     ) : (
-      <OpenRow
-        label="模型"
-        value={[
-          agent.preferences.modelId,
-          ...choiceWords(
-            agent.preferences.options,
-            agent.preferences.interactionMode,
-          ),
-        ].join(' · ')}
-        onOpen={() => {
-          setChanging(true);
-        }}
+      <RuntimeRows
+        agent={agent}
+        teamId={data.team.id}
+        providers={offered.providers}
+        search={offered.search}
+        onSearch={offered.setSearch}
+        onDone={onDone}
       />
     ));
   return (
     <>
       <Group>
         {children}
-        {modelRow}
+        {runtimeRows}
         {t3Row}
       </Group>
+      {codexHome && !managed && next === null && !handRun && (
+        // T3 makes providers only in its settings: one for this agent,
+        // whose home Kinmesh writes on connecting.
+        <p className="muted codex-home">
+          用 Codex：在 T3 的 Settings → Providers 添加 Codex，CODEX_HOME 填{' '}
+          <code>{codexHome}</code>{' '}
+          <CopyButton text={codexHome} label="复制" className="link-button" />
+        </p>
+      )}
       {next && (
         <section className="agent-setup" aria-label="配置">
           {next}

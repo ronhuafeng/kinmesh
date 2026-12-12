@@ -99,26 +99,41 @@ export function OpenRow({
 /**
  * A row whose value is one of a few: it reads as the value and a chevron,
  * and a press anywhere on the row opens the choices (the system's own
- * picker on a phone).
+ * picker on a phone). Choices may come in groups, and some may be listed
+ * without being choosable.
  */
 export function SelectRow<T extends string>({
   label,
   options,
   value,
+  shown,
   disabled,
   onChoose,
 }: {
   label: string;
-  options: readonly { id: T; label: string }[];
+  options: readonly {
+    id: T;
+    label: string;
+    group?: string;
+    disabled?: boolean;
+  }[];
   value: T;
+  /** What the row reads as, when not the chosen option's label. */
+  shown?: ReactNode;
   disabled?: boolean;
   onChoose: (id: T) => void;
 }) {
+  const groups = [...new Set(options.map((o) => o.group))];
+  const option = (o: (typeof options)[number]) => (
+    <option key={o.id} value={o.id} disabled={o.disabled}>
+      {o.label}
+    </option>
+  );
   return (
     <div className="you-row select-row">
       <span className="you-row-label">{label}</span>
       <span className="open-row-end">
-        {options.find((o) => o.id === value)?.label}
+        {shown ?? options.find((o) => o.id === value)?.label}
         <NextIcon />
       </span>
       <select
@@ -132,11 +147,15 @@ export function SelectRow<T extends string>({
           if (chosen) onChoose(chosen.id);
         }}
       >
-        {options.map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.label}
-          </option>
-        ))}
+        {groups.map((g) =>
+          g === undefined ? (
+            options.filter((o) => o.group === undefined).map(option)
+          ) : (
+            <optgroup key={g} label={g}>
+              {options.filter((o) => o.group === g).map(option)}
+            </optgroup>
+          ),
+        )}
       </select>
     </div>
   );

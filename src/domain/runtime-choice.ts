@@ -37,8 +37,9 @@ export const OfferedModel = z.object({
 export type OfferedModel = z.infer<typeof OfferedModel>;
 /**
  * A provider of the connected T3 as an agent's runtime: its models (a short
- * list, `omitted` more found by searching), the mode its runs launch in, and
- * why it can't run now (T3's own words) when it can't.
+ * list, `omitted` more found by searching), the mode its runs launch in (null:
+ * it can't run one, so it can't be chosen), and T3's constraints on it, in
+ * T3's words.
  */
 export const OfferedProvider = z.object({
   id: z.string(),

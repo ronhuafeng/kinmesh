@@ -26,9 +26,7 @@ export function offer(capabilities: z.infer<typeof Capabilities>): Offered {
         })),
         omitted: p.omittedModels ?? 0,
         launchMode: launchMode(p, capabilities.runtimeMode),
-        unavailable: p.canRunChildTask
-          ? p.constraints
-          : [...p.constraints, 'Cannot run tasks for other agents.'],
+        unavailable: p.constraints,
       }))
       // A provider with nothing listed and nothing wrong offers nothing.
       .filter(
