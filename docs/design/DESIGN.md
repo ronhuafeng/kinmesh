@@ -322,7 +322,7 @@ Check a change against these before it ships.
     is round, people and agents alike; a person shows their Feishu picture, and an
     agent may have one.
 14. Presence reads the same for everyone: "● 在线 / ○ 离线" under a face, a dot
-    beside a name in a list. The team is a gallery of faces; adding is a tile in it.
+    beside a name in a list. A channel's people are rows on its page; adding ends them.
 
 **Input**
 
@@ -492,7 +492,7 @@ above it, on the gutters.
 | **Opening**            | An address with no place in it opens on 收件箱 when something waits on you, otherwise on Home; an address that names a place always opens there.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | **收件箱**             | Rows on the page: a face, what it is (17 px), then who · where · when as a caption, and a fix under it in the primary colour; a decision's or a problem's mark stands in the gutter. Empty: "都处理完了。"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **搜索**               | A page at `?search` (⌘K on a keyboard): the field a capsule at the foot, just above the keyboard, the results above it with the best nearest the thumb. Before anything is typed, 最近: the last eight places opened on this device. Typed: 频道, 人, 任务, then 操作, five of each and "全部 N 个" for the rest; the views are never in it. A choice goes there and leaves search.                                                                                                                                                                                                                                                                                                                                                |
-| **我**                 | The settings map: your face (72 px), your name as a title, the team as a caption, then 个人 and 团队 as groups, 成员, 频道 and 智能体 with how many. 快捷键 and what is not built yet are not on a phone; 退出登录 is in 账户与设备.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **我**                 | Named 我: your face (72 px), your name as a title and the team as a caption, which together open 个人资料, then 个人 and 团队 as groups, 成员, 频道 and 智能体 with how many. 快捷键 is not on a phone; 退出登录 is in 账户与设备.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | **频道**               | Back to Home, the channel's `# name`, and under them its views 聊天 · 看板 · 文件, edge to edge. Its topics are pills above the conversation. Tapping a message opens its sheet: a row of reactions, then 回复, 复制, 复制链接, 置顶, 转为任务, 编辑, and 撤回, asked once more.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | **The channel's page** | Tapping its name opens it: 成员 (faces and presence, 添加智能体), 置顶 with how many, 通知, 谁能看到, then 归档频道 and 退出频道 in red, each asked in a sheet. 置顶 leads back to it, and it back to the chat.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | **看板**               | 全部 or 我的 above, then the stages as groups with how many; a row is the status dot, the title, and what it asks of you, owner, due (red once late) and its number under it. 已完成 shows the latest three, the cancelled among them, then "全部 N 个已完成". **+ 新任务** floats at the foot.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -624,9 +624,9 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   ticked as written and not clickable), quotes holding any block, emphasis and
   strikethrough (also beside Chinese punctuation), a hairline rule, tables, images,
   and http(s) links opening in a new tab. A bare address is a link wherever it starts
-  and stops before Chinese text or trailing punctuation. A message's headings sit
-  under the page's own: `#` and `##` are a title, the rest the text in semibold; a
-  heading has 24 px over it and 8 under it, so a section is told by its space. A
+  and stops before Chinese text or trailing punctuation. A message's headings are
+  its text in semibold, never louder than who wrote it; a heading has 24 px over it
+  and 8 under it, so a section is told by its space. A
   fenced code block (``` or ~~~) is one rounded block in the monospace, never
   boxed line by line, and keeps its language. In a declared language it is highlighted
   by class only, its keywords, strings, numbers, names, types, attributes and comments
@@ -731,8 +731,7 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   icon, the name and its size (2.4 MB) that downloads it. A file someone removed
   leaves a line in the secondary size and muted ink where it was: "_Grace_
   删除了一个文件 · 11月17日 14:02"; the text stays as written.
-  The placeholder never repeats the channel: "输入 @ 提及成员，⌘/Ctrl+Enter 发送"
-  ("输入 @ 提及成员" on a phone).
+  The placeholder never repeats the channel, nor explains a key: "输入 @ 提及成员".
 - **Channels**: the sidebar lists joined channels; under them, in the muted ink, the
   channels you may join — public ones you were never in, then ones you left — each
   with **加入**. A public one opens by its name to read: the composer's place holds
@@ -790,38 +789,40 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   channel then keeps only ink); "全部" is never highlighted. The tree's trunk hangs
   from the channel icon's centre, and topics start on the channel names' edge. A topic is highlighted
   only while its channel's chat or board is the current place. Leaving is **退出 #_name_** in search; on a phone the topics are pills
-  above the conversation, the same list (the one you are in first when the list doesn't reach it), and leaving is on the channel's page (see **Phone**). A channel
+  above the conversation, the same list (the one you are in first when the list doesn't reach it), and leaving is on the channel's page. A channel
   or topic just created is opened.
 - **Board**: five stage columns, the stages of the lifecycle: 待开始 (proposed) →
   进行中 (working) → 审核中 (review) → 待验收 (human sign-off) → 已完成 (done). Rework
   stays in 进行中 (marked "已退回"); cancelled work goes to 已完成 (marked "已取消",
   hidden until asked for). In a column what matters most comes first (high, normal,
   low), then what is due soonest, then the newest; 已完成 runs the most recently finished first. Columns are rounded panels of the grey canvas sharing the width (the
-  board never scrolls sideways), one equal height down to the view's bottom gutter, each headed by a coloured dot and its name
-  (the dot on the cards' text edge) with a bar of that colour under it in the bottom gutter (together, the lifecycle along the board's foot), no counts; 待验收 stands out with an orange edge
+  board never scrolls sideways), each as tall as what it holds, headed by a coloured dot and its name
+  (the dot on the cards' text edge), no counts; 待验收 stands out with an orange edge
   and a warm tint while it holds a card. A card's column is its status. A card is white and rounded: its
   title (a high-priority one led by an orange flag), then one line — what it asks
   of you and its due day ("11月30日", in the danger colour once past and still open,
   from the moment that day ends, with no word for it) — beside its owner/reviewer faces; a
   decision or rework is marked by an orange or red rule on its left. A new task
   starts from the dashed `+` card at the end of 待开始. Below 1024 px the stages are a
-  segmented control; the stages not shown are hidden until found, so the browser's
+  segmented control, each with how many it holds, opening on the stage that asks
+  something of you, else the first that holds a task; the stages not shown are hidden until found, so the browser's
   find reaches their tasks and switches to the stage of a match. Above the columns the board narrows: 全部 / 我的 (yours: you own,
   review or decide on it), then a picker of owners and one of topics, each only when
   the board holds more than one to choose; the address keeps the choice, and an owner
   or topic the board no longer holds narrows nothing. Every unfinished task is on the
   board, however old; 已完成 reaches back through finished work with **更早的任务**.
-- **Task page** (new or existing, one layout): lifecycle bar — passed steps neutral
+- **Task page** (new or existing, one layout): lifecycle bar (none on a new task,
+  which is nowhere yet) — passed steps neutral
   grey, the current one in its board column's colour, what is ahead a hairline; large
   title; the description, unless it only repeats the title; on the left, in order of
   importance, the decision waiting on you (orange rule) only when one does, then where
   the task is now (its delivery lines, or a reply linking to it in the chat; an ended
   task says so in its state alone), "完成标准" as a checklist, each criterion followed by what its owner offered for it when it last asked for review (its face and its words, then each piece as the thing itself: a PR as its PR row, a T3 run as its link, then its time, a message as "_name_ 的消息" that opens it in the conversation, then its time, each reading like the links beside it, an address as its host and path; nothing when it offered none), its PRs (a PR said under a criterion is not said again), history as one timeline with faces, and
-  last one quiet row of what else you may do; on the right owner, reviewer, acceptor,
-  then 截止 and 优先级 only when set (a due day past and open in the danger colour;
+  last one quiet row of what else you may do; on the right owner, reviewer, acceptor
+  (one row, 审核并验收, when the reviewer is the acceptor), then 截止 and 优先级 only when set (a due day past and open in the danger colour;
   normal priority is not said), each led by its glyph (a calendar, a flag) where a face
   would be so every value starts on the names' edge, and the topic. A new or edited task chooses its due
-  day (a date field) and priority (高 / 普通 / 低, 普通 to start) in the same places. A new task's acceptor is a picker of the channel's people, starting at
+  day (a date field, reading 不设截止 while empty) and priority (高 / 普通 / 低, 普通 to start) in the same places. A new task's acceptor is a picker of the channel's people, starting at
   you; whoever it names decides. Its acceptor edits an open task with **编辑任务** from
   that row: the page becomes the new-task page filled in — title, description,
   criteria and the reviewer picker (both shown, not written or chosen, once review is asked for) —
@@ -924,18 +925,19 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   answers, the agent page's line says the model · 自己运行, with nothing to change there.
 - **Credential once**: a newly issued token appears once, with copy and download,
   and is gone when dismissed.
-- **Team**: a gallery of faces with names and presence — you (a tile like everyone's;
-  what is about you is your mark at the foot of the sidebar), the other people, then the agents; the last tile adds an agent. Faces are
-  56 px in tiles of at least 7rem, as many to a row as fit; the add tile is simply the
-  next cell. Someone who isn't in the open
-  channel, person or agent, carries **加入 #_channel_** on their tile (their name is
-  already under the face), on one line; a long channel name ends in an ellipsis.
+- **The channel's page** (its 成员 view; on a phone, opened from its name): grouped
+  as settings are. 成员: you (marked 你), the other people, then the agents, each a
+  row of face, name and presence; someone who isn't in the channel is in the muted
+  ink with **加入** at the row's end, and **添加智能体** ends the group. Then 置顶 with
+  how many (when there are any), 通知 and 谁能看到 (not for your own conversation
+  with someone), then 归档频道 and 退出频道 in red, each asked once more. Without a
+  channel, the team is a gallery of faces whose last tile adds an agent.
 - **People in the sidebar**: the other people in the channel, then its agents; you
   are not listed, since you know you are here. A row's **Menu** (right-click, or a long
   press on a phone) takes that person or agent out of the channel (把 _name_ 移出
   #_channel_, in the danger colour). Someone else has no page: their row — face, name
-  and presence — opens your own conversation with them, as their face on the Team page
-  does: a private channel of the two of you, made the first time. Their row is the
+  and presence — opens your own conversation with them, as their row on the
+  channel's page does: a private channel of the two of you, made the first time. Their row is the
   one place the sidebar lists it, never among the channels: their name is in
   semibold while it is unread and in the muted ink once you muted it, its topics hang
   under the row while it is open, and the row's Menu has its levels above taking them
@@ -967,10 +969,9 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   and 团队设置. Later, switching teams belongs here.
 - **Settings**: a mode, not a page. ⌘, or either menu opens it on a section, and
   the sidebar becomes the settings map: ‹ 设置 where the team's name was (‹ or Esc
-  returns to where you were), then 个人 — 通知, 我的助理, 外观, 个人资料, 账户与设备, 快捷键
-  — and 团队 — 成员, 频道, 智能体, 规则, 连接, 集成, 文件与存储, 用量与成本, 审计记录,
-  数据与导出 — each a row with its icon, the current one lit as a channel is, the
-  planned ones after the working ones in each group; the map scrolls by itself, so
+  returns to where you were), then 个人 — 通知, 外观, 个人资料, 账户与设备, 快捷键
+  — and 团队 — 成员, 频道, 智能体, 连接, 文件与存储 — each a row with its icon, the
+  current one lit as a channel is; the map scrolls by itself, so
   your row at the foot never covers a section. The channel's views are not shown. The section opens in
   the main area on the gutter, with no title (the map says where you are) and
   nothing above it (the bar a channel's views sit in is bare here), a form's width;
@@ -985,11 +986,7 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   agent, a file) is 56 px: a 32–40 px face or mark, the name over what to know in
   the secondary size and muted ink, and what can be done at the end; it opens its
   place. Signing out is the last group, 退出, its rows in the danger colour. The
-  map lists only what works; every **planned section** (我的助理, 规则, 集成,
-  用量与成本, 审计记录, 数据与导出) is under one last entry in the subtle ink,
-  即将推出, which opens as what they will hold: each a group under its name, its
-  rows in the subtle ink, each with a quiet rounded bar where its value will be, and
-  no controls — never a loading state; a planned section's address lights it. 个人资料 is read-only, as
+  map lists only what works; nothing that is not built yet is in it. 个人资料 is read-only, as
   Feishu gives it: your picture and name with the 来自飞书 pill, then 账号 (用户名,
   邮箱, 团队); 账户与设备 lists your sessions ("此浏览器 · 正在使用", or when one
   signed in and was last used, with **退出**) and the browsers receiving
@@ -1066,8 +1063,9 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   shortcut badge (on a phone, its own page; see **Phone**). It or ⌘K / Ctrl+K turns
   the row into a field grown from the magnifier (the name hides), and the results
   hang below it, wider than the sidebar; Esc, a click elsewhere or a choice folds it
-  back to the name. A closed sidebar opens to hold it. It jumps to
-  views, channels, tasks and agents — and, from two characters typed, messages whose
+  back to the name. A closed sidebar opens to hold it. Before anything is typed it
+  offers 最近, the places opened last on this device, as on a phone. It jumps to
+  channels, tasks and agents (never the views, which are in the bar) — and, from two characters typed, messages whose
   text holds them and files whose name does, each opening its message — and holds
   the actions that have no place on
   screen: **新任务**, **静音 #_name_** (**取消静音 #_name_** once muted), **每条消息都通知

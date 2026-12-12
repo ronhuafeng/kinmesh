@@ -3,6 +3,7 @@ import { InboxIcon, ProjectsIcon, SidebarIcon } from '../shared/icons.js';
 import { PlaceLink } from '../shared/place-link.js';
 import { SettingsNav } from '../settings/settings-nav.js';
 import { SidebarSearch } from '../search/palette.js';
+import { readRecent } from './use-recent.js';
 import { TeamMenu } from './menus.js';
 import { ChannelList } from './channel-list.js';
 import { PeopleList } from './people-list.js';
@@ -44,6 +45,40 @@ export function Sidebar() {
       </span>
     </TeamMenu>
   );
+  // What waits on you across the team, above the channels it comes from (an
+  // empty inbox needs no number; a phone floats it at Home's foot), then
+  // what people do in the team's T3 outside any channel.
+  const places = (!phone || data.nativeT3Origin) && (
+    <nav className="sidebar-inbox" aria-label="收件箱和项目">
+      {!phone && (
+        <button
+          type="button"
+          aria-current={focus?.kind === 'inbox' ? 'page' : undefined}
+          onClick={() => {
+            setDraft(null);
+            setFocus({ kind: 'inbox' });
+          }}
+        >
+          <InboxIcon size={20} />
+          <span>收件箱</span>
+          {waiting > 0 && <span className="count">{waiting}</span>}
+        </button>
+      )}
+      {data.nativeT3Origin && (
+        <PlaceLink
+          href={hrefsOf(navigation).projects()}
+          aria-current={focus?.kind === 'projects' ? 'page' : undefined}
+          onOpen={() => {
+            setDraft(null);
+            setFocus({ kind: 'projects', project: '', thread: '' });
+          }}
+        >
+          <ProjectsIcon size={20} />
+          <span>项目</span>
+        </PlaceLink>
+      )}
+    </nav>
+  );
   return (
     <aside className="sidebar" id="sidebar" ref={sidebarRef} aria-label="侧栏">
       {inSettings && !phone ? (
@@ -64,6 +99,7 @@ export function Sidebar() {
             <SidebarSearch
               commands={commands}
               remote={remote}
+              recent={readRecent()}
               onOpen={onSearch}
               end={
                 pad && (
@@ -86,43 +122,10 @@ export function Sidebar() {
               {teamName}
             </SidebarSearch>
           )}
-          {/* What waits on you across the team, above the channels
-                      it comes from; an empty inbox needs no number. A phone
-                      has it as a bottom tab. */}
-          {/* Under it, what people do in the team's T3 outside any
-                      channel: one row, for whoever wants to look. */}
-          {(!phone || data.nativeT3Origin) && (
-            <nav className="sidebar-inbox" aria-label="收件箱和项目">
-              {!phone && (
-                <button
-                  type="button"
-                  aria-current={focus?.kind === 'inbox' ? 'page' : undefined}
-                  onClick={() => {
-                    setDraft(null);
-                    setFocus({ kind: 'inbox' });
-                  }}
-                >
-                  <InboxIcon size={20} />
-                  <span>收件箱</span>
-                  {waiting > 0 && <span className="count">{waiting}</span>}
-                </button>
-              )}
-              {data.nativeT3Origin && (
-                <PlaceLink
-                  href={hrefsOf(navigation).projects()}
-                  aria-current={focus?.kind === 'projects' ? 'page' : undefined}
-                  onOpen={() => {
-                    setDraft(null);
-                    setFocus({ kind: 'projects', project: '', thread: '' });
-                  }}
-                >
-                  <ProjectsIcon size={20} />
-                  <span>项目</span>
-                </PlaceLink>
-              )}
-            </nav>
-          )}
+          {!phone && places}
           <ChannelList />
+          {/* A phone's Home opens on its channels; 项目 follows them. */}
+          {phone && places}
           <PeopleList />
         </>
       )}

@@ -1,6 +1,6 @@
 import { PlaceLink } from '../shared/place-link.js';
 import { BackIcon } from '../shared/icons.js';
-import { GROUPS, inOrder, lit, COMING } from './sections.js';
+import { GROUPS, inOrder } from './sections.js';
 import { Avatar } from '../shared/faces.js';
 import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 
@@ -44,7 +44,7 @@ export function SettingsNav({
               key={s.id}
               className="button settings-nav-item"
               href={hrefOf(s.id)}
-              aria-current={lit(current) === s.id ? 'page' : undefined}
+              aria-current={current === s.id ? 'page' : undefined}
               onOpen={() => {
                 onSelect(s.id);
               }}
@@ -55,27 +55,13 @@ export function SettingsNav({
           ))}
         </section>
       ))}
-      <section aria-label={COMING.label}>
-        <PlaceLink
-          className="button settings-nav-item"
-          href={hrefOf(COMING.id)}
-          data-planned="true"
-          aria-current={lit(current) === COMING.id ? 'page' : undefined}
-          onOpen={() => {
-            onSelect(COMING.id);
-          }}
-        >
-          <COMING.icon size={20} />
-          <span>{COMING.label}</span>
-        </PlaceLink>
-      </section>
     </nav>
   );
 }
 /**
- * A phone's map: who you are and your team at its head, then the two
- * groups as iOS grouped lists, with how many there are where it helps.
- * What is for a keyboard, and what is not built yet, is not on a phone.
+ * A phone's map: who you are and your team at its head, which opens your
+ * profile, then the two groups as iOS grouped lists, with how many there
+ * are where it helps. What is for a keyboard is not on a phone.
  */
 export function SettingsList({
   data,
@@ -93,22 +79,29 @@ export function SettingsList({
   };
   return (
     <div className="settings-list">
-      <header className="settings-me">
+      <PlaceLink
+        className="settings-me"
+        href={hrefOf('profile')}
+        onOpen={() => {
+          onSelect('profile');
+        }}
+      >
         <Avatar
           kind="human"
           name={data.human.name}
           id={data.human.id}
           size="xl"
         />
-        <h2>{data.human.name}</h2>
-        <p>{data.team.name}</p>
-      </header>
+        <strong>{data.human.name}</strong>
+        <span>{data.team.name}</span>
+      </PlaceLink>
       {GROUPS.map((group) => (
         <section key={group.id} aria-label={group.label}>
           <h2>{group.label}</h2>
           <ul>
             {inOrder(group.id)
-              .filter((s) => s.id !== 'shortcuts')
+              // The head is your profile; shortcuts are for a keyboard.
+              .filter((s) => s.id !== 'shortcuts' && s.id !== 'profile')
               .map((s) => (
                 <li key={s.id}>
                   <PlaceLink

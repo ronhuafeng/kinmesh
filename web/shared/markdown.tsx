@@ -99,8 +99,8 @@ const components: Components = {
       </div>
     );
   },
-  // A message's headings sit under the page's own: # and ## a step above
-  // the text, the rest as bold text (DESIGN.md, Messages).
+  // A message's headings sit under the page's own, as its text in the
+  // strong weight (DESIGN.md, Messages).
   h1: ({ children }) => <h3>{children}</h3>,
   h2: ({ children }) => <h3>{children}</h3>,
   h3: ({ children }) => <h4>{children}</h4>,
@@ -189,8 +189,13 @@ export function plainText(text: string) {
       )
       .replace(/^[ \t]*(?:#{1,6}|>|[-*+]|\d+[.)])[ \t]+/gm, '')
       .replace(/^[ \t]*\[[ xX]\][ \t]+/gm, '')
-      .replace(/(^|[^\w])_([^_\n]+)_(?=[^\w]|$)/g, '$1$2')
-      .replace(/`+|\*+|~~|__/g, '')
+      // Underscores emphasise only between words: team_tasks_list
+      // stays as written.
+      .replace(
+        /(^|[^\p{L}\p{N}_])(__|_)(?!\s)([^\n]+?)(?<!\s)\2(?![\p{L}\p{N}_])/gu,
+        '$1$3',
+      )
+      .replace(/`+|\*+|~~/g, '')
       .replace(/\s+/g, ' ')
       .trim()
   );

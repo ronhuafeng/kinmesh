@@ -10,7 +10,8 @@ import { RegisterAgent } from '../agents/team.js';
 import { useActions, useNavigation, useScreen } from './contexts.js';
 
 /**
- * A channel's own page, on a phone, opened from its name: who is in it,
+ * A channel's own page (its 成员 view; on a phone, opened from its name):
+ * who is in it,
  * its pins, how loud it is for you and who can see it, then archiving and
  * leaving it, each asked once more in a sheet.
  */

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Markdown, plainText } from '../web/shared/markdown.js';
+import { plainLine } from '../web/shared/task-draft.js';
 
 const html = (text: string) =>
   renderToStaticMarkup(createElement(Markdown, { text })).replace(/\n/g, '');
@@ -132,4 +133,13 @@ await test('a message as one plain line drops its Markdown', () => {
   );
   assert.equal(plainText('| a | b |\n| - | - |\n| 1 | 2 |'), 'a b 1 2');
   assert.equal(plainText('snake_case_name stays'), 'snake_case_name stays');
+  assert.equal(
+    plainText('team_tasks_list, __bold__ _it_'),
+    'team_tasks_list, bold it',
+  );
+  // So does a line of a request, or a task's title drafted from one.
+  assert.equal(
+    plainLine('用 team_tasks_list 看 **一下** _这里_'),
+    '用 team_tasks_list 看 一下 这里',
+  );
 });

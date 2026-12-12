@@ -2,9 +2,8 @@ import { z } from 'zod';
 import { SettingsIcons } from '../shared/icons.js';
 
 /**
- * The settings map, designed for the product Kinmesh is becoming: every
- * section it will have, in two groups, yours and the team's. A live one has
- * its page; a planned one shows the rows it will hold, quietly, and says so.
+ * The settings map: its sections in two groups, yours and the team's. It
+ * lists only what works.
  */
 type Icon = (typeof SettingsIcons)[keyof typeof SettingsIcons];
 interface Section {
@@ -12,8 +11,6 @@ interface Section {
   group: 'personal' | 'team';
   label: string;
   icon: Icon;
-  /** Not built yet: the rows it will hold. */
-  planned?: string[];
 }
 export const SECTIONS: readonly Section[] = [
   {
@@ -21,13 +18,6 @@ export const SECTIONS: readonly Section[] = [
     group: 'personal',
     label: '通知',
     icon: SettingsIcons.bell,
-  },
-  {
-    id: 'assistant',
-    group: 'personal',
-    label: '我的助理',
-    icon: SettingsIcons.sparkles,
-    planned: ['分拣收件箱', '晨间简报', '起草回复', '它不做的决定'],
   },
   {
     id: 'appearance',
@@ -56,47 +46,12 @@ export const SECTIONS: readonly Section[] = [
   { id: 'members', group: 'team', label: '成员', icon: SettingsIcons.users },
   { id: 'channels', group: 'team', label: '频道', icon: SettingsIcons.hash },
   { id: 'agents', group: 'team', label: '智能体', icon: SettingsIcons.bot },
-  {
-    id: 'rules',
-    group: 'team',
-    label: '规则',
-    icon: SettingsIcons.scale,
-    planned: ['何时需要人评审', '各频道的运行方式', '谁能把工作交给智能体'],
-  },
   { id: 'connections', group: 'team', label: '连接', icon: SettingsIcons.plug },
-  {
-    id: 'integrations',
-    group: 'team',
-    label: '集成',
-    icon: SettingsIcons.puzzle,
-    planned: ['GitHub', '日历', 'Webhooks', 'API 令牌'],
-  },
   {
     id: 'files',
     group: 'team',
     label: '文件与存储',
     icon: SettingsIcons.folder,
-  },
-  {
-    id: 'usage',
-    group: 'team',
-    label: '用量与成本',
-    icon: SettingsIcons.chart,
-    planned: ['本月运行', '按智能体', '按频道', '按模型', '预算与提醒'],
-  },
-  {
-    id: 'audit',
-    group: 'team',
-    label: '审计记录',
-    icon: SettingsIcons.scroll,
-    planned: ['人的操作', '智能体的操作', '运行记录'],
-  },
-  {
-    id: 'data',
-    group: 'team',
-    label: '数据与导出',
-    icon: SettingsIcons.download,
-    planned: ['导出', '保留期限', '备份'],
   },
 ];
 export const GROUPS = [
@@ -105,24 +60,10 @@ export const GROUPS = [
 ] as const;
 /** Where each entry opens: your menu on 通知, the team's on 成员. */
 export const FIRST = { personal: 'notifications', team: 'members' } as const;
-/**
- * What is coming, as one place at the end of the map: every planned
- * section's rows, so the map lists only what works.
- */
-export const COMING: Section = {
-  id: 'coming',
-  group: 'team',
-  label: '即将推出',
-  icon: SettingsIcons.sparkles,
-};
-export const sectionOf = (id: string) =>
-  id === COMING.id ? COMING : SECTIONS.find((s) => s.id === id);
-/** A group's sections as the map lists them: only those that work. */
+export const sectionOf = (id: string) => SECTIONS.find((s) => s.id === id);
+/** A group's sections as the map lists them. */
 export const inOrder = (group: Section['group']) =>
-  SECTIONS.filter((s) => s.group === group && !s.planned);
-/** Which entry is lit: a planned section's address lights 即将推出. */
-export const lit = (current: string) =>
-  sectionOf(current)?.planned ? COMING.id : current;
+  SECTIONS.filter((s) => s.group === group);
 export const Profile = z.object({
   username: z.string(),
   name: z.string().nullable(),

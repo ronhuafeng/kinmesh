@@ -8,6 +8,7 @@ import { Notice } from '../shared/forms.js';
 import { workerConnected } from '../shared/format.js';
 import { unanswered } from '../shared/deliveries.js';
 import { Page } from '../shared/page.js';
+import { usePhone } from '../shared/screen-size.js';
 import { Group, OpenRow, Row } from '../shared/list.js';
 import { managedOf, useT3 } from '../shared/t3.js';
 import {
@@ -58,11 +59,13 @@ export function AgentHead({
             ? { text: '正在启动工作进程…', tone: 'queued' as const }
             : { text: '未运行', tone: 'problem' as const };
   const asked = askedLine(current?.asked ?? null);
+  // A phone names the agent in its bar, and renames it in a row.
+  const phone = usePhone();
   return (
     <header className="agent-head">
       <AvatarPicker agent={agent} data={data} onDone={onDone} />
       <div className="agent-head-text">
-        <NameField agent={agent} profile={profile} />
+        {!phone && <NameField agent={agent} profile={profile} />}
         <p className="agent-head-state" data-tone={state.tone}>
           {state.text}
           {asked &&
@@ -163,6 +166,7 @@ export function AgentPage({
   const { snapshot, error } = useAgentActivity(agent.id, data.team.id);
   const managed = managedOf(data, agent.id);
   const profile = useProfile(agent, data.team.id, onDone);
+  const phone = usePhone();
   const worker = managed
     ? '由 Kinmesh 运行'
     : workerConnected(data.wake, agent.id)
@@ -171,8 +175,9 @@ export function AgentPage({
   return (
     <Page
       label={agent.name}
-      // Its name leads the page; the bar only leads back.
-      bar=""
+      // Beside the sidebar its name leads the page and the bar only leads
+      // back; a phone names it in the bar, as every screen.
+      bar={phone ? undefined : ''}
       onClose={onBack}
       className="agent-page grouped"
     >
@@ -184,6 +189,11 @@ export function AgentPage({
         onDone={onDone}
       />
       <AgentSetup agent={agent} data={data} t3={t3} onDone={onDone}>
+        {phone && (
+          <Row label="名称">
+            <NameField agent={agent} profile={profile} />
+          </Row>
+        )}
         <RoleRow agent={agent} profile={profile} />
       </AgentSetup>
       <AgentChannels

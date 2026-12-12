@@ -196,7 +196,12 @@ export function Board({
   const firstAsk = stages.find((s) =>
     byStage.get(s.id)?.some((t) => humanAsk(t, data)),
   );
-  const [column, setColumn] = useState<StageId>(firstAsk?.id ?? 'proposed');
+  // A narrow board opens where something asks of you, else on the first
+  // stage that holds a task.
+  const firstHeld = stages.find((s) => (byStage.get(s.id)?.length ?? 0) > 0);
+  const [column, setColumn] = useState<StageId>(
+    firstAsk?.id ?? firstHeld?.id ?? 'proposed',
+  );
   // One stage at a time shows the stage of the task that is open.
   const openStage = items.find((t) => t.id === openId)?.state.status;
   const [shownStage, setShownStage] = useState<typeof openStage>(undefined);
@@ -290,6 +295,9 @@ export function Board({
               }}
             >
               {s.label}
+              <span className="column-count">
+                {String(byStage.get(s.id)?.length ?? 0)}
+              </span>
             </button>
           ))}
         </div>

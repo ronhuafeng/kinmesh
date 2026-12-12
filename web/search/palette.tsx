@@ -38,6 +38,13 @@ export function matches(command: Command, query: string) {
 }
 /** Found on the hub for what is typed: messages and files, by their text. */
 export type Remote = (query: string, signal: AbortSignal) => Promise<Command[]>;
+/** The places opened last, as search offers them before anything is typed. */
+function recentOf(commands: Command[], recent: string[]) {
+  return recent
+    .map((id) => commands.find((c) => c.id === id))
+    .filter((c): c is Command => c !== undefined)
+    .map((c) => ({ ...c, group: '最近' }));
+}
 /**
  * What is typed, the results, the one active. With `remote`, two or more
  * characters also find messages and files, after what is on screen.
@@ -290,19 +297,23 @@ export function Results({
  * The sidebar's head: the team name, and at the end of its row a magnifier.
  * Searching, the field grows from the magnifier over the whole row and the
  * results drop below it, wider than the sidebar (on a phone, the screen's
- * width; away from Home, ⌘K opens the row over the top). Jump to any view, channel,
+ * width; away from Home, ⌘K opens the row over the top). Before anything is
+ * typed it offers the places opened last. Jump to any channel,
  * task or teammate, or do one of the few actions that have no place on
  * screen (leaving the open channel).
  */
 export function SidebarSearch({
   commands,
   remote,
+  recent,
   children,
   onOpen,
   end,
 }: {
   commands: Command[];
   remote?: Remote;
+  /** The places opened last, by command id, offered before anything is typed. */
+  recent: string[];
   /** The team name, shown while not searching. */
   children: ReactNode;
   /** After the magnifier while not searching (closing the sidebar). */
@@ -315,7 +326,10 @@ export function SidebarSearch({
   const field = useRef<HTMLInputElement>(null);
   const popup = useRef<HTMLDivElement>(null);
   const returnTo = useRef<HTMLElement | null>(null);
-  const search = useSearch(commands, remote);
+  // A list beside the sidebar scrolls: every result is in it.
+  const search = useSearch(commands, remote, {
+    idle: recentOf(commands, recent),
+  });
   function show() {
     const focused = document.activeElement;
     returnTo.current = focused instanceof HTMLElement ? focused : null;
@@ -460,11 +474,10 @@ export function SearchPage({
   /** Back to where search was opened from. */
   onClose: () => void;
 }) {
-  const idle = recent
-    .map((id) => commands.find((c) => c.id === id))
-    .filter((c): c is Command => c !== undefined)
-    .map((c) => ({ ...c, group: '最近' }));
-  const search = useSearch(commands, remote, { idle, cap: 5 });
+  const search = useSearch(commands, remote, {
+    idle: recentOf(commands, recent),
+    cap: 5,
+  });
   const field = useRef<HTMLInputElement>(null);
   const page = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);

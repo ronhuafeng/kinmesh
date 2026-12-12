@@ -1,6 +1,5 @@
 import { Group, Row, Pill, ChoiceRow } from '../shared/list.js';
 import {
-  SECTIONS,
   Profile,
   Sessions,
   Browsers,
@@ -16,26 +15,6 @@ import { Avatar } from '../shared/faces.js';
 import { ago } from '../shared/format.js';
 import { applyTheme, useTheme } from '../shared/theme.js';
 
-/** A planned section: the rows it will hold, quiet, and that it is coming. */
-export function Planned() {
-  return (
-    <div className="settings-planned">
-      {SECTIONS.flatMap((s) =>
-        s.planned
-          ? [
-              <Group key={s.id} title={s.label}>
-                {s.planned.map((row) => (
-                  <Row key={row} label={row}>
-                    <span className="skeleton" aria-hidden="true" />
-                  </Row>
-                ))}
-              </Group>,
-            ]
-          : [],
-      )}
-    </div>
-  );
-}
 /** A read that failed: said where it would have shown, with a retry. */
 export function Unread({ what, retry }: { what: string; retry: () => void }) {
   return (
