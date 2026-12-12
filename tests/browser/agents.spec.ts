@@ -398,16 +398,17 @@ test('connect T3 and an agent in two clicks: the hub keeps the credential and wa
   await model.selectOption('isolated-ada\nmodel-x');
   // The hub started its own worker for Ada; no file was edited.
   await untilReady(page);
-  // Each option T3 reports for the model is a row named as T3 names it,
-  // at T3's default; one with a single value is that value.
-  const effort = adaPage.getByLabel('reasoningEffort', { exact: true });
+  // Each option T3 reports for the model is a row named in words (a known
+  // one in Chinese, any other split at its capitals), at T3's default; one
+  // with a single value is that value.
+  const effort = adaPage.getByLabel('推理强度', { exact: true });
   await expect(effort).toHaveValue('s:low');
-  await expect(adaPage.getByText('cyberAccessProgram')).toBeVisible();
+  await expect(adaPage.getByText('Cyber access program')).toBeVisible();
   await expect(adaPage.getByText('standard')).toBeVisible();
   // A choice applies as it is made.
   await effort.selectOption('s:high');
   await expect(effort).toHaveValue('s:high');
-  const mode = adaPage.getByLabel('interactionMode', { exact: true });
+  const mode = adaPage.getByLabel('交互方式', { exact: true });
   await mode.selectOption('plan');
   await expect(mode).toHaveValue('plan');
   await expect(model).toHaveValue('isolated-ada\nmodel-x');
