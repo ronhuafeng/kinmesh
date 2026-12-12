@@ -260,9 +260,7 @@ Words: trustworthy, legible, alive, unhurried, honest about what is verified.
 ### Principles
 
 Every screen is judged by one standard: don't make people think, and show nothing
-that isn't needed now. The one exception is the settings map, which shows where
-Kinmesh is going: its planned sections are listed, quietly (see **Settings**).
-Check a change against these before it ships.
+that isn't needed now. Check a change against these before it ships.
 
 **Overall**
 
@@ -358,9 +356,7 @@ Check a change against these before it ships.
 20. Redesigns may explore with Google Stitch; these principles filter what it
     proposes, so leave out what the generator invents (step numbers, counts, shortcut
     hints, navigation repeated in the page).
-21. Verify UI in a real browser: screenshot it and measure the boxes, at every width
-    the change reaches — a phone, a tablet held upright, a wide tablet with a page
-    beside the board, a desktop — with a page open as well as without.
+21. Verify UI in a real browser: screenshot it and measure the boxes.
 
 ## Colors
 
@@ -497,7 +493,7 @@ above it, on the gutters.
 | **我**                 | Named 我: your face (72 px), your name as a title and the team as a caption, which together open 个人资料, then 个人 and 团队 as groups, 成员, 频道 and 智能体 with how many. 快捷键 is not on a phone; 退出登录 is in 账户与设备.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | **频道**               | Back to Home, the channel's `# name`, and under them its views 聊天 · 看板 · 文件, edge to edge. Its topics are pills above the conversation. Tapping a message opens its sheet: a row of reactions, then 回复, 复制, 复制链接, 置顶, 转为任务, 编辑, and 撤回, asked once more.                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | **The channel's page** | Tapping its name opens it: 成员 (faces and presence, 添加智能体), 置顶 with how many, 通知, 谁能看到, then 归档频道 and 退出频道 in red, each asked in a sheet. 置顶 leads back to it, and it back to the chat.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| **看板**               | The board's filter above (全部 or 我的, the owner and topic pickers when there is a choice), then the stages as groups with how many; a row is the status dot (centred on the title's line), the title, and what it asks of you, owner, due (red once late) and its number under it. 已完成 shows the latest three, the cancelled among them, then "全部 N 个已完成". **+ 新任务** floats at the foot.                                                                                                                                                                                                                                                                                                                             |
+| **看板**               | The board's filter above (全部 or 我的, the owner and topic pickers when there is a choice), then the stages as groups with how many; a row is the status dot, the title, and what it asks of you, owner, due (red once late) and its number under it. 已完成 shows the latest three, the cancelled among them, then "全部 N 个已完成". **+ 新任务** floats at the foot.                                                                                                                                                                                                                                                                                                                                                           |
 | **文件**               | Rows of a 40 px picture, the name, and who · day · size; in 文件与存储, where · day · size, only the channel's name giving way, and 删除 in red, asked in a sheet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | **任务**               | Its number in the bar; its state, title and description on the page; the people, 截止 and 优先级 as one group; 完成标准, PR and 记录 as headed groups, a long link breaking anywhere; the next step stays at the foot as the task scrolls.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **新任务**             | × closes it. The title (a title-size field) and the description in one group; the people and 优先级 open the system's picker, 截止 a sheet of 今天, 明天, 下周一, any day or none; 完成标准 ends in **+ 添加完成标准**; 创建任务 floats at the foot, a capsule, dimmed until there is a title.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -524,8 +520,7 @@ from a bar at its top-left; the sidebar already says where you are, so the bar h
 only the way back. A task has no bar: it sits on the board, and the 看板 tab lit above
 it leads back. Held upright (below 1024 px) the board is the phone's list (see
 **Board**) and a page replaces the view. Held wide, an open task sits beside the
-board — the list again, the open task's row lit (the fill reaching 8 px past the
-column's edge, so the dot and text stay on it) and **+ 新任务** at the foot of the
+board — the list again, the open task's row lit and **+ 新任务** at the foot of the
 list's own column — instead of replacing it.
 
 ## Elevation & Depth
@@ -594,11 +589,8 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   over its action as a centred caption; a row of reactions, when it has one, is a
   group above. The dimmed page, Esc and 取消 close it without acting; choosing closes
   it and then acts.
-- **Picker** (`Select`): the system's select with the browser's arrow hidden and
-  the icon set's 16 px chevron at its end in the subtle ink, the text kept clear of
-  it; boxed (the board's owner and topic, as tall as the segmented control beside
-  them) or bare on a value's line (a task's people and priority, the chevron on
-  the column's edge). The list is the browser's own.
+- **Picker** (`Select`): the system's select, marked by the icon set's chevron at
+  its end; the list is the browser's own.
 - **Hour picker**: an hour of the day chosen in place, written as the time
   ("09:00") in tabular figures on one hairline underline that turns the primary
   colour under the pointer or focus, no box; the list is the browser's own.
@@ -1141,10 +1133,7 @@ One maintained set, Lucide (`lucide-react`, pinned), wrapped in
 [web/shared/icons.tsx](../../web/shared/icons.tsx) so every icon is drawn the same way: in the text
 colour, a 1.5 px non-scaling stroke, at 16 px inline, 20 px in bars and headers, 24 px
 for a phone's tabs and large marks. Icons are decorative; the control carries the
-accessible name. No glyph is the browser's: a picker is `Select`, with the set's
-chevron; a date field has no calendar button (the set's calendar marks it, and the
-field opens the browser's calendar when clicked); a search field has no clear button
-(Esc clears it). The lint rejects a bare `<select>`.
+accessible name.
 
 ### Scrollbars
 
