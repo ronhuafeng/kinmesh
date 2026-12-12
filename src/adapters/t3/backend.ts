@@ -41,7 +41,8 @@ const rejection = (kind: string | null) =>
   kind === 'authentication' || kind === 'gone' ? kind : 'permission';
 /**
  * Why a dispatch whose effect in T3 is unknown stays unknown. A reply that
- * doesn't fit the contract will not fit on the next attempt either.
+ * doesn't fit the contract will not fit on the next attempt either, nor will
+ * arguments T3's own schema refuses: those are never sent.
  */
 const unknownBecause = (error: unknown) =>
   error instanceof ExecutionFailure &&
@@ -49,7 +50,9 @@ const unknownBecause = (error: unknown) =>
     error.kind === 'incompatible' ||
     error.kind === 'unreadable')
     ? error.kind
-    : 'unavailable';
+    : error instanceof ExecutionFailure && error.kind === 'invalid-input'
+      ? 'incompatible'
+      : 'unavailable';
 export interface BackendOptions {
   endpoint: string;
   expectedEnvironmentId: string;
@@ -156,9 +159,15 @@ export class T3Backend implements ExecutionBackend {
         provider: provider.driverKind,
         instanceId: provider.providerInstanceId,
         model: request.model.modelId,
+        // T3 lists a model's options as [{id, value}] but launches with
+        // them keyed by id.
         ...(request.model.options === undefined
           ? {}
-          : { options: request.model.options }),
+          : {
+              options: Object.fromEntries(
+                request.model.options.map((o) => [o.id, o.value]),
+              ),
+            }),
       },
       runtimeMode: request.mode,
       interactionMode: request.model.interactionMode ?? 'default',
