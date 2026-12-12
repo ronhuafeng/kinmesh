@@ -6,6 +6,7 @@ import {
   Bot,
   Calendar,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleUserRound,
@@ -86,6 +87,8 @@ export const CloseIcon = icon(X);
 export const BackIcon = icon(ChevronLeft);
 /** A row that opens what it names. */
 export const NextIcon = icon(ChevronRight);
+/** A picker's end: it opens a list of choices. */
+export const PickIcon = icon(ChevronDown);
 /** A phone's channels tab: the channels and the team. */
 export const HashIcon = icon(Hash);
 /** Settings: what each section is, in the settings map and your menu. */

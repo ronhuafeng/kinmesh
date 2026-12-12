@@ -528,8 +528,9 @@ test('a card is a link to its task, titled one level under its stage', async ({
 
 /**
  * Proves a board too narrow for five columns is the phone's list at any
- * width: every stage a group that counts its tasks, the same filter on
- * top, and what it narrows to kept when the columns return.
+ * width: every stage a group that counts its tasks, a task's page in its
+ * place when opened, the same filter on top, and what it narrows to kept
+ * when the columns return.
  */
 test('a tablet’s board is the stages as groups, under the same filter', async ({
   page,
@@ -545,6 +546,13 @@ test('a tablet’s board is the stages as groups, under the same filter', async 
     proposed.getByRole('button', { name: /^Listed on a tablet/ }),
   ).toBeVisible();
   await expect(page.locator('.board-column')).toHaveCount(0);
+  // Held upright, a task's page replaces the board, never sits over it.
+  await proposed.getByRole('button', { name: /^Listed on a tablet/ }).click();
+  await expect(taskPage(page, 'Listed on a tablet')).toBeVisible();
+  await expect(board).toBeHidden();
+  // The 看板 tab lit above it leads back.
+  await page.getByRole('link', { name: '看板', exact: true }).click();
+  await expect(board).toBeVisible();
   const filter = board.getByRole('group', { name: '筛选任务' });
   await filter.getByRole('button', { name: '我的', exact: true }).click();
   await expect(proposed).toBeVisible();

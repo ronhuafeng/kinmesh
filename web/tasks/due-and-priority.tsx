@@ -3,6 +3,7 @@ import { type Task, TaskPriority } from '../../src/domain/tasks.js';
 import { DueIcon, PriorityIcon } from '../shared/icons.js';
 import { usePhone } from '../shared/screen-size.js';
 import { Sheet } from '../shared/sheet.js';
+import { Select } from '../shared/select.js';
 import { dueLabel, priorityLabels } from './model.js';
 
 /**
@@ -178,7 +179,7 @@ export function DueAndPriority({
     due: <Due due={due} />,
     priority: (
       <SideValue icon={<PriorityIcon />}>
-        <select
+        <Select
           name="priority"
           aria-label="优先级"
           className="side-input"
@@ -189,7 +190,7 @@ export function DueAndPriority({
               {priorityLabels[p]}
             </option>
           ))}
-        </select>
+        </Select>
       </SideValue>
     ),
   };

@@ -9,6 +9,7 @@ import {
 import { Avatar } from '../shared/faces.js';
 import { useState } from 'react';
 import { PlusIcon } from '../shared/icons.js';
+import { Select } from '../shared/select.js';
 import { memberFrom } from './model.js';
 
 /** The people a task can go to: you and the channel's agents, as "kind:id". */
@@ -63,10 +64,10 @@ export function MemberSelect({
   exclude?: Member | null;
 }) {
   return (
-    <select id={id} name={name} required={required} defaultValue="">
+    <Select id={id} name={name} required={required} defaultValue="">
       <option value="">{empty}</option>
       <MemberOptions data={data} exclude={exclude} />
-    </select>
+    </Select>
   );
 }
 export function MemberAvatar({
@@ -132,7 +133,7 @@ export function PersonPicker({
           <PlusIcon />
         </span>
       )}
-      <select
+      <Select
         name={name}
         aria-label={label}
         value={chosen}
@@ -142,7 +143,7 @@ export function PersonPicker({
       >
         {!people && <option value="">选择…</option>}
         <MemberOptions data={data} people={people} exclude={exclude} />
-      </select>
+      </Select>
     </span>
   );
 }

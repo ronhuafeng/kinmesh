@@ -340,6 +340,27 @@ textarea:disabled,
 select:disabled {
   color: var(--ink-muted);
 }
+/* A picker is the system's select with the browser's arrow hidden and the
+ * icon set's chevron at its end, in the subtle ink: --select-end from the
+ * edge, the text kept clear of it. A picker drawn without a box sets
+ * --select-end to 0. */
+.select {
+  --select-end: var(--space-8);
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.select > select {
+  appearance: none;
+  padding-right: var(--space-32);
+}
+.select > .icon {
+  position: absolute;
+  right: var(--select-end);
+  color: var(--ink-subtle);
+  pointer-events: none;
+}
 textarea {
   resize: vertical;
   min-height: 4.2rem;
@@ -2174,10 +2195,18 @@ dd {
   gap: var(--space-8);
   margin: 0 0 var(--space-12);
 }
+.board-filter .select {
+  display: inline-flex;
+  align-self: stretch;
+}
+/* As tall as the segmented control beside it. */
+.board-filter .select > select {
+  align-self: stretch;
+}
 .board-filter select {
   width: auto;
   max-width: 12rem;
-  padding: var(--space-4) var(--space-24) var(--space-4) var(--space-12);
+  padding: var(--space-4) var(--space-32) var(--space-4) var(--space-12);
   border: 0;
   border-radius: var(--radius-lg);
   background-color: var(--fill);
@@ -3825,6 +3854,7 @@ button.roster-person:hover:not(:disabled) {
 }
 .board-list .board-row .list-row-main {
   min-height: calc(var(--space-48) + var(--space-8));
+  align-items: flex-start;
 }
 .board-list .list-row-detail {
   font-size: var(--text-caption);
@@ -3832,10 +3862,12 @@ button.roster-person:hover:not(:disabled) {
 .board-list .list-row-detail > span + span::before {
   content: ' · ';
 }
+/* The dot centres on the title's line, not on the row. */
 .board-list .board-dot {
   flex: none;
   width: var(--space-8);
   height: var(--space-8);
+  margin-top: calc((1lh - var(--space-8)) / 2);
   border-radius: 50%;
   background: var(--tone);
 }
@@ -3848,7 +3880,12 @@ button.roster-person:hover:not(:disabled) {
 .board-list .board-more {
   color: var(--primary);
 }
+/* The lit row reaches past the column's edge, so its dot and text stay on
+ * it. */
 .board-list .list-row-main[aria-current] {
+  margin-inline: calc(-1 * var(--space-8));
+  padding-inline: var(--space-8);
+  border-radius: var(--radius);
   background: var(--hover);
 }
 .board-list .board-filter {
@@ -3872,22 +3909,6 @@ button.roster-person:hover:not(:disabled) {
   color: var(--on-primary);
   font-size: var(--text-body-phone);
   font-weight: var(--weight-strong);
-}
-/* Beside an open task it stays at the foot of the board's own column. */
-.view-content[data-beside] > [role='tabpanel']:has(> .board-list) {
-  display: flex;
-  flex-direction: column;
-  align-self: stretch;
-}
-.view-content[data-beside] .board-list {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  padding-bottom: 0;
-}
-.view-content[data-beside] .board-new {
-  position: sticky;
-  margin: auto 0 0 auto;
 }
 /* A new task starts here, as the last card of Proposed. */
 .add-card {
@@ -4589,10 +4610,14 @@ button.inbox-main:focus-visible::after {
   align-items: center;
   gap: var(--space-8);
 }
+.person-picker .select {
+  --select-end: 0;
+  flex: 1;
+}
 .person-picker select {
   flex: 1;
   min-width: 0;
-  padding: var(--space-4) 0;
+  padding: var(--space-4) var(--space-20) var(--space-4) 0;
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -4628,6 +4653,13 @@ button.inbox-main:focus-visible::after {
   color: var(--ink);
   font: inherit;
   font-size: var(--text-secondary);
+}
+.task-side .select {
+  --select-end: 0;
+  flex: 1;
+}
+.task-side .select > .side-input {
+  padding-right: var(--space-20);
 }
 .task-side .side-input:focus {
   outline: none;
@@ -4865,6 +4897,13 @@ button.new-agent-go {
   right: 0;
   top: 50%;
   translate: 0 -50%;
+}
+.new-agent .select {
+  --select-end: 0;
+}
+.new-agent .select > .new-agent-role {
+  width: auto;
+  padding: 0 var(--space-20) 0 0;
 }
 .new-agent-role {
   width: auto;
@@ -5938,7 +5977,7 @@ button.open-row:hover:not(:disabled) {
     transition: none !important;
   }
 }
-/* A wide tablet keeps the board, one stage, beside the task that is open. */
+/* A wide tablet keeps the board, as its list, beside the task that is open. */
 @media (min-width: 1024px) and (max-width: 1279px) {
   .view-content[data-beside] {
     display: grid;
@@ -5957,6 +5996,22 @@ button.open-row:hover:not(:disabled) {
     min-width: 0;
     padding-left: var(--space-24);
     border-left: var(--hairline-width) solid var(--hairline);
+  }
+  /* 新任务 stays at the foot of the board's own column. */
+  .view-content[data-beside] > [role='tabpanel']:has(> .board-list) {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+  }
+  .view-content[data-beside] .board-list {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding-bottom: 0;
+  }
+  .view-content[data-beside] .board-new {
+    position: sticky;
+    margin: auto 0 0 auto;
   }
 }
 /* The card whose task is open beside the board. */

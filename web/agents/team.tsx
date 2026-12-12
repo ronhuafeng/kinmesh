@@ -7,6 +7,7 @@ import { composing } from '../shared/keys.js';
 import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 import { ActionForm } from '../shared/forms.js';
 import { workerConnected } from '../shared/format.js';
+import { Select } from '../shared/select.js';
 
 /**
  * Register an agent in its own tile: a name and a role. Registered from a
@@ -117,7 +118,7 @@ export function RegisterAgent({
           <ArrowIcon />
         </button>
       </span>
-      <select
+      <Select
         name="role"
         className="new-agent-role"
         aria-label="角色"
@@ -126,7 +127,7 @@ export function RegisterAgent({
         <option value="developer">开发</option>
         <option value="reviewer">审核</option>
         <option value="assistant">助手</option>
-      </select>
+      </Select>
       {register.error && (
         <p className="new-agent-error" role="alert">
           {register.error}
