@@ -47,7 +47,7 @@ export function PhoneTabs() {
             openSettings('');
           }}
         >
-          <Mark name={data.human.name} />
+          <Mark id={data.human.id} name={data.human.name} />
         </button>
       </div>
     </nav>
