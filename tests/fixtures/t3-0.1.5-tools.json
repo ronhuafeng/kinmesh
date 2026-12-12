@@ -1242,7 +1242,9 @@
               "provider": {},
               "instanceId": {},
               "model": {},
-              "options": {}
+              "options": {
+                "type": "object"
+              }
             },
             "required": ["model"]
           },

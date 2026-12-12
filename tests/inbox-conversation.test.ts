@@ -634,7 +634,7 @@ await test('the chosen options and interaction mode reach T3; another choice sta
         .object({ modelSelection: z.object({ options: z.unknown() }).loose() })
         .loose()
         .parse(first).modelSelection.options,
-      [{ id: 'reasoningEffort', value: 'high' }],
+      { reasoningEffort: 'high' },
     );
     assert.equal(first?.interactionMode, 'plan');
     // The same choice: the conversation continues in its thread.
@@ -652,7 +652,7 @@ await test('the chosen options and interaction mode reach T3; another choice sta
         .object({ modelSelection: z.object({ options: z.unknown() }).loose() })
         .loose()
         .parse(calls(f, 't3_thread_launch')[1]).modelSelection.options,
-      [{ id: 'reasoningEffort', value: 'low' }],
+      { reasoningEffort: 'low' },
     );
   } finally {
     await f.dispose();
