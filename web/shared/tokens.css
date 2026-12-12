@@ -67,6 +67,10 @@
   --radius-none: 0px;
   --radius-pill: 999px;
   --radius-sm: 4px;
+  /* A phone: a block in what is read, a field held under the thumb. */
+  --radius-xl: 14px;
+  /* A phone: what holds others, a group of rows, what was asked. */
+  --radius-xxl: 22px;
   --raised: #f7f7f9;
   --reading: 45rem;
   --s-accepted: #1d7a4f;

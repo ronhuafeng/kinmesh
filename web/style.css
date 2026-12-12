@@ -4198,13 +4198,6 @@ button.inbox-main:focus-visible::after {
 .projects.thread .t3-bar {
   margin-top: var(--space-8);
 }
-/* On a phone the projects are a grouped page, as Home's channels are: each
- * project's threads one inset list under its name, which keeps its weight. */
-@media (max-width: 575px) {
-  .page.projects.grouped .settings-group-title {
-    font-weight: var(--weight-strong);
-  }
-}
 /* On a phone a thread is read, one hand on the screen, as what was asked
  * and what was answered: nobody's face takes a column from the text. The
  * bar already says the thread's title. */
@@ -5258,7 +5251,7 @@ button.open-row:hover:not(:disabled) {
 /* ------------------------------------------------------------------
  * Phone: the places stack. Home is the sidebar (the channels and the
  * team); a channel or a page has the screen under a bar that leads back;
- * Home, the Inbox and You are tabs at the bottom.
+ * the Inbox, search and what is about you float at Home's foot.
  * ------------------------------------------------------------------ */
 .page-bar {
   display: none;
@@ -5280,13 +5273,13 @@ button.open-row:hover:not(:disabled) {
   :root:has(.workspace-shell[data-screen='home']) body,
   :root:has(.settings-list),
   :root:has(.settings-list) body {
-    background: var(--canvas);
+    background: var(--paper);
   }
   /* Settings' map is grouped the same way, on the same canvas. */
   .workspace-main:has(.settings-list),
   .workspace-main:has(.settings-list) .workspace-tabs,
   .workspace-main:has(.settings-list) .view-content {
-    background: var(--canvas);
+    background: var(--paper);
   }
   .sidebar {
     position: static;
@@ -5520,9 +5513,8 @@ button.open-row:hover:not(:disabled) {
     height: max(100%, 44px);
     transform: translate(-50%, -50%);
   }
-  /* A page brings its own bar; a bottom tab's page needs none. */
-  .workspace-shell[data-screen='page'] .workspace-header,
-  .workspace-shell[data-screen='tab'] .workspace-header {
+  /* A page brings its own bar. */
+  .workspace-shell[data-screen='page'] .workspace-header {
     display: none;
   }
   .page-bar {
@@ -5559,7 +5551,7 @@ button.open-row:hover:not(:disabled) {
   .workspace-main:has(.page.grouped),
   .workspace-main:has(.page.grouped) .view-content,
   .page.grouped .page-bar {
-    background: var(--canvas);
+    background: var(--paper);
   }
   .page.grouped {
     gap: var(--space-24);
@@ -5780,7 +5772,7 @@ button.open-row:hover:not(:disabled) {
   :root:has([role='tabpanel'][data-state='active'] .board) body,
   .workspace-main:has([role='tabpanel'][data-state='active'] .board)
     .view-content {
-    background: var(--canvas);
+    background: var(--paper);
   }
   /* Five stages and yours in one row: the names alone, each on one line. */
   .column-switcher button {
@@ -5887,57 +5879,6 @@ button.open-row:hover:not(:disabled) {
   .agent-lifecycle .link-button {
     font-size: inherit;
   }
-  /* Channels, Search, Inbox and You, at the bottom of Home and of their
-   * pages: icons only, the current one in the primary colour, on a
-   * solid bar over a hairline. */
-  .phone-tabs {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 15;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    padding: var(--space-4) var(--space-8)
-      calc(var(--space-4) + env(safe-area-inset-bottom));
-    border-top: var(--hairline-width) solid var(--hairline);
-    background: var(--paper);
-  }
-  .workspace-shell[data-screen='channel'] .phone-tabs,
-  .workspace-shell[data-screen='page'] .phone-tabs {
-    display: none;
-  }
-  .workspace-shell[data-screen='tab'] .workspace-main {
-    padding-top: var(--space-16);
-    padding-bottom: calc(var(--space-48) + var(--space-32));
-  }
-  .phone-tabs button {
-    position: relative;
-    display: grid;
-    place-items: center;
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--ink-muted);
-  }
-  .phone-tabs button:hover:not(:disabled) {
-    background: none;
-    color: var(--ink);
-  }
-  .phone-tabs button[aria-current='page'],
-  .phone-tabs button[aria-current='page']:hover:not(:disabled) {
-    color: var(--primary);
-  }
-  .phone-tabs button[aria-current='page'] .icon {
-    stroke-width: 2;
-  }
-  .phone-tabs .avatar {
-    --size: 22px;
-  }
-  .phone-tabs button[aria-current='page'] .avatar {
-    box-shadow: 0 0 0 2px var(--primary);
-  }
   /* Search, a tab of its own: the field at the bottom, above the keyboard
    * or the tabs, and the results above it, the best nearest the thumb. */
   .search-page {
@@ -5984,20 +5925,6 @@ button.open-row:hover:not(:disabled) {
   .search-page-field:focus {
     border-color: var(--primary);
     box-shadow: none;
-  }
-  .phone-tabs .count {
-    position: absolute;
-    top: 0.1rem;
-    left: calc(50% + 0.35rem);
-    min-width: 1rem;
-    padding: 0 var(--space-4);
-    border-radius: var(--radius-pill);
-    background: var(--badge);
-    color: var(--on-badge);
-    font-size: var(--text-caption);
-    font-weight: var(--weight-strong);
-    line-height: var(--leading-body);
-    text-align: center;
   }
 }
 /* A finger beside the sidebar (a touch screen, whatever its width): every
@@ -6228,12 +6155,6 @@ button.open-row:hover:not(:disabled) {
   width: 40px;
   height: 40px;
   font-size: var(--text-secondary);
-}
-.phone-tabs .mark {
-  --size: 28px;
-  width: var(--size);
-  height: var(--size);
-  font-size: calc(var(--size) * 0.4);
 }
 /* Notifications paused or off: a small moon on the mark's edge. */
 .mark-moon {
@@ -6503,4 +6424,267 @@ button.open-row:hover:not(:disabled) {
 }
 .settings-list :is(button, a)[data-planned] {
   color: var(--ink-subtle);
+}
+
+/* ------------------------------------------------------------------
+ * A phone's surface. What is read or chosen among (channels, projects, a
+ * thread) is written straight on the page; only what is set (a page of
+ * rows) is held in a group, by a hairline and a wide corner. Controls
+ * float: a round way back, and at Home's foot what waits on you, search
+ * and what is about you.
+ * ------------------------------------------------------------------ */
+@media (max-width: 575px) {
+  /* One page colour: a group is told from it by its edge, not by grey. */
+  .sidebar {
+    background: var(--paper);
+  }
+  /* The bar is the page itself: a round way back on the gutter and what
+   * the place is in the middle, with no line under them. */
+  .page-bar {
+    min-height: 3.5rem;
+    margin-bottom: var(--space-12);
+    border-bottom: 0;
+  }
+  .page-bar > button.icon-button:first-child,
+  .workspace-header button.header-back {
+    flex: none;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    margin-left: 0;
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    box-shadow: var(--elev-1);
+    color: var(--ink);
+  }
+  .page-bar-title {
+    position: absolute;
+    left: 4.5rem;
+    right: 4.5rem;
+    text-align: center;
+    font-size: var(--text-body-phone);
+  }
+  .workspace-header {
+    padding-top: var(--space-8);
+    border-bottom: 0;
+  }
+  .workspace-header .header-title {
+    padding-right: calc(var(--space-48) + var(--space-8));
+    text-align: center;
+    font-size: var(--text-body-phone);
+  }
+  /* Whatever is chosen among on one line is a capsule, and so is its
+   * chosen part; what is typed into keeps a wide corner. */
+  .view-switch,
+  .view-switch a,
+  .view-switch::before,
+  .segmented,
+  .segmented button,
+  .mine-toggle {
+    border-radius: var(--radius-pill);
+  }
+  .composer > .action-form {
+    border-radius: var(--radius-xxl);
+  }
+  /* A group of rows: a hairline around a wide corner, rows a thumb tall
+   * under a heading as large as they are. */
+  .page.grouped .settings-group-title,
+  .settings-list h2 {
+    margin: 0 0 var(--space-8) var(--space-16);
+    color: var(--ink-muted);
+    font-size: var(--text-body-phone);
+    font-weight: var(--weight-strong);
+  }
+  .page.grouped .settings-group > :not(.settings-group-title) {
+    border-inline: var(--hairline-width) solid var(--hairline);
+  }
+  .page.grouped .settings-group > :not(.settings-group-title):first-child,
+  .page.grouped .settings-group-title + * {
+    border-top: var(--hairline-width) solid var(--hairline);
+    border-top-left-radius: var(--radius-xxl);
+    border-top-right-radius: var(--radius-xxl);
+  }
+  .page.grouped .settings-group > :last-child {
+    border-bottom: var(--hairline-width) solid var(--hairline);
+    border-bottom-left-radius: var(--radius-xxl);
+    border-bottom-right-radius: var(--radius-xxl);
+  }
+  .page.grouped .settings-body > .list-rows,
+  .settings-list ul,
+  .agent-lifecycle,
+  .page.task-page
+    :is(.people-list, .criteria, .criteria-input, .history, .route-buttons) {
+    border: var(--hairline-width) solid var(--hairline);
+    border-radius: var(--radius-xxl);
+  }
+  .agent-lifecycle {
+    min-height: 3.25rem;
+  }
+  /* A new task's title and description are one such group. */
+  .page.task-page :is(.task-title .title-input, .description-input) {
+    border-inline: var(--hairline-width) solid var(--hairline);
+  }
+  .page.task-page .task-title .title-input {
+    border-top: var(--hairline-width) solid var(--hairline);
+    border-top-left-radius: var(--radius-xxl);
+    border-top-right-radius: var(--radius-xxl);
+  }
+  .page.task-page .task-layout .description-input {
+    border-bottom: var(--hairline-width) solid var(--hairline);
+    border-bottom-left-radius: var(--radius-xxl);
+    border-bottom-right-radius: var(--radius-xxl);
+  }
+  .page.grouped .you-row,
+  .settings-list :is(button, a) {
+    min-height: 3.25rem;
+  }
+  /* Home: the team, 项目, then the channels under their heading, each a
+   * row on the page with nothing drawn around or between them. */
+  .sidebar .team-name,
+  .sidebar .team-name[data-long] {
+    font-size: var(--text-body-phone);
+    font-weight: var(--weight-strong);
+    color: var(--ink);
+  }
+  .sidebar .nav-heading {
+    margin: var(--space-12) 0 var(--space-4);
+  }
+  .sidebar .nav-heading h2 {
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+    letter-spacing: -0.01em;
+  }
+  .sidebar nav > :is(button, a),
+  .sidebar nav > :is(button, a):first-of-type,
+  .sidebar nav > :is(button, a):last-of-type {
+    padding-inline: 0;
+    border-radius: 0;
+    background: none;
+  }
+  .sidebar nav > :is(button, a) ~ :is(button, a)::before {
+    content: none;
+  }
+  .sidebar nav > :is(button, a):hover:not(:disabled),
+  .sidebar nav > :is(button, a):active:not(:disabled) {
+    background: none;
+  }
+  .sidebar nav > :is(button, a):active:not(:disabled) {
+    opacity: 0.6;
+  }
+  /* What floats at Home's foot. */
+  .phone-dock {
+    position: fixed;
+    left: 1rem;
+    right: 1rem;
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+    z-index: 15;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+  }
+  .phone-dock-inbox,
+  .phone-dock-tools {
+    display: flex;
+    align-items: center;
+    height: 3rem;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--surface);
+    box-shadow: var(--elev-2);
+    color: var(--ink);
+    pointer-events: auto;
+  }
+  .phone-dock-inbox {
+    gap: var(--space-8);
+    padding: 0 var(--space-20) 0 var(--space-16);
+    font-size: var(--text-body-phone);
+    font-weight: var(--weight-strong);
+  }
+  .phone-dock-inbox:hover:not(:disabled) {
+    background: var(--surface);
+  }
+  .phone-dock-inbox[data-waiting],
+  .phone-dock-inbox[data-waiting]:hover:not(:disabled) {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+  .phone-dock-count {
+    font-variant-numeric: tabular-nums;
+  }
+  .phone-dock-tools {
+    padding: 0 var(--space-4);
+  }
+  .phone-dock-tools button {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--ink);
+  }
+  .phone-dock-tools button:hover:not(:disabled) {
+    background: none;
+  }
+  .phone-dock-tools .mark {
+    width: 28px;
+    height: 28px;
+    font-size: var(--text-caption);
+  }
+  /* Search has the screen under its bar. */
+  .search-page {
+    top: 3.75rem;
+    padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom));
+  }
+  .search-page-field {
+    height: 3rem;
+    border-radius: var(--radius-pill);
+    padding: 0 var(--space-20);
+  }
+  /* 项目: a project's name over its threads; the one last written in is
+   * in ink, the rest step back. */
+  .projects .settings-group-title {
+    margin: 0;
+    font-weight: var(--weight-strong);
+  }
+  .projects .open-row {
+    min-height: 3.25rem;
+    font-size: var(--text-body-phone);
+    color: var(--ink-muted);
+  }
+  .projects .open-row:first-of-type {
+    color: var(--ink);
+  }
+  .projects .open-row-end .icon {
+    display: none;
+  }
+  /* A thread: what was asked is a wide-cornered block, a block of code or
+   * a table a softer one, and the way on floats at the screen's foot. */
+  .projects.thread .messages > li[data-actor='user'] .message-text {
+    border-radius: var(--radius-xxl);
+  }
+  .message-text .code-block,
+  .message-text .md-table {
+    border-radius: var(--radius-xl);
+  }
+  .projects.thread .t3-bar {
+    margin: 0;
+    padding: var(--space-12) 0
+      calc(var(--space-16) + env(safe-area-inset-bottom));
+    border-top: 0;
+    background: none;
+    pointer-events: none;
+  }
+  .projects.thread .t3-bar a.button,
+  .page.task-page .create-task {
+    border-radius: var(--radius-pill);
+  }
+  .projects.thread .t3-bar a.button {
+    box-shadow: var(--elev-2);
+    pointer-events: auto;
+  }
 }

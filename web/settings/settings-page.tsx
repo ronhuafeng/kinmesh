@@ -93,7 +93,7 @@ export function SettingsPage({
 }) {
   if (phone && section === '')
     return (
-      <Page label="设置" onClose={onClose} bar={false}>
+      <Page label="设置" onClose={onClose} tabLeadsBack>
         <SettingsList hrefOf={sectionHref} onSelect={onSection} />
       </Page>
     );

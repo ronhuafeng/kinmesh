@@ -276,6 +276,22 @@
         "unit": "px"
       }
     },
+    "xl": {
+      "$description": "A phone: a block in what is read, a field held under the thumb.",
+      "$type": "dimension",
+      "$value": {
+        "value": 14,
+        "unit": "px"
+      }
+    },
+    "xxl": {
+      "$description": "A phone: what holds others, a group of rows, what was asked.",
+      "$type": "dimension",
+      "$value": {
+        "value": 22,
+        "unit": "px"
+      }
+    },
     "full": {
       "$type": "dimension",
       "$value": {

@@ -162,6 +162,8 @@ rounded:
   md: 6px
   none: 0px
   sm: 4px
+  xl: 14px
+  xxl: 22px
 spacing:
   '4': 0.25rem
   '8': 0.5rem
@@ -414,7 +416,7 @@ button text.
   names, a heading, a button's label, the chosen segment and what is unread, which
   is how a row says it. Bold belongs to the display size alone.
 - The team name is a title (the secondary size when long); on a phone's Home it is
-  small and muted above the large title, "频道".
+  body strong, and the heading "频道" under it a title.
 
 ## Layout
 
@@ -447,41 +449,46 @@ button text.
 Below 576 px the places stack instead of sitting side by side (from 576 px the
 sidebar sits beside a content column of at least 360 px):
 
-- **Home** (the 频道 tab) is the sidebar as an iOS grouped page: the team name small
-  and muted, the large title "频道" with its `+`, then the channels as one inset white
-  list on the grey canvas, the most recently written in first (by name among the
-  silent ones). A row is the channel's icon, its name and the time of its newest
-  message (the time today, otherwise the day), then "author：text" on one line — the
-  text without its Markdown, cut with an ellipsis — and the waiting dot. While the
-  channel is unread its name is semibold rather than medium, and the text and time
-  are in ink rather than muted. Hairlines
-  between rows start at the text. No channel is current
-  here, and the team is not here: it is a view of each channel.
+- **One page colour**: a phone has no grey canvas. What is read or chosen among —
+  the channels, the projects, a stage's tasks, a thread — is written straight on the
+  page, with nothing drawn around or between the rows; only what is set (a page of
+  rows) is held in a group, told from the page by a hairline and a 22 px corner.
+- **Home** is the sidebar as a page: the team name, 项目, then the heading "频道"
+  with its `+` and the channels under it, the most recently written in first (by
+  name among the silent ones). A row is the channel's icon, its name and the time of
+  its newest message (the time today, otherwise the day), then "author：text" on one
+  line — the text without its Markdown, cut with an ellipsis — and the waiting dot.
+  While the channel is unread its name is semibold rather than medium, and the text
+  and time are in ink rather than muted. No channel is current here, and the team is
+  not here: it is a view of each channel.
 - **Opening**: an address with no place in it opens on 收件箱 when something waits on
   you, otherwise on Home; an address that names a place always opens there.
-- **Bottom tabs**: icons only, each named for a screen reader — 频道 (`#`, Home), 搜索
-  (the magnifier), 收件箱 (with how many things wait on you) and 我 (your mark) — four
-  equal 44 px tabs with 24 px icons, the current one in the primary colour and a
-  heavier stroke (your mark is already the primary colour), on a solid bar. They sit under
-  Home and the pages they open.
-- **Search** is the 搜索 tab, a page at `?search` (⌘K on a keyboard): the field at
-  the bottom, just above the keyboard (or the tabs, with none) and ready to type in,
-  the results above it with the best match nearest the thumb — the same results,
-  keys and actions as beside a sidebar. A choice goes there and leaves search; Esc or
-  Back returns to where it was opened.
+- **What floats at Home's foot**: two capsules, 48 px high, on the page's gutters and
+  over what scrolls under them. At the start **收件箱**, its icon and name, filled in
+  the primary colour with how many things wait on you when any do; at the end 搜索
+  (the magnifier) and 我 (your mark), each named for a screen reader. They are on
+  Home only: every other place has the screen, and its bar leads back.
+- **Search** is a page at `?search` (⌘K on a keyboard) under its bar: the field at
+  the bottom, a capsule just above the keyboard (or the screen's foot, with none) and
+  ready to type in, the results above it with the best match nearest the thumb — the
+  same results, keys and actions as beside a sidebar. A choice goes there and leaves
+  search; Esc or Back returns to where it was opened.
+- **A bar** is the page itself, with no line under it: the way back is a round 44 px
+  button on the gutter, resting on the page (`--elev-1`), and what the place is stands
+  in the middle of the screen.
 - **A channel** has the screen under a bar: back to Home and the channel's whole
   `# name`, then under them, edge to edge, its views 聊天 | 看板 | 成员 | 文件 (成员
   the same gallery as on a wider screen, its add tile included).
   Its topics are pills above the conversation; there is no bottom bar.
-- **The board on a phone** is one stage at a time on the grey canvas: the five stages
+- **The board on a phone** is one stage at a time: the five stages
   as one segmented control, their names alone, and **我的** beside it, a toggle that
-  stands for the board's pickers (dark while on). The stage's tasks are one inset white
-  list: a row is the title (17 px), what it asks of you and its due day under it, and
+  stands for the board's pickers (dark while on). The stage's tasks are rows
+  on the page: a row is the title (17 px), what it asks of you and its due day under it, and
   its faces at the end; a new task is the last row of 待开始 (**+ 新任务**, in the
   primary colour), and an empty stage shows nothing.
 - **A task on a phone** is a grouped page: where it is (its state, not the lifecycle
-  bar; a new task has none), the title and the description on the canvas — typed into
-  one white group on a new task — then the people, 截止 and 优先级 as one group of
+  bar; a new task has none), the title and the description on the page — typed into
+  one group on a new task — then the people, 截止 and 优先级 as one group of
   rows, 完成标准, PR (its title, then which it is and what GitHub says) and 记录 (a
   face, what happened, its time under it) as groups under their headings, and what
   else you may do as one group of rows, cancelling last and red; 创建任务 spans the
@@ -491,13 +498,17 @@ sidebar sits beside a content column of at least 360 px):
 - **A page** (agent, task, a worker you run) opens under its own bar: back, then what it
   is — a task's channel, since its title leads the page; an agent's bar is only the
   way back, its face and name leading the page.
-- **Grouped pages**: a page of rows (an agent, a task, a settings section) is an iOS grouped
-  page: its groups are white inset lists on the grey canvas, under a bar in the same
-  grey; a group's heading sits over it on the text's edge, its rows are 17 px and 44 px
+- **Grouped pages**: a page of rows (an agent, a task, a settings section) is a grouped
+  page: each group is held by a hairline with a 22 px corner; a group's heading sits
+  over it on the text's edge, 17 px semibold and muted; its rows are 17 px and 52 px
   tall, the hairlines between them start at the text, and a row that opens something
   ends in a chevron. A choice among a few is a row showing its value that opens the
   system's picker, never a segmented control squeezed into the row. An agent's face,
   name and state are centred over its groups; 停用智能体 is a group of its own, centred.
+- **Shapes on a phone**: what is chosen among on one line (a channel's views, the
+  board's stages, 我的) is a capsule, and so is its chosen part; the composer and what
+  a person asked in a thread have the 22 px corner; a block of code or a table in what
+  is read has 14 px; a page's one action (创建任务, 在 T3 中继续) is a capsule.
 - **我** is the settings map (see **Settings**); 退出登录 is in 账户与设备.
 
 ### Tablet
@@ -543,7 +554,10 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
 - `--radius` (6 px): fields, buttons, cards, rows, menu items, a chosen segment.
 - `--radius-lg` (8 px): what holds others: lists, board columns, popovers, the
   composer, a segmented control's track (2 px outside its 6 px segment).
-- `--radius-pill`: counts, status pills, reactions, progress and switch tracks.
+- `--radius-xl` (14 px) and `--radius-xxl` (22 px) are a phone's alone (see
+  **Phone**): a block in what is read; what holds others there.
+- `--radius-pill`: counts, status pills, reactions, progress and switch tracks; on a
+  phone, what floats and what is chosen among.
 - 50% for every avatar, presence and status dot; channel icons a rounded square (26%
   of their size). Nothing else gets its own radius; `npm run lint:css` refuses one.
 - Borders are hairlines (0.5 px on a 2x screen, otherwise 1 px). Fields are filled grey
@@ -726,8 +740,9 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   there, the latest first, every row a thread's title and how long ago it changed.
   The page is about the projects, so a project's name is a 17 px semibold heading in
   ink and its threads are 15 px regular rows, 40 px high, the time in 13 px muted
-  ink: the weight a channel has over its topics. On a phone it is a grouped page under
-  a bar that leads back to Home: each project's threads one inset list under its name.
+  ink: the weight a channel has over its topics. On a phone it opens under
+  a bar that leads back to Home, its rows 17 px and 52 px high: under a project's name
+  the thread last written in is in ink and the rest step back to muted.
   A thread opens as its own page: its title (on a phone, in the bar alone), then
   what was said, read like a conversation — a divider for each day, a message's
   time by the clock, its text set as a message's is, prose on the reading measure —
@@ -742,8 +757,8 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   muted line of its model and time, and each thing its agent said in a row is a
   paragraph of it. A list steps in 18 px a level; code (13 px) and tables keep the
   page's width from however deep in a list, and scroll sideways rather than wrap. **在 T3 中继续 ↗**
-  is the page's one action, so there it is a bar at the screen's foot, the screen
-  wide and 48 px high, however short or long the thread. Nothing there is written, marked
+  is the page's one action, so there it floats at the screen's foot, a capsule the
+  page's width and 48 px high, however short or long the thread. Nothing there is written, marked
   unread or notified; it is read from T3 as the workspace opens and again each time the page does, so the page shows at once what was last read and then what T3 says now; a thread is read as its row is pointed at or reached, so it opens read. A name too long for its row fades out at the row's edge and is said in full
   on hover. A channel someone else wrote in since you last read it has its name in
   semibold (the others medium); it reads as read once its newest message has been
@@ -986,7 +1001,7 @@ Corners are tight and few, an instrument's rather than a toy's: the `rounded` to
   file mark), its name, and "who · #channel · when · size" in the secondary size;
   the row opens its message, and **删除** at its end becomes a red **确认删除** for a
   second press (leaving the button takes it back). On a phone, 我 opens the
-  map as two iOS inset lists on the grey canvas (subtle ink for planned ones), and a
+  map as two groups of rows (subtle ink for planned ones), and a
   section opens under a bar naming it, which leads back to the map.
 - **通知** (the section): what may interrupt you is Kinmesh's rule (what concerns
   you, in channels you haven't muted; every message only where you follow), so

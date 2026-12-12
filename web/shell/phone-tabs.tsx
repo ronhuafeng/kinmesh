@@ -1,67 +1,55 @@
-import { HashIcon, InboxIcon, SearchIcon } from '../shared/icons.js';
+import { InboxIcon, SearchIcon } from '../shared/icons.js';
 import { Mark } from './menus.js';
 import { useNavigation, useScreen } from './contexts.js';
 
 /**
- * A phone's three places at the bottom of Home and of the pages they open;
- * a channel or a pushed page has the screen.
+ * What floats at the foot of a phone's Home: what waits on you at one end,
+ * search and what is about you at the other. Everywhere else the screen
+ * belongs to the place, whose bar leads back here.
  */
 export function PhoneTabs() {
-  const { focus, setFocus, setDraft, goHome, leavePage, openSettings } =
-    useNavigation();
-  const { data, phone, screen, inSettings, waiting } = useScreen();
-  if (!phone) return null;
+  const { setFocus, setDraft, openSettings } = useNavigation();
+  const { data, phone, screen, waiting } = useScreen();
+  if (!phone || screen !== 'home') return null;
   return (
-    <nav className="phone-tabs" aria-label="位置">
-      {/* Icons only; each says what it is to a screen reader. */}
+    <nav className="phone-dock" aria-label="位置">
       <button
         type="button"
-        aria-label="频道"
-        title="频道"
-        aria-current={screen === 'home' ? 'page' : undefined}
-        onClick={() => {
-          leavePage();
-          goHome();
-        }}
-      >
-        <HashIcon size={24} />
-      </button>
-      <button
-        type="button"
-        aria-label="搜索"
-        title="搜索"
-        aria-current={focus?.kind === 'search' ? 'page' : undefined}
-        onClick={() => {
-          setDraft(null);
-          setFocus({ kind: 'search' });
-        }}
-      >
-        <SearchIcon size={24} />
-      </button>
-      <button
-        type="button"
+        className="phone-dock-inbox"
         aria-label={waiting > 0 ? '收件箱 ' + String(waiting) : '收件箱'}
-        title="收件箱"
-        aria-current={focus?.kind === 'inbox' ? 'page' : undefined}
+        data-waiting={waiting > 0 ? 'true' : undefined}
         onClick={() => {
           setDraft(null);
           setFocus({ kind: 'inbox' });
         }}
       >
         <InboxIcon size={24} />
-        {waiting > 0 && <span className="count">{waiting}</span>}
+        <span>收件箱</span>
+        {waiting > 0 && <span className="phone-dock-count">{waiting}</span>}
       </button>
-      <button
-        type="button"
-        aria-label="我"
-        title="我"
-        aria-current={inSettings ? 'page' : undefined}
-        onClick={() => {
-          openSettings('');
-        }}
-      >
-        <Mark name={data.human.name} />
-      </button>
+      <div className="phone-dock-tools">
+        <button
+          type="button"
+          aria-label="搜索"
+          title="搜索"
+          onClick={() => {
+            setDraft(null);
+            setFocus({ kind: 'search' });
+          }}
+        >
+          <SearchIcon size={24} />
+        </button>
+        <button
+          type="button"
+          aria-label="我"
+          title="我"
+          onClick={() => {
+            openSettings('');
+          }}
+        >
+          <Mark name={data.human.name} />
+        </button>
+      </div>
     </nav>
   );
 }
