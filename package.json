@@ -49,7 +49,7 @@
     "@fastify/rate-limit": "^11.3.0",
     "@fastify/secure-session": "^8.4.2",
     "@fastify/static": "^11.0.0",
-    "@inquirer/prompts": "^8.8.2",
+    "@inquirer/prompts": "^9.0.0",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@noble/hashes": "^2.4.0",
     "@radix-ui/react-context-menu": "^2.4.1",
