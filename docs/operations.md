@@ -98,6 +98,25 @@ psql -U kinmesh -d postgres \
 
 Apply again to start the hub, and once it is ready, `dropdb -U kinmesh kinmesh_replaced`.
 
+### Optional tools in T3
+
+T3's home folder is on the deployment's volume, so what a person or an agent installs there from T3's terminal stays. None of it is in the image: a new volume starts without it.
+
+**Feishu's skills and lark-cli.** Feishu's agent skills (`lark-*`) call `lark-cli`. Its releases are built without the `authsidecar` tag; built with it, and with `LARKSUITE_CLI_AUTH_PROXY` set, lark-cli holds no credential and a sidecar on the same machine adds one to each request. Go is needed only for the build, which takes some minutes:
+
+```sh
+go=$(mktemp -d)
+version=$(curl -fsSL 'https://go.dev/VERSION?m=text' | head -1)
+curl -fsSL "https://go.dev/dl/$version.linux-$(dpkg --print-architecture).tar.gz" | tar -xz -C "$go"
+GOPATH="$go/path" GOCACHE="$go/cache" GOBIN="$HOME/.local/bin" \
+  "$go/go/bin/go" install -tags authsidecar github.com/larksuite/cli@latest
+mv "$HOME/.local/bin/cli" "$HOME/.local/bin/lark-cli"
+chmod -R u+w "$go" && rm -rf "$go"
+npx skills add larksuite/cli -g -y
+```
+
+The skills go to `~/.agents/skills` and Claude Code's `~/.claude/skills`; the same commands again upgrade both. Without `LARKSUITE_CLI_AUTH_PROXY`, it is an ordinary lark-cli: `config init` and `auth login` keep an app's secret and a person's token in T3's home, which every agent's run reads ([security](security.md#hub-held-worker-secrets)).
+
 ### Behind a reverse proxy
 
 A loopback origin is for one person on this machine; a page opened at `localhost:<port>` moves to that origin, where the session and Feishu's redirect are. A team reaches the hub through an HTTPS reverse proxy, on the same host or on another that reaches the hub only over an encrypted private network ([security](security.md)): `KINMESH_ORIGIN` is the public origin (Feishu's redirect URL is that origin plus `/login/callback`) and `KINMESH_TRUSTED_PROXIES` names every proxy on the way, so limits apply per person rather than to everyone at once. The proxy passes the original `Host`, sets `X-Forwarded-For`, keeps `/api/events` unbuffered (the hub also sends `X-Accel-Buffering: no`) with a read timeout above 30 seconds, and logs no bodies, cookies or `Authorization` headers. The hub compresses its answers itself (Brotli or gzip, as the browser takes them) and sends its web files as compressed when built; the event stream goes uncompressed, so each event arrives at once, and the proxy needs no compression of its own. The proxy serves the hub over HTTP/2 (in nginx, `http2 on;` in the `server` block): each open tab holds an event stream, and over HTTP/1.1 a browser keeps at most six connections to a site, so six open tabs would leave every other request waiting. With nginx:
