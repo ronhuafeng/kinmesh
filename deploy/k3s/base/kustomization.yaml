@@ -27,3 +27,6 @@ configMapGenerator:
   - name: t3-hub-session-script
     files:
       - t3-hub-session.ts
+  - name: feishu-forwarder-script
+    files:
+      - feishu-forwarder.ts

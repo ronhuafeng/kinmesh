@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
-import type { Feishu } from '../src/server/feishu.js';
+import {
+  FeishuFailure,
+  type Feishu,
+  type FeishuGrant,
+} from '../src/server/feishu.js';
 
 /**
  * Who a stand-in code names: `mailbox`, or `union|mailbox` for a person whose
@@ -48,21 +52,60 @@ export const standInMessages: {
   text: string;
   url: string;
 }[] = [];
+/** The refresh tokens the in-process stand-in was asked to renew, in order. */
+export const standInRefreshed: string[] = [];
+/** How long the stand-ins' user tokens last, in seconds, as Feishu's do. */
+export const STAND_IN_ACCESS_SECONDS = 7200;
+export const STAND_IN_REFRESH_SECONDS = 604800;
+/** What the stand-ins grant when a person lets agents use Feishu as them. */
+export const STAND_IN_SCOPE = 'offline_access';
+/**
+ * The in-process stand-in's tokens for a code: the access token is the
+ * sign-in's, so the profile still names the person; the refresh token
+ * names the code and how often it was renewed.
+ */
+function standInGrant(code: string, renewals: number): FeishuGrant {
+  return {
+    accessToken: `token:${code}`,
+    expiresIn: STAND_IN_ACCESS_SECONDS,
+    refreshToken: `refresh:${String(renewals)}:${code}`,
+    refreshExpiresIn: STAND_IN_REFRESH_SECONDS,
+    scope: STAND_IN_SCOPE,
+  };
+}
 /**
  * Feishu for tests: the person chooses who to be at "Feishu" (see `who`),
  * the code says so, and the profile vouches for it. Codes starting with
- * "fail" make Feishu refuse the exchange.
+ * "fail" make Feishu refuse the exchange and the grant. Refresh tokens
+ * starting with "refused" are refused (null), and ones starting with
+ * "unreachable" find Feishu unreachable.
  */
 export const standInFeishu: Feishu = {
-  authorizeUrl(state, redirectUri) {
+  authorizeUrl(state, redirectUri, scope) {
     const url = new URL('https://feishu.test/authorize');
     url.searchParams.set('state', state);
     url.searchParams.set('redirect_uri', redirectUri);
+    if (scope !== undefined) url.searchParams.set('scope', scope);
     return url.href;
   },
   exchange(code) {
     if (code.startsWith('fail')) return Promise.reject(new Error('refused'));
     return Promise.resolve(`token:${code}`);
+  },
+  grant(code) {
+    if (code.startsWith('fail'))
+      return Promise.reject(new FeishuFailure('grant', 400));
+    return Promise.resolve(standInGrant(code, 0));
+  },
+  refresh(refreshToken) {
+    standInRefreshed.push(refreshToken);
+    if (refreshToken.startsWith('refused')) return Promise.resolve(null);
+    if (refreshToken.startsWith('unreachable'))
+      return Promise.reject(new FeishuFailure('refresh', 0));
+    const [, renewals, ...code] = refreshToken.split(':');
+    return Promise.resolve(
+      standInGrant(code.join(':'), Number(renewals ?? 0) + 1),
+    );
   },
   organization: () => Promise.resolve(STAND_IN_ORGANIZATION),
   picture: () => Promise.reject(new Error('no picture')),
@@ -104,9 +147,32 @@ export async function signInAs(app: FastifyInstance, mailbox: string) {
 }
 
 /**
+ * How the HTTP stand-in's token endpoint answers a refresh token starting
+ * with each prefix, as Feishu does: refusals that end the tokens, and
+ * answers that say nothing about them. A code starting with "fail" is
+ * refused as `refused` is.
+ */
+export const STAND_IN_TOKEN_ANSWERS = {
+  refused: {
+    status: 400,
+    body: { code: 20003, error: 'invalid_grant', error_description: 'refused' },
+  },
+  reused: {
+    status: 400,
+    body: { code: 20073, error: 'invalid_grant', error_description: 'used' },
+  },
+  down: { status: 500, body: { code: 0, msg: 'internal error' } },
+  throttled: { status: 429, body: { code: 99991400, msg: 'too many' } },
+  limited: { status: 400, body: { code: 99991400, msg: 'frequency limit' } },
+  transient: { status: 200, body: { code: 20050, msg: 'try again' } },
+  challenged: { status: 200, body: { code: 21000, msg: 'challenge' } },
+} as const;
+
+/**
  * The same stand-in over HTTP, for a hub in its own process
  * (KINMESH_FEISHU_URL). Its authorize page asks which mailbox to be; a client
- * may also name it as `mailbox` in the authorize URL.
+ * may also name it as `mailbox` in the authorize URL. Refresh tokens are
+ * answered as `STAND_IN_TOKEN_ANSWERS` says.
  */
 export async function startFeishuStandIn() {
   const server = createServer((request, response) => {
@@ -155,6 +221,68 @@ export async function startFeishuStandIn() {
       return;
     }
     if (
+      url.pathname === '/open-apis/authen/v2/oauth/token' &&
+      request.method === 'POST'
+    ) {
+      let body = '';
+      request.on('data', (chunk: Buffer) => (body += chunk.toString()));
+      request.on('end', () => {
+        const asked = z
+          .discriminatedUnion('grant_type', [
+            z.object({
+              grant_type: z.literal('authorization_code'),
+              code: z.string(),
+            }),
+            z.object({
+              grant_type: z.literal('refresh_token'),
+              refresh_token: z.string(),
+            }),
+          ])
+          .parse(JSON.parse(body));
+        // The person's code, and how often their tokens were renewed.
+        const [code, renewals] =
+          asked.grant_type === 'authorization_code'
+            ? [asked.code, 0]
+            : [
+                Buffer.from(
+                  asked.refresh_token.split('.')[0] ?? '',
+                  'base64url',
+                ).toString(),
+                Number(asked.refresh_token.split('.r')[1] ?? 0) + 1,
+              ];
+        const answer =
+          asked.grant_type === 'authorization_code'
+            ? code.startsWith('fail')
+              ? STAND_IN_TOKEN_ANSWERS.refused
+              : undefined
+            : Object.entries(STAND_IN_TOKEN_ANSWERS).find(([prefix]) =>
+                asked.refresh_token.startsWith(prefix),
+              )?.[1];
+        if (answer !== undefined) {
+          response
+            .writeHead(answer.status, { 'content-type': 'application/json' })
+            .end(JSON.stringify(answer.body));
+          return;
+        }
+        const person = Buffer.from(code).toString('base64url');
+        response.writeHead(200, { 'content-type': 'application/json' }).end(
+          JSON.stringify({
+            code: 0,
+            // The first is the sign-in's; a renewed one differs, yet
+            // user_info still reads the person from what precedes the dot.
+            access_token:
+              renewals === 0 ? person : `${person}.${String(renewals)}`,
+            expires_in: STAND_IN_ACCESS_SECONDS,
+            refresh_token: `${person}.r${String(renewals)}`,
+            refresh_token_expires_in: STAND_IN_REFRESH_SECONDS,
+            scope: STAND_IN_SCOPE,
+            token_type: 'Bearer',
+          }),
+        );
+      });
+      return;
+    }
+    if (
       url.pathname === '/open-apis/auth/v3/tenant_access_token/internal' &&
       request.method === 'POST'
     ) {
@@ -183,7 +311,7 @@ export async function startFeishuStandIn() {
         '',
       );
       const { union, mailbox } = who(
-        Buffer.from(token, 'base64url').toString(),
+        Buffer.from(token.split('.')[0] ?? '', 'base64url').toString(),
       );
       const name = STAND_IN_NAMES[mailbox];
       response.writeHead(200, { 'content-type': 'application/json' }).end(

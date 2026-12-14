@@ -12,7 +12,11 @@ import { DomainError } from '../domain/errors.js';
 import type { Store } from '../persistence/store.js';
 import { fingerprint } from '../persistence/transactional.js';
 import { AVATAR_LIMIT } from '../persistence/agents.js';
-import { removeAgentToken, writeAgentToken } from '../runtime/managed.js';
+import {
+  removeAgentToken,
+  removeFeishuKey,
+  writeAgentToken,
+} from '../runtime/managed.js';
 import { WORKER_GRANT } from './connect.js';
 import { principal } from './principals.js';
 import { picture } from './picture.js';
@@ -149,9 +153,12 @@ export function registerAgents(
     async (request, reply) => {
       const { teamId, agentId, grantId } = GrantPath.parse(request.params);
       await store.agents.revoke(principal(request), teamId, agentId, grantId);
-      // Revoking the managed worker credential disconnects the agent.
-      if (await store.managed.forgetGrant(teamId, agentId, grantId))
+      // Revoking the managed worker credential disconnects the agent, and
+      // the hub no longer knows its Feishu requests.
+      if (await store.managed.forgetGrant(teamId, agentId, grantId)) {
         removeAgentToken(directory, agentId);
+        removeFeishuKey(directory, agentId);
+      }
       return reply.code(204).send();
     },
   );

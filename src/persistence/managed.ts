@@ -7,8 +7,7 @@ import type { Database } from './database.js';
 import type { Principal } from '../domain/agents.js';
 import { DomainError } from '../domain/errors.js';
 import type { GrantInput } from '../domain/agents.js';
-import type { TeamId } from '../domain/contracts.js';
-import { AgentId } from '../domain/contracts.js';
+import { AgentId, TeamId } from '../domain/contracts.js';
 import type {
   InteractionMode,
   OptionSelection,
@@ -124,6 +123,30 @@ export function managedRepository(
           s.t3Connections,
           eq(s.t3Connections.teamId, s.managedBindings.teamId),
         );
+    },
+    /**
+     * Every active agent the hub's worker serves, for the hub itself (no
+     * person asks): the agents whose requests it may act on.
+     */
+    async serving(): Promise<{ agentId: AgentId; teamId: TeamId }[]> {
+      const rows = await q()
+        .select({
+          agentId: s.managedBindings.agentId,
+          teamId: s.managedBindings.teamId,
+        })
+        .from(s.managedBindings)
+        .innerJoin(
+          s.agents,
+          and(
+            eq(s.agents.id, s.managedBindings.agentId),
+            eq(s.agents.teamId, s.managedBindings.teamId),
+          ),
+        )
+        .where(eq(s.agents.lifecycle, 'active'));
+      return rows.map((r) => ({
+        agentId: AgentId.parse(r.agentId),
+        teamId: TeamId.parse(r.teamId),
+      }));
     },
     /**
      * Point the agent at the connected T3 environment and the chosen provider

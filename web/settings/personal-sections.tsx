@@ -14,18 +14,9 @@ import { api, useRequest, MutationPermission } from '../shared/api.js';
 import { Avatar } from '../shared/faces.js';
 import { ago } from '../shared/format.js';
 import { applyTheme, useTheme } from '../shared/theme.js';
+import { Unread } from './unread.js';
+import { FeishuAuthorizationGroup } from './feishu-authorization.js';
 
-/** A read that failed: said where it would have shown, with a retry. */
-export function Unread({ what, retry }: { what: string; retry: () => void }) {
-  return (
-    <Notice>
-      读不到{what}。
-      <button type="button" className="link-button" onClick={retry}>
-        再试一次
-      </button>
-    </Notice>
-  );
-}
 export function ProfileSection({ data }: { data: WorkspaceSnapshot }) {
   const [profile, setProfile] = useState<z.infer<typeof Profile> | null>(null);
   const [failed, setFailed] = useState(false);
@@ -150,6 +141,7 @@ export function AccountSection({
         </Group>
       )}
       {action.error && <Notice>{action.error}</Notice>}
+      <FeishuAuthorizationGroup />
       <SignOuts
         onSignOut={onSignOut}
         onSignOutEverywhere={onSignOutEverywhere}

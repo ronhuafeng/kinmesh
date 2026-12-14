@@ -68,19 +68,27 @@ const codexHome = (options: SpaceOptions, agent: string) =>
     agent,
     'codex',
   );
+/** A Feishu app's ID, as Feishu issues them. */
+const APP_ID = /^[A-Za-z0-9_]{1,64}$/;
+/** What Kinmesh configures in an agent's Codex home; at least one is set. */
+interface CodexInput {
+  /** Kinmesh's Team MCP at `url`, as the agent (`token`). */
+  teamMcp: { url: string; token: string } | null;
+  /**
+   * lark-cli sending its Feishu requests to `proxy`, signed with `key`, for
+   * the hub to add the asking person's token; Feishu's app `appId`.
+   */
+  feishu: { proxy: string; key: string; appId: string } | null;
+}
 /**
- * Writes the agent's Codex configuration: Kinmesh's Team MCP at `url` as
- * the agent (`token`), its tools let through without asking a person, and
- * this machine's Codex sign-in without what that sign-in's person reaches
- * (ChatGPT's apps, plugins, their desktop and browser). The file is
- * Kinmesh's, written whole.
+ * Writes the agent's Codex configuration: this machine's Codex sign-in
+ * without what that sign-in's person reaches (ChatGPT's apps, plugins,
+ * their desktop and browser); with Team MCP, Kinmesh's tools as the agent,
+ * let through without asking a person; with Feishu, what lark-cli's
+ * commands need to act as the person who asked, through the hub. The file
+ * is Kinmesh's, written whole.
  */
-function writeCodex(
-  options: SpaceOptions,
-  agent: string,
-  url: string,
-  token: string,
-) {
+function writeCodex(options: SpaceOptions, agent: string, input: CodexInput) {
   const home = codexHome(options, agent);
   mkdirSync(home, { recursive: true, mode: 0o700 });
   const auth = join(home, 'auth.json');
@@ -122,19 +130,65 @@ function writeCodex(
       'computer_use = false',
       'browser_use_external = false',
       '',
-      '[mcp_servers.kinmesh]',
-      `url = ${JSON.stringify(url)}`,
-      `http_headers = { Authorization = ${JSON.stringify(`Bearer ${token}`)} }`,
-      'default_tools_approval_mode = "approve"',
-      '',
+      ...(input.teamMcp === null
+        ? []
+        : [
+            '[mcp_servers.kinmesh]',
+            `url = ${JSON.stringify(input.teamMcp.url)}`,
+            `http_headers = { Authorization = ${JSON.stringify(`Bearer ${input.teamMcp.token}`)} }`,
+            'default_tools_approval_mode = "approve"',
+            '',
+          ]),
+      // lark-cli holds no Feishu credential: it signs each request with the
+      // agent's key and sends it to the hub, which acts as the person the
+      // agent works for, never as the app.
+      ...(input.feishu === null
+        ? []
+        : [
+            '[shell_environment_policy.set]',
+            `LARKSUITE_CLI_AUTH_PROXY = ${JSON.stringify(input.feishu.proxy)}`,
+            `LARKSUITE_CLI_PROXY_KEY = ${JSON.stringify(input.feishu.key)}`,
+            `LARKSUITE_CLI_APP_ID = ${JSON.stringify(input.feishu.appId)}`,
+            'LARKSUITE_CLI_BRAND = "feishu"',
+            'LARKSUITE_CLI_STRICT_MODE = "user"',
+            'LARKSUITE_CLI_DEFAULT_AS = "user"',
+            '',
+          ]),
     ].join('\n'),
     { mode: 0o600 },
   );
   renameSync(temporary, file);
   return home;
 }
-/** `{url, token}` from a request body, or null when it is not one. */
-function codexInputOf(body: string): { url: string; token: string } | null {
+/** Whether `value` is an HTTP(S) URL Codex can reach. */
+function reachable(value: string) {
+  try {
+    return ['http:', 'https:'].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
+/**
+ * Whether `value` is exactly a loopback HTTP origin, as lark-cli takes its
+ * proxy: no TLS, no path.
+ */
+function loopbackOrigin(value: string) {
+  try {
+    const url = new URL(value);
+    return (
+      url.protocol === 'http:' &&
+      ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname) &&
+      url.origin === value
+    );
+  } catch {
+    return false;
+  }
+}
+/**
+ * `{url, token}` (together), `{feishu: {proxy, key, appId}}`, or both, from
+ * a request body; null when it is none of them.
+ */
+function codexInputOf(body: string): CodexInput | null {
   let input: unknown;
   try {
     input = JSON.parse(body);
@@ -144,14 +198,32 @@ function codexInputOf(body: string): { url: string; token: string } | null {
   if (input === null || typeof input !== 'object') return null;
   const url = 'url' in input ? input.url : undefined;
   const token = 'token' in input ? input.token : undefined;
-  if (typeof url !== 'string' || typeof token !== 'string') return null;
-  if (url.length > 2048 || !CREDENTIAL.test(token)) return null;
-  try {
-    if (!['http:', 'https:'].includes(new URL(url).protocol)) return null;
-  } catch {
-    return null;
+  let teamMcp: CodexInput['teamMcp'] = null;
+  if (url !== undefined || token !== undefined) {
+    if (typeof url !== 'string' || typeof token !== 'string') return null;
+    if (url.length > 2048 || !CREDENTIAL.test(token) || !reachable(url))
+      return null;
+    teamMcp = { url, token };
   }
-  return { url, token };
+  const asked = 'feishu' in input ? input.feishu : undefined;
+  let feishu: CodexInput['feishu'] = null;
+  if (asked !== undefined) {
+    if (asked === null || typeof asked !== 'object') return null;
+    const proxy = 'proxy' in asked ? asked.proxy : undefined;
+    const key = 'key' in asked ? asked.key : undefined;
+    const appId = 'appId' in asked ? asked.appId : undefined;
+    if (
+      typeof proxy !== 'string' ||
+      typeof key !== 'string' ||
+      typeof appId !== 'string' ||
+      !loopbackOrigin(proxy) ||
+      !CREDENTIAL.test(key) ||
+      !APP_ID.test(appId)
+    )
+      return null;
+    feishu = { proxy, key, appId };
+  }
+  return teamMcp === null && feishu === null ? null : { teamMcp, feishu };
 }
 
 const digest = (value: string) => createHash('sha256').update(value).digest();
@@ -484,7 +556,8 @@ function pairRoute(
 }
 /**
  * The agent's Codex home: where it is (`GET`), or its configuration written
- * there (`PUT` with `{url, token}`). Asking again is safe.
+ * there (`PUT` with `{url, token}`, `{feishu}` or both). Asking again is
+ * safe.
  */
 function codexRoute(
   options: SpaceOptions,
@@ -502,7 +575,7 @@ function codexRoute(
     run: () =>
       Promise.resolve({
         status: 200,
-        body: { home: writeCodex(options, agent, input.url, input.token) },
+        body: { home: writeCodex(options, agent, input) },
       }),
   };
 }

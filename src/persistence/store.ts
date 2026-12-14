@@ -27,6 +27,7 @@ import { agentEventRepository } from './agent-events.js';
 import { operationJournal } from './operations.js';
 import { memberRepository } from './members.js';
 import { loginRepository } from './logins.js';
+import { feishuAuthorizationRepository } from './feishu-authorizations.js';
 import { sessionRepository } from './sessions.js';
 import { openDatabase } from './database.js';
 
@@ -101,6 +102,8 @@ export async function openStore(url: string) {
     browsers: browserRepository(d),
     close: d.close,
     logins: loginRepository(d),
+    /** Who let agents use Feishu as them; their tokens are hub-held files. */
+    feishuAuthorizations: feishuAuthorizationRepository(d),
     sessions: sessionRepository(d),
     ...memberRepository(d, agentStore, channels),
     ready: d.ready,

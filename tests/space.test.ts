@@ -14,7 +14,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, readdirSync } from 'node:fs';
 import { z } from 'zod';
 import { Readable } from 'node:stream';
@@ -434,6 +434,108 @@ await test('the provisioner writes an agent’s Codex home: Team MCP as the agen
     ] as const)
       assert.notEqual((await ask('PUT', body, { id })).status, 200);
     assert.match(readFileSync(config, 'utf8'), /Bearer kma_second/);
+  } finally {
+    server.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/**
+ * Proves an agent's Codex home carries Feishu only as Kinmesh means it:
+ * lark-cli sends its requests, as the person who asked, to a loopback
+ * address with the agent's key and the team's app, and holds no Feishu
+ * credential; Team MCP's section is there only with Team MCP, Feishu's only
+ * with Feishu; and nothing lark-cli would refuse, or a home with neither,
+ * is written.
+ */
+await test('the provisioner writes Feishu into an agent’s Codex home only as a loopback proxy, with or without Team MCP', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'kinmesh-space-'));
+  const space = join(dir, 'space');
+  const agents = join(dir, 'agents');
+  execFileSync('mkdir', ['-p', space]);
+  const server = spaceServer({
+    space,
+    token: 'right',
+    t3: 'unused',
+    agents,
+    codexAuth: null,
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address !== null && typeof address === 'object');
+  const agent: string = randomUUID();
+  const put = (body: unknown) =>
+    fetch(`http://127.0.0.1:${String(address.port)}/agents/${agent}/codex`, {
+      method: 'PUT',
+      headers: { authorization: 'Bearer right' },
+      body: JSON.stringify(body),
+    });
+  const config = join(agents, agent, 'codex', 'config.toml');
+  const key = randomBytes(32).toString('base64url');
+  const feishu = { proxy: 'http://127.0.0.1:3775', key, appId: 'cli_test' };
+  const teamMcp = { url: 'http://127.0.0.1:3001/mcp', token: 'kma_first' };
+  const lark = [
+    '[shell_environment_policy.set]',
+    'LARKSUITE_CLI_AUTH_PROXY = "http://127.0.0.1:3775"',
+    `LARKSUITE_CLI_PROXY_KEY = "${key}"`,
+    'LARKSUITE_CLI_APP_ID = "cli_test"',
+    'LARKSUITE_CLI_BRAND = "feishu"',
+    'LARKSUITE_CLI_STRICT_MODE = "user"',
+    'LARKSUITE_CLI_DEFAULT_AS = "user"',
+  ].join('\n');
+  try {
+    // Feishu alone: no Team MCP section, and no credential of Feishu's.
+    assert.equal((await put({ feishu })).status, 200);
+    const alone = readFileSync(config, 'utf8');
+    assert.ok(alone.includes(lark + '\n'));
+    assert.doesNotMatch(alone, /mcp_servers/);
+    assert.doesNotMatch(alone, /SECRET|TOKEN|Bearer/i);
+    assert.match(alone, /^apps = false$/m);
+    assert.equal(statSync(config).mode & 0o777, 0o600);
+    // Both: each section once.
+    assert.equal((await put({ ...teamMcp, feishu })).status, 200);
+    const both = readFileSync(config, 'utf8');
+    assert.ok(both.includes(lark + '\n'));
+    assert.match(both, /^\[mcp_servers\.kinmesh\]$/m);
+    assert.match(both, /Bearer kma_first/);
+    // Team MCP alone: the Feishu section is gone with its key.
+    assert.equal((await put(teamMcp)).status, 200);
+    const team = readFileSync(config, 'utf8');
+    assert.match(team, /^\[mcp_servers\.kinmesh\]$/m);
+    assert.doesNotMatch(team, /shell_environment_policy|LARKSUITE/);
+    assert.ok(!team.includes(key));
+    // What lark-cli would refuse, or nothing to write, is refused whole.
+    for (const [why, body] of [
+      [
+        'a proxy beyond loopback',
+        { feishu: { ...feishu, proxy: 'http://10.0.0.5:3775' } },
+      ],
+      [
+        'a proxy with a path',
+        { feishu: { ...feishu, proxy: 'http://127.0.0.1:3775/feishu' } },
+      ],
+      [
+        'a proxy over TLS',
+        { feishu: { ...feishu, proxy: 'https://127.0.0.1:3775' } },
+      ],
+      ['a key too short', { feishu: { ...feishu, key: 'short' } }],
+      [
+        'a key that breaks out',
+        { feishu: { ...feishu, key: `${key}"\nX = "y` } },
+      ],
+      [
+        'an app ID that is not one',
+        { feishu: { ...feishu, appId: 'cli "test"' } },
+      ],
+      ['an app ID too long', { feishu: { ...feishu, appId: 'a'.repeat(65) } }],
+      ['Feishu without its app', { feishu: { proxy: feishu.proxy, key } }],
+      ['Feishu as nothing', { feishu: null }],
+      ['neither section', {}],
+      ['a good Feishu beside half of Team MCP', { url: teamMcp.url, feishu }],
+    ] as const)
+      assert.equal((await put(body)).status, 400, why);
+    assert.equal(readFileSync(config, 'utf8'), team);
   } finally {
     server.close();
     rmSync(dir, { recursive: true, force: true });

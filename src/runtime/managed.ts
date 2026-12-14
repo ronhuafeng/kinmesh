@@ -1,18 +1,22 @@
 import {
+  closeSync,
+  constants,
   existsSync,
+  fstatSync,
   linkSync,
   lstatSync,
   mkdirSync,
+  openSync,
   readFileSync,
   realpathSync,
   renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
-import { AgentId } from '../domain/contracts.js';
+import { AgentId, HumanId } from '../domain/contracts.js';
 
 /**
  * Secrets the hub manages for its own worker live in one private directory
@@ -137,4 +141,103 @@ export function pushKeys(
     }
   }
   return PushKeys.parse(JSON.parse(readFileSync(path, 'utf8')));
+}
+/**
+ * A private file's JSON, or null when there is none: never through a link,
+ * and only a small regular file of this OS user that nobody else can read.
+ */
+function readPrivate(path: string): unknown {
+  let fd: number;
+  try {
+    // Non-blocking, so a FIFO put there is refused rather than waited on.
+    fd = openSync(
+      path,
+      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+    );
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
+      return null;
+    throw error;
+  }
+  try {
+    const stat = fstatSync(fd);
+    if (
+      !stat.isFile() ||
+      stat.size > 32768 ||
+      (stat.mode & 0o077) !== 0 ||
+      (process.getuid !== undefined && stat.uid !== process.getuid())
+    )
+      throw new Error('Unsafe credential file');
+    return JSON.parse(readFileSync(fd, 'utf8'));
+  } finally {
+    closeSync(fd);
+  }
+}
+/**
+ * The key an agent's lark-cli signs its Feishu requests with, so the hub
+ * knows which agent sent one. Written into the agent's Codex home too.
+ */
+export const feishuKeyFile = (directory: string, agentId: string) =>
+  join(directory, 'feishu-keys', AgentId.parse(agentId) + '.json');
+const FeishuKey = z.strictObject({
+  key: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+});
+/** A new signing key: 32 random bytes, as 43 base64url characters. */
+export const newFeishuKey = () => randomBytes(32).toString('base64url');
+export function writeFeishuKey(
+  directory: string,
+  agentId: string,
+  key: string,
+) {
+  writePrivate(
+    feishuKeyFile(directory, agentId),
+    JSON.stringify(FeishuKey.parse({ key })),
+  );
+}
+/** The agent's signing key, or null when it has none. */
+export function readFeishuKey(
+  directory: string,
+  agentId: string,
+): string | null {
+  const content = readPrivate(feishuKeyFile(directory, agentId));
+  return content === null ? null : FeishuKey.parse(content).key;
+}
+export function removeFeishuKey(directory: string, agentId: string) {
+  rmSync(feishuKeyFile(directory, agentId), { force: true });
+}
+/**
+ * A person's Feishu user tokens, from when they let agents use Feishu as
+ * them: the access token, and the refresh token that renews it, if Feishu
+ * gave one. Times are epoch milliseconds.
+ */
+export const FeishuToken = z.strictObject({
+  accessToken: z.string().min(1).max(4096),
+  accessExpiresAt: z.number().int(),
+  refreshToken: z.string().min(1).max(4096).nullable(),
+  refreshExpiresAt: z.number().int().nullable(),
+  scope: z.string().max(8192),
+});
+export type FeishuToken = z.infer<typeof FeishuToken>;
+export const feishuTokenFile = (directory: string, humanId: string) =>
+  join(directory, 'feishu-tokens', HumanId.parse(humanId) + '.json');
+export function writeFeishuToken(
+  directory: string,
+  humanId: string,
+  token: FeishuToken,
+) {
+  writePrivate(
+    feishuTokenFile(directory, humanId),
+    JSON.stringify(FeishuToken.parse(token)),
+  );
+}
+/** The person's tokens, or null when they have none. */
+export function readFeishuToken(
+  directory: string,
+  humanId: string,
+): FeishuToken | null {
+  const content = readPrivate(feishuTokenFile(directory, humanId));
+  return content === null ? null : FeishuToken.parse(content);
+}
+export function removeFeishuToken(directory: string, humanId: string) {
+  rmSync(feishuTokenFile(directory, humanId), { force: true });
 }

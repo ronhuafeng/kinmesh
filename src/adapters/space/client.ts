@@ -224,6 +224,16 @@ export function spacePairer(space: SpaceProvisioner): Pairer {
   };
 }
 /**
+ * What Kinmesh configures in an agent's Codex home: Team MCP as the agent,
+ * and lark-cli sending its Feishu requests to the hub, signed with the
+ * agent's key, for the hub to add the asking person's token. Either may be
+ * absent, not both.
+ */
+export interface CodexSettings {
+  teamMcp: { url: string; token: string } | null;
+  feishu: { proxy: string; key: string; appId: string } | null;
+}
+/**
  * Each agent's own Codex home beside T3, kept by the provisioner: where it
  * is, and its Kinmesh configuration written there.
  */
@@ -231,7 +241,7 @@ export interface CodexHomes {
   home: (agentId: string, signal: AbortSignal) => Promise<string>;
   write: (
     agentId: string,
-    teamMcp: { url: string; token: string },
+    settings: CodexSettings,
     signal: AbortSignal,
   ) => Promise<string>;
 }
@@ -258,6 +268,10 @@ export function spaceCodexHomes(space: SpaceProvisioner): CodexHomes {
   };
   return {
     home: (agentId, signal) => ask(agentId, signal),
-    write: (agentId, teamMcp, signal) => ask(agentId, signal, teamMcp),
+    write: (agentId, { teamMcp, feishu }, signal) =>
+      ask(agentId, signal, {
+        ...(teamMcp === null ? {} : { url: teamMcp.url, token: teamMcp.token }),
+        ...(feishu === null ? {} : { feishu }),
+      }),
   };
 }

@@ -1,7 +1,9 @@
 # Puts the deployment's values where Kubernetes cannot read a ConfigMap at run
 # time: which images run, the Ingresses' hosts (from the origins) and the
-# Kubernetes API server T3's NetworkPolicy lets it reach. Every overlay
-# includes it after generating kinmesh-config.
+# Kubernetes API server T3's NetworkPolicy lets it reach. T3's Feishu forwarder
+# gets the hub's origin as a value, never by naming the hashed kinmesh-config,
+# so only a change of that origin changes T3's pod. Every overlay includes it
+# after generating kinmesh-config.
 apiVersion: kustomize.config.k8s.io/v1alpha1
 kind: Component
 replacements:
@@ -29,6 +31,16 @@ replacements:
     targets:
       - select: { kind: Ingress, name: hub }
         fieldPaths: [spec.rules.*.host]
+  - source:
+      kind: ConfigMap
+      name: kinmesh-config
+      fieldPath: data.KINMESH_ORIGIN
+    targets:
+      - select:
+          kind: Deployment
+          name: t3
+        fieldPaths:
+          - spec.template.spec.containers.[name=feishu-forwarder].env.[name=KINMESH_ORIGIN].value
   - source:
       kind: ConfigMap
       name: kinmesh-config

@@ -25,7 +25,7 @@ import { referenceKey, transactional } from './transactional.js';
 import { dbNow, type Database } from './database.js';
 import type { Principal } from '../domain/agents.js';
 import { DomainError } from '../domain/errors.js';
-import { AgentId, ChannelId, TeamId } from '../domain/contracts.js';
+import { AgentId, ChannelId, HumanId, TeamId } from '../domain/contracts.js';
 import { MessageId, OutboxFact, memberKey } from '../domain/communication.js';
 import {
   Claim,
@@ -1123,6 +1123,34 @@ export function inboxRepository(
           ? null
           : Reference.parse(decode(row.reference));
       });
+    },
+    /**
+     * The people an agent is working for right now: who started the
+     * conversations of its deliveries that are under way and may be in T3.
+     * A blocked delivery doesn't count: Kinmesh can't see its run, so it
+     * can't vouch that the run is still under way. At most two, which is
+     * enough to tell one person from several. For the hub itself, so no
+     * principal.
+     */
+    async workingFor(agentId: AgentId): Promise<HumanId[]> {
+      const author = sql<string>`${s.communicationOutbox.fact}::jsonb -> 'author'`;
+      const rows = await q()
+        .selectDistinct({ humanId: sql<string>`${author} ->> 'humanId'` })
+        .from(t)
+        .innerJoin(
+          s.communicationOutbox,
+          eq(s.communicationOutbox.id, t.rootId),
+        )
+        .where(
+          and(
+            eq(t.agentId, AgentId.parse(agentId)),
+            inArray(t.state, ['ready', 'waiting', 'uncertain']),
+            mayBeInT3,
+            sql`${author} ->> 'kind' = 'human'`,
+          ),
+        )
+        .limit(2);
+      return rows.map((r) => HumanId.parse(r.humanId));
     },
     /** How many deliveries are in each state, across the hub. */
     async countsByState() {

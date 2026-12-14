@@ -3,13 +3,31 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { AgentId, TeamId } from '../domain/contracts.js';
 import { InteractionMode, OptionSelections } from '../domain/runtime-choice.js';
-import { removeAgentToken, writeAgentToken } from '../runtime/managed.js';
+import {
+  newFeishuKey,
+  readFeishuKey,
+  removeAgentToken,
+  removeFeishuKey,
+  writeAgentToken,
+  writeFeishuKey,
+} from '../runtime/managed.js';
 import type { Store } from '../persistence/store.js';
 import type { CodexHomes } from '../adapters/space/client.js';
 import { principal } from './principals.js';
 
 const TeamPath = z.object({ teamId: TeamId });
 const AgentPath = TeamPath.extend({ agentId: AgentId });
+/**
+ * The key the agent signs Feishu requests with: the one it has, or a new
+ * one when it has none or the hub can no longer read it.
+ */
+function agentFeishuKey(directory: string, agentId: string) {
+  try {
+    return readFeishuKey(directory, agentId) ?? newFeishuKey();
+  } catch {
+    return newFeishuKey();
+  }
+}
 /**
  * An agent connected from the workspace to the worker the hub supervises,
  * with a credential the hub keeps for it, and disconnected again.
@@ -19,10 +37,16 @@ export function registerAgentWorkers(
   store: Store,
   hub: Hub,
   /**
-   * Agents' Codex homes beside T3 and the Team MCP they reach; null without
-   * a provisioner there, or without Team MCP.
+   * Agents' Codex homes beside T3, with the Team MCP they reach and where
+   * their lark-cli sends Feishu requests, for Feishu's app `appId` (each
+   * null when the deployment has none); null without a provisioner there,
+   * or with neither.
    */
-  codex: { homes: CodexHomes; url: string } | null = null,
+  codex: {
+    homes: CodexHomes;
+    teamMcpUrl: string | null;
+    feishu: { proxy: string; appId: string } | null;
+  } | null = null,
 ) {
   /** Where the agent's Codex home is beside T3, for its T3 provider. */
   app.get(
@@ -90,27 +114,56 @@ export function registerAgentWorkers(
           return reply.code(500).send({ error: 'Could not store credential' });
         }
       // Its Codex home gets a new Team MCP credential, which replaces the
-      // one there only once it is written.
+      // one there only once it is written, and the key it signs Feishu
+      // requests with. That key stays the agent's until it is disconnected
+      // or its worker grant revoked: a Codex already running keeps the key
+      // it started with, so a reconnect must not leave it signing with a
+      // key the hub no longer knows.
       if (codex !== null) {
-        const teamMcp = await store.managed.issueTeamMcp(
-          p,
-          teamId,
-          agentId,
-          TEAM_MCP_GRANT,
-        );
+        const teamMcp =
+          codex.teamMcpUrl === null
+            ? null
+            : {
+                url: codex.teamMcpUrl,
+                ...(await store.managed.issueTeamMcp(
+                  p,
+                  teamId,
+                  agentId,
+                  TEAM_MCP_GRANT,
+                )),
+              };
+        const feishu =
+          codex.feishu === null
+            ? null
+            : { ...codex.feishu, key: agentFeishuKey(hub.directory, agentId) };
         try {
           await codex.homes.write(
             agentId,
-            { url: codex.url, token: teamMcp.token },
+            {
+              teamMcp:
+                teamMcp === null
+                  ? null
+                  : { url: teamMcp.url, token: teamMcp.token },
+              feishu,
+            },
             AbortSignal.timeout(30_000),
           );
         } catch {
-          await store.agents.revoke(p, teamId, agentId, teamMcp.grant.id);
+          if (teamMcp !== null)
+            await store.agents.revoke(p, teamId, agentId, teamMcp.grant.id);
           return reply
             .code(503)
             .send({ error: 'Connected; its Codex home was not written' });
         }
-        await store.managed.keepTeamMcp(p, teamId, agentId, teamMcp.grant.id);
+        if (teamMcp !== null)
+          await store.managed.keepTeamMcp(p, teamId, agentId, teamMcp.grant.id);
+        // The hub knows the agent by the key its home now holds, or by none.
+        try {
+          if (feishu === null) removeFeishuKey(hub.directory, agentId);
+          else writeFeishuKey(hub.directory, agentId, feishu.key);
+        } catch {
+          return reply.code(500).send({ error: 'Could not store credential' });
+        }
       }
       try {
         await hub.ensureWorker();
@@ -128,6 +181,7 @@ export function registerAgentWorkers(
       const { teamId, agentId } = AgentPath.parse(request.params);
       await store.managed.disconnect(principal(request), teamId, agentId);
       removeAgentToken(hub.directory, agentId);
+      removeFeishuKey(hub.directory, agentId);
       return reply.code(204).send();
     },
   );

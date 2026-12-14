@@ -118,6 +118,10 @@ spec:
             # Each channel is a T3 project in /space, made beside T3 (t3-space.yaml).
             - { name: KINMESH_SPACE_ENDPOINT, value: http://t3-space:3774 }
             - { name: KINMESH_SPACE_TOKEN_FILE, value: /run/t3-space/token }
+            # lark-cli in T3 sends Feishu requests to the forwarder beside it
+            # (t3.yaml), which passes them to this origin; agents' Codex homes
+            # name it.
+            - { name: KINMESH_LARK_AUTH_PROXY, value: http://127.0.0.1:3775 }
             # Attached files are in silo (silo.yaml); browsers upload to it
             # through this origin's /kinmesh-files/ (the Ingress below).
             - { name: KINMESH_S3_ENDPOINT, value: http://silo:9000 }

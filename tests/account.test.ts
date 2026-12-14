@@ -1,8 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, statSync } from 'node:fs';
+import { Writable } from 'node:stream';
 import { createApp } from '../src/server/app.js';
-import { LOGIN_STATE_MS } from '../src/domain/contracts.js';
+import { HumanId, LOGIN_STATE_MS } from '../src/domain/contracts.js';
 import type { Feishu } from '../src/server/feishu.js';
+import {
+  feishuTokenFile,
+  managedDirectory,
+  readFeishuToken,
+} from '../src/runtime/managed.js';
 import { fixture } from './helpers.js';
 import {
   feishuPerson,
@@ -10,6 +17,7 @@ import {
   STAND_IN_NAMES,
   STAND_IN_ORGANIZATION,
   STAND_IN_PICTURE,
+  STAND_IN_SCOPE,
   standInFeishu,
   startFeishuStandIn,
 } from './feishu.js';
@@ -20,6 +28,14 @@ import { FeishuFailure, feishuClient } from '../src/server/feishu.js';
 async function hub(feishu: Feishu = standInFeishu) {
   const f = await fixture();
   const store = await f.open();
+  /** What the hub logged, line by line. */
+  const lines: string[] = [];
+  const logStream = new Writable({
+    write(chunk: Buffer, _encoding, done) {
+      lines.push(...chunk.toString().split('\n').filter(Boolean));
+      done();
+    },
+  });
   const app = await createApp(
     f.config,
     store,
@@ -28,12 +44,15 @@ async function hub(feishu: Feishu = standInFeishu) {
     {},
     {
       feishu,
+      logStream,
     },
   );
   return {
     path: f.path,
+    directory: managedDirectory(f.config.state),
     store,
     app,
+    lines,
     async dispose() {
       await app.close();
       await f.cleanup();
@@ -389,10 +408,7 @@ await test('a sign-in returns once, to the browser that began it, within ten min
     // Too late.
     const now = Date.now();
     const late = await h.store.logins.begin(now);
-    assert.equal(
-      await h.store.logins.finish(late, now + LOGIN_STATE_MS),
-      false,
-    );
+    assert.equal(await h.store.logins.finish(late, now + LOGIN_STATE_MS), null);
     // Turning back at Feishu just returns home.
     const d = await begin(h.app);
     const declined = await back(
@@ -582,5 +598,333 @@ await test('the Feishu client reads a profile that leaves fields out, and names 
     );
   } finally {
     await stand.close();
+  }
+});
+
+/**
+ * Begins letting agents use Feishu as the signed-in person; its state and
+ * the browser's login cookies (never the session, which Feishu's return
+ * from another site does not carry). Its state has a cookie of its own.
+ */
+async function authorizeBegin(
+  app: Awaited<ReturnType<typeof hub>>['app'],
+  session: Record<string, string>,
+  next?: string,
+) {
+  const response = await app.inject({
+    url:
+      '/login/feishu' +
+      (next === undefined ? '' : `?next=${encodeURIComponent(next)}`),
+    cookies: session,
+  });
+  assert.equal(response.statusCode, 302);
+  const state = new URL(String(response.headers.location)).searchParams.get(
+    'state',
+  );
+  const login = response.cookies.find((c) => c.name === 'kinmesh-feishu');
+  const back = response.cookies.find((c) => c.name === 'kinmesh-next');
+  assert.ok(state && login && back);
+  assert.equal(
+    response.cookies.find((c) => c.name === 'kinmesh-login'),
+    undefined,
+  );
+  return {
+    response,
+    state,
+    cookies: { [login.name]: login.value, [back.name]: back.value },
+  };
+}
+/** The person a session belongs to. */
+async function whoIs(
+  app: Awaited<ReturnType<typeof hub>>['app'],
+  session: Record<string, string>,
+) {
+  const me = await app.inject({ url: '/api/me', cookies: session });
+  return HumanId.parse(me.json<{ human: { id: string } }>().human.id);
+}
+/** Everything the store holds about Feishu authorizations and states, as text. */
+async function heldRows(path: string) {
+  const raw = rawDatabase(path);
+  try {
+    return JSON.stringify([
+      await raw.prepare('SELECT * FROM feishu_authorizations').all(),
+      await raw.prepare('SELECT * FROM login_states').all(),
+    ]);
+  } finally {
+    await raw.close();
+  }
+}
+
+await test('letting agents use Feishu begins only for a signed-in person, for that person, asking for a refresh token', async () => {
+  const h = await hub();
+  try {
+    // Nobody signed in: back to the settings, which ask them to sign in.
+    const anonymous = await h.app.inject({ url: '/login/feishu' });
+    assert.equal(anonymous.statusCode, 302);
+    assert.equal(anonymous.headers.location, '/?settings=account');
+    assert.equal(anonymous.headers['cache-control'], 'no-store');
+    assert.equal(anonymous.cookies.length, 0);
+    assert.equal(await heldRows(h.path), JSON.stringify([[], []]));
+
+    const ada = await signInAs(h.app, 'ada@example.com');
+    const adaId = await whoIs(h.app, ada);
+    const { response, state, cookies } = await authorizeBegin(h.app, ada);
+    assert.equal(response.headers['cache-control'], 'no-store');
+    const url = new URL(String(response.headers.location));
+    assert.equal(url.origin + url.pathname, 'https://feishu.test/authorize');
+    assert.equal(url.searchParams.get('scope'), 'offline_access');
+    assert.equal(
+      url.searchParams.get('redirect_uri'),
+      'http://127.0.0.1:3000/login/callback',
+    );
+    assert.match(state, /^[\w-]{43}$/);
+    for (const name of ['kinmesh-feishu', 'kinmesh-next']) {
+      const cookie = response.cookies.find((c) => c.name === name);
+      assert.ok(cookie, name);
+      assert.equal(cookie.sameSite, 'Lax');
+      assert.equal(cookie.httpOnly, true);
+      assert.equal(cookie.path, '/login');
+    }
+    assert.equal(cookies['kinmesh-feishu'], state);
+    // Back to the settings, unless it began from a place on this site.
+    assert.equal(cookies['kinmesh-next'], '/?settings=account');
+    assert.equal(
+      (await authorizeBegin(h.app, ada, '/tasks/abc?x=1')).cookies[
+        'kinmesh-next'
+      ],
+      '/tasks/abc?x=1',
+    );
+    for (const elsewhere of ['//evil.example', 'https://evil.example/'])
+      assert.equal(
+        (await authorizeBegin(h.app, ada, elsewhere)).cookies['kinmesh-next'],
+        '/?settings=account',
+      );
+    // The state is the person's; a sign-in's is nobody's.
+    assert.deepEqual(await h.store.logins.finish(state, Date.now()), {
+      humanId: adaId,
+    });
+    const signIn = await h.store.logins.begin(Date.now());
+    assert.deepEqual(await h.store.logins.finish(signIn, Date.now()), {
+      humanId: null,
+    });
+  } finally {
+    await h.dispose();
+  }
+});
+
+await test('an authorization keeps the person’s tokens and returns where it began, without signing anyone in', async () => {
+  const h = await hub();
+  try {
+    const ada = await signInAs(h.app, 'ada@example.com');
+    const adaId = await whoIs(h.app, ada);
+    const file = feishuTokenFile(h.directory, adaId);
+    const { state, cookies } = await authorizeBegin(h.app, ada, '/tasks/abc');
+    // Feishu's return carries the login cookies, never the session.
+    const back = await h.app.inject({
+      url: `/login/callback?code=${encodeURIComponent('ada@example.com')}&state=${state}`,
+      cookies,
+    });
+    assert.equal(back.statusCode, 302);
+    assert.equal(back.headers.location, '/tasks/abc');
+    assert.equal(back.headers['cache-control'], 'no-store');
+    assert.equal(
+      back.cookies.find((c) => c.name === 'kinmesh-session'),
+      undefined,
+    );
+    // The tokens are a private file; the store holds who and when, no token.
+    assert.equal(statSync(file).mode & 0o777, 0o600);
+    const token = readFeishuToken(h.directory, adaId);
+    assert.ok(token);
+    assert.equal(token.accessToken, 'token:ada@example.com');
+    assert.equal(token.scope, STAND_IN_SCOPE);
+    const row = await h.store.feishuAuthorizations.of(adaId);
+    assert.ok(row);
+    assert.equal(row.scope, STAND_IN_SCOPE);
+    const rows = await heldRows(h.path);
+    assert.ok(!rows.includes(token.accessToken));
+    assert.ok(!rows.includes(String(token.refreshToken)));
+    // Nothing reaches the browser or the log either.
+    for (const text of [back.body, back.headers.location ?? ''])
+      assert.ok(!text.includes('token:'));
+    assert.ok(!h.lines.join('\n').includes('token:'));
+    // Ada's own session is as it was; the browser that came back has none.
+    assert.equal(await whoIs(h.app, ada), adaId);
+    assert.equal((await h.app.inject({ url: '/api/me' })).statusCode, 401);
+    // Authorizing again replaces what was kept.
+    const again = await authorizeBegin(h.app, ada);
+    const second = await h.app.inject({
+      url: `/login/callback?code=${encodeURIComponent('u-ada@example.com|ada@example.com')}&state=${again.state}`,
+      cookies: again.cookies,
+    });
+    assert.equal(second.headers.location, '/?settings=account');
+    assert.equal(
+      readFeishuToken(h.directory, adaId)?.accessToken,
+      'token:u-ada@example.com|ada@example.com',
+    );
+  } finally {
+    await h.dispose();
+  }
+});
+
+await test('an authorization by another Feishu account, turned back, or that Feishu fails keeps nothing', async () => {
+  const h = await hub();
+  try {
+    const ada = await signInAs(h.app, 'ada@example.com');
+    const adaId = await whoIs(h.app, ada);
+    const file = feishuTokenFile(h.directory, adaId);
+    const nothingKept = async (label: string) => {
+      assert.equal(existsSync(file), false, label);
+      assert.equal(await h.store.feishuAuthorizations.of(adaId), null, label);
+    };
+    const finish = async (query: string) => {
+      const begun = await authorizeBegin(h.app, ada);
+      const response = await h.app.inject({
+        url: `/login/callback?${query}&state=${begun.state}`,
+        cookies: begun.cookies,
+      });
+      // Never a session, whoever Feishu said it was.
+      assert.equal(
+        response.cookies.find((c) => c.name === 'kinmesh-session'),
+        undefined,
+        query,
+      );
+      return response.headers.location;
+    };
+    // Grace authorized at Feishu while Ada is signed in here.
+    assert.equal(
+      await finish(`code=${encodeURIComponent('grace@example.com')}`),
+      '/?settings=account&feishu=mismatch',
+    );
+    await nothingKept('mismatch');
+    // Feishu refuses the code: said without what Feishu said.
+    assert.equal(
+      await finish('code=fail-secret-code'),
+      '/?settings=account&feishu=unavailable',
+    );
+    await nothingKept('unavailable');
+    const log = h.lines.join('\n');
+    assert.match(log, /"msg":"refused"/);
+    assert.ok(!log.includes('fail-secret-code'));
+    // Turned back at Feishu: back where it began, knowing it.
+    assert.equal(await finish('error=access_denied'), '/?settings=account');
+    await nothingKept('turned back');
+    // Grace was never signed in by any of it.
+    assert.equal(await whoIs(h.app, ada), adaId);
+  } finally {
+    await h.dispose();
+  }
+});
+
+/** Every return spends the browser's login cookies, whichever it was. */
+function spent(response: Awaited<ReturnType<typeof back>>, label: string) {
+  for (const name of ['kinmesh-login', 'kinmesh-feishu', 'kinmesh-next']) {
+    const cookie = response.cookies.find((c) => c.name === name);
+    assert.ok(cookie, `${label}: ${name}`);
+    assert.equal(cookie.value, '', `${label}: ${name}`);
+    assert.equal(cookie.path, '/login', `${label}: ${name}`);
+  }
+  // Nobody is signed in or out by it.
+  assert.equal(
+    response.cookies.find((c) => c.name === 'kinmesh-session'),
+    undefined,
+    label,
+  );
+}
+
+await test('an authorization returns once, to the browser that began it, and a sign-in still signs in', async () => {
+  const h = await hub();
+  try {
+    const ada = await signInAs(h.app, 'ada@example.com');
+    const adaId = await whoIs(h.app, ada);
+    const code = `code=${encodeURIComponent('ada@example.com')}`;
+    const expired = '/?settings=account&feishu=expired';
+    /** Ada takes her authorization back, tokens and record. */
+    const takeBack = async () => {
+      const response = await h.app.inject({
+        method: 'DELETE',
+        url: '/api/me/feishu',
+        cookies: ada,
+      });
+      assert.equal(response.statusCode, 204);
+    };
+    // Without the browser's cookie it can't be told from a sign-in; with
+    // another of its authorizations', it is one that went stale.
+    const a = await authorizeBegin(h.app, ada);
+    const b = await authorizeBegin(h.app, ada);
+    for (const [cookies, location] of [
+      [{}, '/?signin=expired'],
+      [b.cookies, expired],
+    ] as const) {
+      const response = await back(h.app, `${code}&state=${a.state}`, cookies);
+      assert.equal(response.headers.location, location);
+      spent(response, location);
+    }
+    assert.equal(await h.store.feishuAuthorizations.of(adaId), null);
+    // Used once, it is spent.
+    assert.equal(
+      (await back(h.app, `${code}&state=${b.state}`, b.cookies)).headers
+        .location,
+      '/?settings=account',
+    );
+    const replayed = await back(h.app, `${code}&state=${b.state}`, b.cookies);
+    assert.equal(replayed.headers.location, expired);
+    spent(replayed, 'replayed');
+    // Too long on Feishu's page: told so in the settings, nothing kept.
+    await takeBack();
+    const slow = await authorizeBegin(h.app, ada);
+    const raw = rawDatabase(h.path);
+    try {
+      await raw.prepare('UPDATE login_states SET expires_at = ?').run(0);
+    } finally {
+      await raw.close();
+    }
+    const late = await back(h.app, `${code}&state=${slow.state}`, slow.cookies);
+    assert.equal(late.headers.location, expired);
+    spent(late, 'late');
+    assert.equal(await h.store.feishuAuthorizations.of(adaId), null);
+    assert.equal(existsSync(feishuTokenFile(h.directory, adaId)), false);
+    // A sign-in begun meanwhile in the same browser spoils nothing.
+    const c = await authorizeBegin(h.app, ada);
+    const meanwhile = await begin(h.app);
+    const both = { ...c.cookies, ...meanwhile.cookies };
+    const kept = await back(h.app, `${code}&state=${c.state}`, both);
+    assert.equal(kept.headers.location, '/?settings=account');
+    spent(kept, 'kept');
+    assert.ok(await h.store.feishuAuthorizations.of(adaId));
+    // Each state counts only from its own cookie: an authorization's from
+    // the sign-in's cookie, or a sign-in's from the authorization's, is
+    // spent, and neither signs in nor keeps anything.
+    await takeBack();
+    const d = await authorizeBegin(h.app, ada);
+    const crossed = await back(h.app, `${code}&state=${d.state}`, {
+      'kinmesh-login': d.state,
+    });
+    assert.equal(crossed.headers.location, '/?signin=expired');
+    spent(crossed, 'crossed');
+    const e = await begin(h.app);
+    const swapped = await back(h.app, `${code}&state=${e.state}`, {
+      'kinmesh-feishu': e.state,
+    });
+    assert.equal(swapped.headers.location, expired);
+    spent(swapped, 'swapped');
+    assert.equal(await h.store.feishuAuthorizations.of(adaId), null);
+    for (const state of [d.state, e.state])
+      assert.equal(await h.store.logins.finish(state, Date.now()), null);
+    assert.equal(await whoIs(h.app, ada), adaId);
+    // A sign-in's state still signs in, and keeps no Feishu tokens.
+    const grace = await begin(h.app);
+    const signedIn = await back(
+      h.app,
+      `code=${encodeURIComponent('grace@example.com')}&state=${grace.state}`,
+      grace.cookies,
+    );
+    assert.equal(signedIn.headers.location, '/');
+    const session = signedIn.cookies.find((c) => c.name === 'kinmesh-session');
+    assert.ok(session);
+    const graceId = await whoIs(h.app, { [session.name]: session.value });
+    assert.equal(await h.store.feishuAuthorizations.of(graceId), null);
+    assert.equal(existsSync(feishuTokenFile(h.directory, graceId)), false);
+  } finally {
+    await h.dispose();
   }
 });

@@ -79,6 +79,24 @@ export const humanAvatars = pgTable(
 export const loginStates = pgTable('login_states', {
   stateHash: text('state_hash').primaryKey(),
   expiresAt: millis('expires_at').notNull(),
+  /**
+   * The signed-in person who is letting agents use Feishu as them; null
+   * when the return signs someone in.
+   */
+  humanId: text('human_id').references(() => humans.id, {
+    onDelete: 'cascade',
+  }),
+});
+/**
+ * A person who let agents use Feishu as them: what Feishu granted, and
+ * since when. Their tokens are a hub-held secret, never in this row.
+ */
+export const feishuAuthorizations = pgTable('feishu_authorizations', {
+  humanId: text('human_id')
+    .primaryKey()
+    .references(() => humans.id, { onDelete: 'cascade' }),
+  scope: text('scope').notNull(),
+  connectedAt: millis('connected_at').notNull(),
 });
 /**
  * A signed-in browser. Only the digest of its random token is kept, so a
