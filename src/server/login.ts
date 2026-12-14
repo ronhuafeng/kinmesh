@@ -4,7 +4,12 @@ import type { Store } from '../persistence/store.js';
 import type { Config } from './config.js';
 import { LOGIN_STATE_MS, type HumanId } from '../domain/contracts.js';
 import { describeFailure } from '../diagnostics.js';
-import { agentScope, organizationMember, type Feishu } from './feishu.js';
+import {
+  agentRound,
+  organizationMember,
+  type AgentRound,
+  type Feishu,
+} from './feishu.js';
 import type { FeishuAccess } from './feishu-access.js';
 import { clientAddress } from './limits.js';
 
@@ -79,8 +84,23 @@ export function registerLogin(
       .header('Cache-Control', 'no-store')
       .redirect(feishu.authorizeUrl(state, redirectUri));
   });
-  // The signed-in person lets agents use Feishu as them: the state is
-  // theirs, so only they can finish it, in this browser.
+  /**
+   * Sends the person to Feishu for one round of their authorization: the
+   * state is theirs, so only they can finish it, in this browser, and it
+   * keeps what the next round asks for.
+   */
+  async function toFeishu(
+    reply: FastifyReply,
+    humanId: HumanId,
+    round: AgentRound,
+    next: string,
+  ) {
+    const state = await store.logins.begin(Date.now(), humanId, round.rest);
+    void reply.setCookie(NEXT_COOKIE, next, loginCookie);
+    void reply.setCookie(AUTHORIZE_COOKIE, state, loginCookie);
+    return reply.redirect(feishu.authorizeUrl(state, redirectUri, round.scope));
+  }
+  // The signed-in person lets agents use Feishu as them.
   app.get('/login/feishu', limit, async (request, reply) => {
     reply.header('Cache-Control', 'no-store');
     const now = Date.now();
@@ -90,9 +110,9 @@ export function registerLogin(
     );
     if (humanId === undefined) return reply.redirect(ACCOUNT);
     // The app's console decides what agents may do as the person.
-    let scope: string;
+    let round: AgentRound;
     try {
-      scope = agentScope(await feishu.userScopes());
+      round = agentRound(await feishu.userScopes());
     } catch (error) {
       request.log.warn(
         { route: '/login/feishu', ...describeFailure(error) },
@@ -100,25 +120,20 @@ export function registerLogin(
       );
       return reply.redirect(`${ACCOUNT}&feishu=unavailable`);
     }
-    const state = await store.logins.begin(now, humanId);
     const next = nextOf(request.query);
-    void reply.setCookie(
-      NEXT_COOKIE,
-      next.success ? next.data : ACCOUNT,
-      loginCookie,
-    );
-    void reply.setCookie(AUTHORIZE_COOKIE, state, loginCookie);
-    return reply.redirect(feishu.authorizeUrl(state, redirectUri, scope));
+    return toFeishu(reply, humanId, round, next.success ? next.data : ACCOUNT);
   });
   /**
    * Keeps what Feishu granted the person, when the Feishu account that
-   * authorized is the one they sign in with; nothing otherwise.
+   * authorized is the one they sign in with; nothing otherwise. Scopes
+   * `rest` for a next round send the person straight on to it.
    */
   async function authorize(
     request: FastifyRequest,
     reply: FastifyReply,
     humanId: HumanId,
     code: string | undefined,
+    rest: readonly string[],
     next: string,
   ) {
     // No code: the person turned back at Feishu, and knows it.
@@ -140,7 +155,12 @@ export function registerLogin(
       );
       return reply.redirect(`${ACCOUNT}&feishu=unavailable`);
     }
-    return reply.redirect(same ? next : `${ACCOUNT}&feishu=mismatch`);
+    if (!same) return reply.redirect(`${ACCOUNT}&feishu=mismatch`);
+    // Feishu's grants accumulate: what this round kept stays as the next
+    // asks for more.
+    if (rest.length > 0)
+      return toFeishu(reply, humanId, agentRound(rest), next);
+    return reply.redirect(next);
   }
   app.get('/login/callback', limit, async (request, reply) => {
     const signIn = request.cookies[STATE_COOKIE];
@@ -163,21 +183,22 @@ export function registerLogin(
       state !== undefined && (state === signIn || state === authorization)
         ? await store.logins.finish(state, Date.now())
         : null;
-    const humanId =
+    const begun =
       finished === null || (finished.humanId !== null) !== forAuthorization
         ? undefined
-        : finished.humanId;
-    if (!query.success || humanId === undefined)
+        : finished;
+    if (!query.success || begun === undefined)
       return forAuthorization
         ? reply.redirect(`${ACCOUNT}&feishu=expired`)
         : turnBack('expired');
     // Begun for a person: their authorization, never a session.
-    if (humanId !== null)
+    if (begun.humanId !== null)
       return authorize(
         request,
         reply,
-        humanId,
+        begun.humanId,
         query.data.code,
+        begun.rest,
         next.success ? next.data : ACCOUNT,
       );
     // No code: the person turned back at Feishu, and knows it.
