@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FeishuAuthorization } from '../../src/domain/feishu-authorization.js';
 import { api, useRequest } from '../shared/api.js';
 import { Group, Row } from '../shared/list.js';
@@ -15,7 +15,9 @@ const turnedBack: Record<string, string> = {
 
 /**
  * Read as the page loads, before the workspace rewrites the address to its
- * own place (which drops it, so a reload starts clean); shown once.
+ * own place (which drops it, so a reload starts clean); used once: why
+ * Feishu sent the person back, or `authorize` from an agent's link, which
+ * starts the authorization as soon as the page knows there is none.
  */
 let pending = new URLSearchParams(window.location.search).get('feishu');
 
@@ -27,11 +29,12 @@ export function FeishuAuthorizationGroup() {
   const [status, setStatus] = useState<FeishuAuthorization | null>(null);
   const [unread, setUnread] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [turned] = useState(() => {
-    const value = pending === null ? undefined : turnedBack[pending];
+  const [arrived] = useState(() => {
+    const value = pending;
     pending = null;
     return value;
   });
+  const turned = arrived === null ? undefined : turnedBack[arrived];
   const action = useRequest();
   const load = () => {
     setUnread(false);
@@ -50,6 +53,15 @@ export function FeishuAuthorizationGroup() {
       controller.abort();
     };
   }, [attempt]);
+  // From an agent's link: on to Feishu at once, as 授权 would; already
+  // authorized, the row says so. Decided once, on the first read, so taking
+  // it back here never starts it again.
+  const asked = useRef(arrived === 'authorize');
+  useEffect(() => {
+    if (!asked.current || status === null) return;
+    asked.current = false;
+    if (status.state === 'none') window.location.assign('/login/feishu');
+  }, [status]);
   const disconnect = () =>
     void action.send('/api/me/feishu', undefined, 'DELETE').then((done) => {
       if (done !== undefined) load();

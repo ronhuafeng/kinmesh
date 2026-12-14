@@ -4,7 +4,7 @@ import type { Store } from '../persistence/store.js';
 import type { Config } from './config.js';
 import { LOGIN_STATE_MS, type HumanId } from '../domain/contracts.js';
 import { describeFailure } from '../diagnostics.js';
-import { AGENT_SCOPE, organizationMember, type Feishu } from './feishu.js';
+import { agentScope, organizationMember, type Feishu } from './feishu.js';
 import type { FeishuAccess } from './feishu-access.js';
 import { clientAddress } from './limits.js';
 
@@ -89,6 +89,17 @@ export function registerLogin(
       now,
     );
     if (humanId === undefined) return reply.redirect(ACCOUNT);
+    // The app's console decides what agents may do as the person.
+    let scope: string;
+    try {
+      scope = agentScope(await feishu.userScopes());
+    } catch (error) {
+      request.log.warn(
+        { route: '/login/feishu', ...describeFailure(error) },
+        'refused',
+      );
+      return reply.redirect(`${ACCOUNT}&feishu=unavailable`);
+    }
     const state = await store.logins.begin(now, humanId);
     const next = nextOf(request.query);
     void reply.setCookie(
@@ -97,7 +108,7 @@ export function registerLogin(
       loginCookie,
     );
     void reply.setCookie(AUTHORIZE_COOKIE, state, loginCookie);
-    return reply.redirect(feishu.authorizeUrl(state, redirectUri, AGENT_SCOPE));
+    return reply.redirect(feishu.authorizeUrl(state, redirectUri, scope));
   });
   /**
    * Keeps what Feishu granted the person, when the Feishu account that

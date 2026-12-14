@@ -387,3 +387,31 @@ test('authorizing as someone else’s Feishu account is refused and said', async
   const tokens = join(managedDirectory(hub.state), 'feishu-tokens');
   expect(existsSync(tokens) ? readdirSync(tokens) : []).toEqual([]);
 });
+
+/**
+ * Proves an agent's authorize link reaches Feishu without another click,
+ * even opened as a fresh page load, and comes back to the authorized row;
+ * opened again once authorized, it only shows the row, and 断开 there does
+ * not start it again.
+ */
+test('an agent’s authorize link goes straight to Feishu and back', async ({
+  page,
+  hub,
+}) => {
+  await signIn(page, hub);
+  await page.goto(`${hub.origin}/?settings=account&feishu=authorize`);
+  await page.getByLabel('Mailbox').fill('browser_owner@example.com');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  const feishu = page.getByRole('region', { name: '飞书' });
+  await expect(feishu.getByText('刚刚授权')).toBeVisible();
+  await page.goto(`${hub.origin}/?settings=account&feishu=authorize`);
+  await expect(feishu.getByText('刚刚授权')).toBeVisible();
+  await expect(page.getByLabel('Mailbox')).toHaveCount(0);
+  // Taken back there, it stays taken back.
+  await feishu.getByRole('button', { name: '断开', exact: true }).click();
+  await expect(
+    feishu.getByRole('link', { name: '授权', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel('Mailbox')).toHaveCount(0);
+  expect(new URL(page.url()).origin).toBe(hub.origin);
+});

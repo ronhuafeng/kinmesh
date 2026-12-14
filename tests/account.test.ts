@@ -18,6 +18,7 @@ import {
   STAND_IN_ORGANIZATION,
   STAND_IN_PICTURE,
   STAND_IN_SCOPE,
+  STAND_IN_USER_SCOPES,
   standInFeishu,
   startFeishuStandIn,
 } from './feishu.js';
@@ -655,7 +656,7 @@ async function heldRows(path: string) {
   }
 }
 
-await test('letting agents use Feishu begins only for a signed-in person, for that person, asking for a refresh token', async () => {
+await test('letting agents use Feishu begins only for a signed-in person, for that person, asking for the console’s user scopes and a refresh token', async () => {
   const h = await hub();
   try {
     // Nobody signed in: back to the settings, which ask them to sign in.
@@ -672,7 +673,10 @@ await test('letting agents use Feishu begins only for a signed-in person, for th
     assert.equal(response.headers['cache-control'], 'no-store');
     const url = new URL(String(response.headers.location));
     assert.equal(url.origin + url.pathname, 'https://feishu.test/authorize');
-    assert.equal(url.searchParams.get('scope'), 'offline_access');
+    assert.equal(
+      url.searchParams.get('scope'),
+      [...STAND_IN_USER_SCOPES, 'offline_access'].join(' '),
+    );
     assert.equal(
       url.searchParams.get('redirect_uri'),
       'http://127.0.0.1:3000/login/callback',
@@ -707,6 +711,32 @@ await test('letting agents use Feishu begins only for a signed-in person, for th
     assert.deepEqual(await h.store.logins.finish(signIn, Date.now()), {
       humanId: null,
     });
+  } finally {
+    await h.dispose();
+  }
+});
+
+await test('without the console’s user scopes, letting agents use Feishu does not begin', async () => {
+  const h = await hub({
+    ...standInFeishu,
+    userScopes: () => Promise.reject(new FeishuFailure('scopes', 400)),
+  });
+  try {
+    const ada = await signInAs(h.app, 'ada@example.com');
+    const held = await heldRows(h.path);
+    const response = await h.app.inject({ url: '/login/feishu', cookies: ada });
+    assert.equal(response.statusCode, 302);
+    assert.equal(
+      response.headers.location,
+      '/?settings=account&feishu=unavailable',
+    );
+    assert.equal(response.headers['cache-control'], 'no-store');
+    assert.equal(response.cookies.length, 0);
+    // No state was begun for it.
+    assert.equal(await heldRows(h.path), held);
+    const log = h.lines.join('\n');
+    assert.match(log, /"route":"\/login\/feishu"/);
+    assert.match(log, /"msg":"refused"/);
   } finally {
     await h.dispose();
   }
