@@ -134,6 +134,10 @@ spec:
             requests: { cpu: 10m, memory: 64Mi, ephemeral-storage: 64Mi }
             limits: { cpu: 500m, memory: 1Gi, ephemeral-storage: 1Gi }
           volumeMounts:
+            # T3's home: agents' Codex homes are written in it
+            # (~/.kinmesh/agents) beside the machine's Codex sign-in
+            # (~/.codex), where T3 starts their providers.
+            - { name: data, mountPath: /home/node, subPath: home }
             - { name: data, mountPath: /opt/t3/userdata, subPath: t3 }
             - { name: data, mountPath: /space, subPath: space }
             - {

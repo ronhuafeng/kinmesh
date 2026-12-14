@@ -4,11 +4,22 @@ import { personName } from '../domain/contracts.js';
 import { AVATAR_LIMIT } from '../persistence/agents.js';
 
 const SCOPE = 'contact:user.email:readonly contact:user.employee:readonly';
+/** The scope that has Feishu grant a refresh token. */
+export const REFRESH_SCOPE = 'offline_access';
+/** The most scopes one authorization may list, as Feishu allows. */
+const SCOPE_LIMIT = 200;
 /**
- * What Kinmesh asks for when a person lets agents use Feishu as them: a
- * refresh token. Feishu grants whatever else the app's console enabled.
+ * What Kinmesh asks for when a person lets agents use Feishu as them: the
+ * user scopes the app's console enabled, which an authorization grants
+ * only when it lists them, and a refresh token. At most SCOPE_LIMIT in
+ * all, the refresh token always among them.
  */
-export const AGENT_SCOPE = 'offline_access';
+export function agentScope(userScopes: readonly string[]): string {
+  const asked = [...new Set(userScopes)].filter(
+    (scope) => scope !== REFRESH_SCOPE,
+  );
+  return [...asked.slice(0, SCOPE_LIMIT - 1), REFRESH_SCOPE].join(' ');
+}
 /** Hosts of Feishu's authorization (accounts) and user info (open) APIs. */
 const ACCOUNTS = 'https://accounts.feishu.cn';
 const OPEN = 'https://open.feishu.cn';
@@ -56,6 +67,11 @@ export interface Feishu {
   profile(accessToken: string): Promise<FeishuProfile>;
   /** The organization's name, read as the app itself (tenant:tenant:readonly). */
   organization(): Promise<string>;
+  /**
+   * The user scopes the app's console enabled, read as the app itself from
+   * its own information, as lark-cli reads them.
+   */
+  userScopes(): Promise<string[]>;
   /** A person's picture from where the profile says it is; at most AVATAR_LIMIT bytes. */
   picture(url: string): Promise<Buffer>;
   /**
@@ -112,6 +128,7 @@ export class FeishuFailure extends Error {
       | 'refresh'
       | 'profile'
       | 'tenant'
+      | 'scopes'
       | 'picture'
       | 'message'
       | 'settle',
@@ -158,6 +175,27 @@ const Tenant = z.looseObject({
     .looseObject({ tenant: z.looseObject({ name: z.string() }).optional() })
     .optional(),
 });
+/**
+ * The app's information: each scope it enabled, and the tokens it serves.
+ * Feishu may name no token types at all, as it did before it had them.
+ */
+const AppInfo = z.looseObject({
+  code: z.number().optional(),
+  data: z
+    .looseObject({
+      app: z.looseObject({
+        scopes: z
+          .array(
+            z.looseObject({
+              scope: z.string().nullish(),
+              token_types: z.array(z.string()).nullish(),
+            }),
+          )
+          .nullish(),
+      }),
+    })
+    .optional(),
+});
 const Profile = z.looseObject({
   code: z.number().optional(),
   data: z
@@ -185,7 +223,9 @@ export function feishuClient(config: Config['feishu']): Feishu {
     }
   };
   /** The app's own token (tenant_access_token), asked for each time. */
-  const tenantToken = async (stage: 'tenant' | 'message' | 'settle') => {
+  const tenantToken = async (
+    stage: 'tenant' | 'scopes' | 'message' | 'settle',
+  ) => {
     const issued = await fetch(
       new URL('/open-apis/auth/v3/tenant_access_token/internal', open),
       {
@@ -372,6 +412,41 @@ export function feishuClient(config: Config['feishu']): Feishu {
       )
         throw new FeishuFailure('tenant', response.status);
       return name;
+    },
+    async userScopes() {
+      const token = await tenantToken('scopes');
+      const url = new URL(
+        '/open-apis/application/v6/applications/' +
+          encodeURIComponent(config.appId),
+        open,
+      );
+      url.searchParams.set('lang', 'zh_cn');
+      const response = await fetch(url, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
+        redirect: 'error',
+        signal: AbortSignal.timeout(8000),
+      });
+      const body = AppInfo.safeParse(await read(response));
+      if (
+        !response.ok ||
+        !body.success ||
+        !body.data.data ||
+        (body.data.code !== undefined && body.data.code !== 0)
+      )
+        throw new FeishuFailure('scopes', response.status);
+      const scopes = body.data.data.app.scopes ?? [];
+      // As lark-cli: the user's when any scope names its tokens, else all.
+      const typed = scopes.some((s) => (s.token_types ?? []).length > 0);
+      return (
+        scopes
+          .filter((s) => !typed || (s.token_types ?? []).includes('user'))
+          .map((s) => s.scope ?? '')
+          // A scope list is space-separated: nothing else may hide in one.
+          .filter((scope) => scope !== '' && !/\s/.test(scope))
+      );
     },
     async message(union, post) {
       const token = await tenantToken('message');

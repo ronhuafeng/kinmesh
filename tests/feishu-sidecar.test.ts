@@ -50,7 +50,7 @@ const SEVERAL =
   '这个智能体此刻在同时为几个人工作，不能确定以谁的身份使用飞书，请稍后再试。';
 const UNREACHABLE = '连不上飞书，请稍后再试。';
 const authorize = (origin: string) =>
-  `提问的人还没有允许智能体以其身份使用飞书。请把这个链接给提问的人：${origin}/login/feishu ，授权后再问一次。`;
+  `提问的人还没有允许智能体以其身份使用飞书。请把这个链接给提问的人：${origin}/?settings=account&feishu=authorize ，授权后再问一次。`;
 
 const Refusal = z.strictObject({ code: z.number().int(), msg: z.string() });
 const LogLine = z.looseObject({ msg: z.string() });

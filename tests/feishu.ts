@@ -60,6 +60,33 @@ export const STAND_IN_REFRESH_SECONDS = 604800;
 /** What the stand-ins grant when a person lets agents use Feishu as them. */
 export const STAND_IN_SCOPE = 'offline_access';
 /**
+ * The user scopes the stand-ins' app enabled in its console, as Feishu
+ * names them: what an authorization asks for, with a refresh token.
+ */
+export const STAND_IN_USER_SCOPES: readonly string[] = [
+  'contact:user.base:readonly',
+  'im:message',
+  'docx:document',
+];
+/**
+ * The scopes the HTTP stand-in's app enabled, with the tokens each serves:
+ * the user's, the app's, or both. The user's are STAND_IN_USER_SCOPES.
+ */
+const STAND_IN_APP_SCOPES = [
+  { scope: 'contact:user.base:readonly', token_types: ['user'] },
+  { scope: 'im:message', token_types: ['user', 'tenant'] },
+  { scope: 'im:message:send_as_bot', token_types: ['tenant'] },
+  { scope: 'docx:document', token_types: ['user'] },
+  { scope: 'tenant:tenant:readonly', token_types: ['tenant'] },
+];
+/**
+ * The HTTP stand-in's apps by ID that answer otherwise: one whose
+ * information names no token types, as Feishu's did before it had them,
+ * and one Feishu does not let read its information.
+ */
+export const STAND_IN_UNTYPED_APP = 'cli_untyped';
+export const STAND_IN_UNREADABLE_APP = 'cli_unreadable';
+/**
  * The in-process stand-in's tokens for a code: the access token is the
  * sign-in's, so the profile still names the person; the refresh token
  * names the code and how often it was renewed.
@@ -108,6 +135,7 @@ export const standInFeishu: Feishu = {
     );
   },
   organization: () => Promise.resolve(STAND_IN_ORGANIZATION),
+  userScopes: () => Promise.resolve([...STAND_IN_USER_SCOPES]),
   picture: () => Promise.reject(new Error('no picture')),
   message(union, post) {
     standInMessages.push({ union, ...post });
@@ -300,6 +328,37 @@ export async function startFeishuStandIn() {
         JSON.stringify(
           app
             ? { code: 0, data: { tenant: { name: STAND_IN_ORGANIZATION } } }
+            : { code: 99991672, msg: 'Access denied' },
+        ),
+      );
+      return;
+    }
+    const appInfo =
+      /^\/open-apis\/application\/v6\/applications\/([^/]+)$/.exec(
+        url.pathname,
+      );
+    if (appInfo !== null) {
+      const app = request.headers.authorization === 'Bearer stand-in-app';
+      const id = decodeURIComponent(appInfo[1] ?? '');
+      const readable = app && id !== STAND_IN_UNREADABLE_APP;
+      response.writeHead(readable ? 200 : 400, {
+        'content-type': 'application/json',
+      });
+      response.end(
+        JSON.stringify(
+          readable
+            ? {
+                code: 0,
+                data: {
+                  app: {
+                    app_id: id,
+                    scopes:
+                      id === STAND_IN_UNTYPED_APP
+                        ? STAND_IN_APP_SCOPES.map(({ scope }) => ({ scope }))
+                        : STAND_IN_APP_SCOPES,
+                  },
+                },
+              }
             : { code: 99991672, msg: 'Access denied' },
         ),
       );
