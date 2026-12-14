@@ -17,6 +17,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { z } from 'zod';
 import { AgentId, HumanId } from '../domain/contracts.js';
+import { FEISHU_SCOPE_LIMIT } from '../persistence/feishu-authorizations.js';
 
 /**
  * Secrets the hub manages for its own worker live in one private directory
@@ -142,6 +143,8 @@ export function pushKeys(
   }
   return PushKeys.parse(JSON.parse(readFileSync(path, 'utf8')));
 }
+/** The largest credential file `readPrivate` accepts (two tokens and their scopes). */
+export const PRIVATE_FILE_LIMIT = 256 * 1024;
 /**
  * A private file's JSON, or null when there is none: never through a link,
  * and only a small regular file of this OS user that nobody else can read.
@@ -163,7 +166,7 @@ function readPrivate(path: string): unknown {
     const stat = fstatSync(fd);
     if (
       !stat.isFile() ||
-      stat.size > 32768 ||
+      stat.size > PRIVATE_FILE_LIMIT ||
       (stat.mode & 0o077) !== 0 ||
       (process.getuid !== undefined && stat.uid !== process.getuid())
     )
@@ -206,16 +209,21 @@ export function removeFeishuKey(directory: string, agentId: string) {
   rmSync(feishuKeyFile(directory, agentId), { force: true });
 }
 /**
+ * Feishu embeds every granted scope in a user's access and refresh tokens
+ * (~8 KiB for 200 scopes), so each token grows with the console's scopes.
+ */
+export const FEISHU_TOKEN_LIMIT = 65_536;
+/**
  * A person's Feishu user tokens, from when they let agents use Feishu as
  * them: the access token, and the refresh token that renews it, if Feishu
  * gave one. Times are epoch milliseconds.
  */
 export const FeishuToken = z.strictObject({
-  accessToken: z.string().min(1).max(4096),
+  accessToken: z.string().min(1).max(FEISHU_TOKEN_LIMIT),
   accessExpiresAt: z.number().int(),
-  refreshToken: z.string().min(1).max(4096).nullable(),
+  refreshToken: z.string().min(1).max(FEISHU_TOKEN_LIMIT).nullable(),
   refreshExpiresAt: z.number().int().nullable(),
-  scope: z.string().max(8192),
+  scope: z.string().max(FEISHU_SCOPE_LIMIT),
 });
 export type FeishuToken = z.infer<typeof FeishuToken>;
 export const feishuTokenFile = (directory: string, humanId: string) =>

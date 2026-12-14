@@ -4,7 +4,9 @@ import * as s from './schema.js';
 import type { Database } from './database.js';
 import { HumanId } from '../domain/contracts.js';
 
-const Scope = z.string().max(8192);
+/** The granted scope list; hundreds of user scopes take ~25 bytes each. */
+export const FEISHU_SCOPE_LIMIT = 65_536;
+const Scope = z.string().max(FEISHU_SCOPE_LIMIT);
 
 /**
  * People who let agents use Feishu as them: what Feishu granted and since
