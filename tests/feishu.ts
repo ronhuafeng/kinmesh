@@ -203,202 +203,217 @@ export const STAND_IN_TOKEN_ANSWERS = {
  * answered as `STAND_IN_TOKEN_ANSWERS` says.
  */
 export async function startFeishuStandIn() {
-  const server = createServer((request, response) => {
-    const url = new URL(request.url ?? '/', 'http://stand-in');
-    if (url.pathname === '/open-apis/authen/v1/authorize') {
-      const mailbox = url.searchParams.get('mailbox');
-      const redirect = url.searchParams.get('redirect_uri') ?? '';
-      if (mailbox) {
-        const back = new URL(redirect);
-        back.searchParams.set('code', mailbox);
-        back.searchParams.set('state', url.searchParams.get('state') ?? '');
-        response.writeHead(302, { location: back.href }).end();
+  const server = createServer(
+    { maxHeaderSize: 65_536 },
+    (request, response) => {
+      const url = new URL(request.url ?? '/', 'http://stand-in');
+      if (url.pathname === '/open-apis/authen/v1/authorize') {
+        const mailbox = url.searchParams.get('mailbox');
+        const redirect = url.searchParams.get('redirect_uri') ?? '';
+        if (mailbox) {
+          const back = new URL(redirect);
+          back.searchParams.set('code', mailbox);
+          back.searchParams.set('state', url.searchParams.get('state') ?? '');
+          response.writeHead(302, { location: back.href }).end();
+          return;
+        }
+        const hidden = [...url.searchParams]
+          .map(
+            ([name, value]) =>
+              `<input type="hidden" name="${escape(name)}" value="${escape(value)}">`,
+          )
+          .join('');
+        response
+          .writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+          .end(
+            `<!doctype html><title>Feishu</title><form>${hidden}<input name="mailbox" aria-label="Mailbox"><button>Continue</button></form>`,
+          );
         return;
       }
-      const hidden = [...url.searchParams]
-        .map(
-          ([name, value]) =>
-            `<input type="hidden" name="${escape(name)}" value="${escape(value)}">`,
-        )
-        .join('');
-      response
-        .writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
-        .end(
-          `<!doctype html><title>Feishu</title><form>${hidden}<input name="mailbox" aria-label="Mailbox"><button>Continue</button></form>`,
-        );
-      return;
-    }
-    if (url.pathname === '/oauth/v3/token' && request.method === 'POST') {
-      let body = '';
-      request.on('data', (chunk: Buffer) => (body += chunk.toString()));
-      request.on('end', () => {
-        const { code } = z.object({ code: z.string() }).parse(JSON.parse(body));
-        if (code.startsWith('fail')) {
-          response
-            .writeHead(200, { 'content-type': 'application/json' })
-            .end(JSON.stringify({ code: 20003, msg: 'invalid code' }));
-          return;
-        }
-        response.writeHead(200, { 'content-type': 'application/json' }).end(
-          JSON.stringify({
-            code: 0,
-            access_token: Buffer.from(code).toString('base64url'),
-          }),
-        );
-      });
-      return;
-    }
-    if (
-      url.pathname === '/open-apis/authen/v2/oauth/token' &&
-      request.method === 'POST'
-    ) {
-      let body = '';
-      request.on('data', (chunk: Buffer) => (body += chunk.toString()));
-      request.on('end', () => {
-        const asked = z
-          .discriminatedUnion('grant_type', [
-            z.object({
-              grant_type: z.literal('authorization_code'),
-              code: z.string(),
+      if (url.pathname === '/oauth/v3/token' && request.method === 'POST') {
+        let body = '';
+        request.on('data', (chunk: Buffer) => (body += chunk.toString()));
+        request.on('end', () => {
+          const { code } = z
+            .object({ code: z.string() })
+            .parse(JSON.parse(body));
+          if (code.startsWith('fail')) {
+            response
+              .writeHead(200, { 'content-type': 'application/json' })
+              .end(JSON.stringify({ code: 20003, msg: 'invalid code' }));
+            return;
+          }
+          response.writeHead(200, { 'content-type': 'application/json' }).end(
+            JSON.stringify({
+              code: 0,
+              access_token: Buffer.from(code).toString('base64url'),
             }),
-            z.object({
-              grant_type: z.literal('refresh_token'),
-              refresh_token: z.string(),
+          );
+        });
+        return;
+      }
+      if (
+        url.pathname === '/open-apis/authen/v2/oauth/token' &&
+        request.method === 'POST'
+      ) {
+        let body = '';
+        request.on('data', (chunk: Buffer) => (body += chunk.toString()));
+        request.on('end', () => {
+          const asked = z
+            .discriminatedUnion('grant_type', [
+              z.object({
+                grant_type: z.literal('authorization_code'),
+                code: z.string(),
+              }),
+              z.object({
+                grant_type: z.literal('refresh_token'),
+                refresh_token: z.string(),
+              }),
+            ])
+            .parse(JSON.parse(body));
+          // The person's code, and how often their tokens were renewed.
+          const [code, renewals] =
+            asked.grant_type === 'authorization_code'
+              ? [asked.code, 0]
+              : [
+                  Buffer.from(
+                    asked.refresh_token.split('.')[0] ?? '',
+                    'base64url',
+                  ).toString(),
+                  Number(asked.refresh_token.split('.r')[1] ?? 0) + 1,
+                ];
+          const answer =
+            asked.grant_type === 'authorization_code'
+              ? code.startsWith('fail')
+                ? STAND_IN_TOKEN_ANSWERS.refused
+                : undefined
+              : Object.entries(STAND_IN_TOKEN_ANSWERS).find(([prefix]) =>
+                  asked.refresh_token.startsWith(prefix),
+                )?.[1];
+          if (answer !== undefined) {
+            response
+              .writeHead(answer.status, { 'content-type': 'application/json' })
+              .end(JSON.stringify(answer.body));
+            return;
+          }
+          const person = Buffer.from(code).toString('base64url');
+          // Real Feishu embeds every granted scope in both tokens (~8 KiB for 200).
+          const wide = code.endsWith('|wide');
+          const pad = wide ? `.${'s'.repeat(10_000)}` : '';
+          const scope = wide
+            ? `${STAND_IN_SCOPE} ${'im:message.group_at_msg:readonly '.repeat(300).trim()}`
+            : STAND_IN_SCOPE;
+          response.writeHead(200, { 'content-type': 'application/json' }).end(
+            JSON.stringify({
+              code: 0,
+              // The first is the sign-in's; a renewed one differs, yet
+              // user_info still reads the person from what precedes the dot.
+              access_token:
+                renewals === 0
+                  ? `${person}${pad}`
+                  : `${person}${pad}.${String(renewals)}`,
+              expires_in: STAND_IN_ACCESS_SECONDS,
+              refresh_token: `${person}${pad}.r${String(renewals)}`,
+              refresh_token_expires_in: STAND_IN_REFRESH_SECONDS,
+              scope,
+              token_type: 'Bearer',
             }),
-          ])
-          .parse(JSON.parse(body));
-        // The person's code, and how often their tokens were renewed.
-        const [code, renewals] =
-          asked.grant_type === 'authorization_code'
-            ? [asked.code, 0]
-            : [
-                Buffer.from(
-                  asked.refresh_token.split('.')[0] ?? '',
-                  'base64url',
-                ).toString(),
-                Number(asked.refresh_token.split('.r')[1] ?? 0) + 1,
-              ];
-        const answer =
-          asked.grant_type === 'authorization_code'
-            ? code.startsWith('fail')
-              ? STAND_IN_TOKEN_ANSWERS.refused
-              : undefined
-            : Object.entries(STAND_IN_TOKEN_ANSWERS).find(([prefix]) =>
-                asked.refresh_token.startsWith(prefix),
-              )?.[1];
-        if (answer !== undefined) {
-          response
-            .writeHead(answer.status, { 'content-type': 'application/json' })
-            .end(JSON.stringify(answer.body));
-          return;
-        }
-        const person = Buffer.from(code).toString('base64url');
-        response.writeHead(200, { 'content-type': 'application/json' }).end(
-          JSON.stringify({
-            code: 0,
-            // The first is the sign-in's; a renewed one differs, yet
-            // user_info still reads the person from what precedes the dot.
-            access_token:
-              renewals === 0 ? person : `${person}.${String(renewals)}`,
-            expires_in: STAND_IN_ACCESS_SECONDS,
-            refresh_token: `${person}.r${String(renewals)}`,
-            refresh_token_expires_in: STAND_IN_REFRESH_SECONDS,
-            scope: STAND_IN_SCOPE,
-            token_type: 'Bearer',
-          }),
+          );
+        });
+        return;
+      }
+      if (
+        url.pathname === '/open-apis/auth/v3/tenant_access_token/internal' &&
+        request.method === 'POST'
+      ) {
+        response
+          .writeHead(200, { 'content-type': 'application/json' })
+          .end(
+            JSON.stringify({ code: 0, tenant_access_token: 'stand-in-app' }),
+          );
+        return;
+      }
+      if (url.pathname === '/open-apis/tenant/v2/tenant/query') {
+        const app = request.headers.authorization === 'Bearer stand-in-app';
+        response.writeHead(app ? 200 : 400, {
+          'content-type': 'application/json',
+        });
+        response.end(
+          JSON.stringify(
+            app
+              ? { code: 0, data: { tenant: { name: STAND_IN_ORGANIZATION } } }
+              : { code: 99991672, msg: 'Access denied' },
+          ),
         );
-      });
-      return;
-    }
-    if (
-      url.pathname === '/open-apis/auth/v3/tenant_access_token/internal' &&
-      request.method === 'POST'
-    ) {
-      response
-        .writeHead(200, { 'content-type': 'application/json' })
-        .end(JSON.stringify({ code: 0, tenant_access_token: 'stand-in-app' }));
-      return;
-    }
-    if (url.pathname === '/open-apis/tenant/v2/tenant/query') {
-      const app = request.headers.authorization === 'Bearer stand-in-app';
-      response.writeHead(app ? 200 : 400, {
-        'content-type': 'application/json',
-      });
-      response.end(
-        JSON.stringify(
-          app
-            ? { code: 0, data: { tenant: { name: STAND_IN_ORGANIZATION } } }
-            : { code: 99991672, msg: 'Access denied' },
-        ),
-      );
-      return;
-    }
-    const appInfo =
-      /^\/open-apis\/application\/v6\/applications\/([^/]+)$/.exec(
-        url.pathname,
-      );
-    if (appInfo !== null) {
-      const app = request.headers.authorization === 'Bearer stand-in-app';
-      const id = decodeURIComponent(appInfo[1] ?? '');
-      const readable = app && id !== STAND_IN_UNREADABLE_APP;
-      response.writeHead(readable ? 200 : 400, {
-        'content-type': 'application/json',
-      });
-      response.end(
-        JSON.stringify(
-          readable
-            ? {
-                code: 0,
-                data: {
-                  app: {
-                    app_id: id,
-                    scopes:
-                      id === STAND_IN_UNTYPED_APP
-                        ? STAND_IN_APP_SCOPES.map(({ scope }) => ({ scope }))
-                        : STAND_IN_APP_SCOPES,
+        return;
+      }
+      const appInfo =
+        /^\/open-apis\/application\/v6\/applications\/([^/]+)$/.exec(
+          url.pathname,
+        );
+      if (appInfo !== null) {
+        const app = request.headers.authorization === 'Bearer stand-in-app';
+        const id = decodeURIComponent(appInfo[1] ?? '');
+        const readable = app && id !== STAND_IN_UNREADABLE_APP;
+        response.writeHead(readable ? 200 : 400, {
+          'content-type': 'application/json',
+        });
+        response.end(
+          JSON.stringify(
+            readable
+              ? {
+                  code: 0,
+                  data: {
+                    app: {
+                      app_id: id,
+                      scopes:
+                        id === STAND_IN_UNTYPED_APP
+                          ? STAND_IN_APP_SCOPES.map(({ scope }) => ({ scope }))
+                          : STAND_IN_APP_SCOPES,
+                    },
                   },
-                },
-              }
-            : { code: 99991672, msg: 'Access denied' },
-        ),
-      );
-      return;
-    }
-    if (url.pathname === '/open-apis/authen/v1/user_info') {
-      const token = (request.headers.authorization ?? '').replace(
-        /^Bearer /,
-        '',
-      );
-      const { union, mailbox } = who(
-        Buffer.from(token.split('.')[0] ?? '', 'base64url').toString(),
-      );
-      const name = STAND_IN_NAMES[mailbox];
-      response.writeHead(200, { 'content-type': 'application/json' }).end(
-        JSON.stringify({
-          code: 0,
-          data: {
-            union_id: union,
-            enterprise_email: mailbox,
-            tenant_key: 'stand-in',
-            ...(name === undefined
-              ? {}
-              : {
-                  name,
-                  avatar_middle: `http://${request.headers.host ?? ''}/picture.png`,
-                }),
-          },
-        }),
-      );
-      return;
-    }
-    if (url.pathname === '/picture.png') {
-      response
-        .writeHead(200, { 'content-type': 'image/png' })
-        .end(STAND_IN_PICTURE);
-      return;
-    }
-    response.writeHead(404).end();
-  });
+                }
+              : { code: 99991672, msg: 'Access denied' },
+          ),
+        );
+        return;
+      }
+      if (url.pathname === '/open-apis/authen/v1/user_info') {
+        const token = (request.headers.authorization ?? '').replace(
+          /^Bearer /,
+          '',
+        );
+        const { union, mailbox } = who(
+          Buffer.from(token.split('.')[0] ?? '', 'base64url').toString(),
+        );
+        const name = STAND_IN_NAMES[mailbox];
+        response.writeHead(200, { 'content-type': 'application/json' }).end(
+          JSON.stringify({
+            code: 0,
+            data: {
+              union_id: union,
+              enterprise_email: mailbox,
+              tenant_key: 'stand-in',
+              ...(name === undefined
+                ? {}
+                : {
+                    name,
+                    avatar_middle: `http://${request.headers.host ?? ''}/picture.png`,
+                  }),
+            },
+          }),
+        );
+        return;
+      }
+      if (url.pathname === '/picture.png') {
+        response
+          .writeHead(200, { 'content-type': 'image/png' })
+          .end(STAND_IN_PICTURE);
+        return;
+      }
+      response.writeHead(404).end();
+    },
+  );
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
   assert.ok(address !== null && typeof address === 'object');

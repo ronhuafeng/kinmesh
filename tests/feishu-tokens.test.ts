@@ -47,6 +47,20 @@ await test('a good code is granted tokens that name the person, and a refused on
       feishu.grant('fail-ada@example.com', REDIRECT),
       failed('feishu_grant_400'),
     );
+    // Tokens carrying hundreds of scopes (~8 KiB+ each) grant, read and renew.
+    const wide = await feishu.grant(
+      'u-ada@example.com|ada@example.com|wide',
+      REDIRECT,
+    );
+    assert.ok(wide.accessToken.length > 10_000);
+    assert.ok((wide.refreshToken?.length ?? 0) > 10_000);
+    assert.ok(wide.scope.length > 9_000);
+    assert.equal(
+      (await feishu.profile(wide.accessToken)).enterprise,
+      'ada@example.com',
+    );
+    const renewedWide = await feishu.refresh(wide.refreshToken ?? '');
+    assert.ok((renewedWide?.accessToken.length ?? 0) > 10_000);
   } finally {
     await stand.close();
   }

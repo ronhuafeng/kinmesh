@@ -2,6 +2,8 @@ import { z } from 'zod';
 import type { Config } from './config.js';
 import { personName } from '../domain/contracts.js';
 import { AVATAR_LIMIT } from '../persistence/agents.js';
+import { FEISHU_SCOPE_LIMIT } from '../persistence/feishu-authorizations.js';
+import { FEISHU_TOKEN_LIMIT } from '../runtime/managed.js';
 
 const SCOPE = 'contact:user.email:readonly contact:user.employee:readonly';
 /** The scope that has Feishu grant a refresh token. */
@@ -171,11 +173,11 @@ const Answered = z.looseObject({
 const UNDECIDED: ReadonlySet<number> = new Set([20050, 99991400, 21000, 21001]);
 /** The tokens a v2 token answer without an error carries. */
 const Granted = z.looseObject({
-  access_token: z.string().min(1).max(4096),
+  access_token: z.string().min(1).max(FEISHU_TOKEN_LIMIT),
   expires_in: z.number().int().positive().optional(),
-  refresh_token: z.string().min(1).max(4096).optional(),
+  refresh_token: z.string().min(1).max(FEISHU_TOKEN_LIMIT).optional(),
   refresh_token_expires_in: z.number().int().positive().optional(),
-  scope: z.string().max(8192).optional(),
+  scope: z.string().max(FEISHU_SCOPE_LIMIT).optional(),
 });
 const Sent = z.looseObject({
   code: z.number().optional(),

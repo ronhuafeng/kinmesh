@@ -27,6 +27,7 @@ import {
   feishuTokenFile,
   managedDirectory,
   newFeishuKey,
+  PRIVATE_FILE_LIMIT,
   readFeishuKey,
   readFeishuToken,
   removeFeishuKey,
@@ -102,6 +103,18 @@ await test('a person’s Feishu tokens are kept 0600, read back, and removed', (
     const bare = { ...token, refreshToken: null, refreshExpiresAt: null };
     writeFeishuToken(d.managed, humanId, bare);
     assert.deepEqual(readFeishuToken(d.managed, humanId), bare);
+    // Hundreds of granted scopes embedded in both tokens (~8 KiB for 200).
+    const wide: FeishuToken = {
+      ...token,
+      accessToken: 'u-' + 'a'.repeat(12_000),
+      refreshToken: 'ur-' + 'r'.repeat(12_000),
+      scope: Array.from(
+        { length: 400 },
+        (_, i) => `contact:user.field_${String(1000 + i)}:readonly`,
+      ).join(' '),
+    };
+    writeFeishuToken(d.managed, humanId, wide);
+    assert.deepEqual(readFeishuToken(d.managed, humanId), wide);
     removeFeishuToken(d.managed, humanId);
     assert.equal(existsSync(path), false);
     assert.equal(readFeishuToken(d.managed, humanId), null);
@@ -166,9 +179,11 @@ await test('an unsafe key or token file is refused, not read', () => {
     rmSync(tokenPath);
 
     // Private and of the right shape, but larger than any tokens are.
-    writeFileSync(tokenPath, JSON.stringify(token) + ' '.repeat(32768), {
-      mode: 0o600,
-    });
+    writeFileSync(
+      tokenPath,
+      JSON.stringify(token) + ' '.repeat(PRIVATE_FILE_LIMIT),
+      { mode: 0o600 },
+    );
     assert.throws(() => readFeishuToken(d.managed, humanId), /Unsafe/);
     rmSync(tokenPath);
 

@@ -832,18 +832,26 @@ function nextRound(response: Awaited<ReturnType<typeof back>>) {
 await test('more user scopes than one authorization lists are asked for in rounds, each kept as it returns', async () => {
   // The console enabled 300, more than the 199 an authorization lists
   // beside the refresh token, and gives them in any order.
-  const many = Array.from({ length: 300 }, (_, i) => `s:${String(1000 + i)}`);
+  const many = Array.from(
+    { length: 300 },
+    (_, i) => `s:approval.record_${String(1000 + i)}:readonly`,
+  );
   let grants = 0;
+  const grantedScope = (n: number) => `granted:${String(n)} ${many.join(' ')}`;
   const h = await hub({
     ...standInFeishu,
     userScopes: () => Promise.resolve([...many].reverse()),
-    // Feishu's grants accumulate: each says what it holds by then.
-    async grant(code, redirectUri) {
+    // Feishu's grants accumulate: each says what it holds by then, and embeds
+    // the scopes in both tokens (~8 KiB for 200 scopes).
+    grant(code) {
       grants += 1;
-      return {
-        ...(await standInFeishu.grant(code, redirectUri)),
-        scope: `granted:${String(grants)}`,
-      };
+      return Promise.resolve({
+        accessToken: `token:u-${code}|${code}|${'a'.repeat(12_000)}`,
+        expiresIn: 7200,
+        refreshToken: `refresh:0:${code}|${'r'.repeat(12_000)}`,
+        refreshExpiresIn: 604800,
+        scope: grantedScope(grants),
+      });
     },
   });
   try {
@@ -862,7 +870,7 @@ await test('more user scopes than one authorization lists are asked for in round
       ),
       [...many.slice(0, 199), 'offline_access'].join(' '),
     );
-    assert.ok(!JSON.stringify(first.cookies).includes('s:1'));
+    assert.ok(!JSON.stringify(first.cookies).includes('s:approval'));
     assert.ok((await heldRows(h.path)).includes(many.slice(199).join(' ')));
 
     // Its return keeps the grant and goes straight on to round 2: the
@@ -876,8 +884,8 @@ await test('more user scopes than one authorization lists are asked for in round
     );
     assert.notEqual(second.state, first.state);
     assert.equal(second.cookies['kinmesh-next'], '/tasks/abc');
-    assert.equal(await kept(), 'granted:1');
-    assert.equal(readFeishuToken(h.directory, adaId)?.scope, 'granted:1');
+    assert.equal(await kept(), grantedScope(1));
+    assert.equal(readFeishuToken(h.directory, adaId)?.scope, grantedScope(1));
 
     // Round 1's state was used up by its return.
     const replayed = await back(
@@ -889,7 +897,7 @@ await test('more user scopes than one authorization lists are asked for in round
       replayed.headers.location,
       '/?settings=account&feishu=expired',
     );
-    assert.equal(await kept(), 'granted:1');
+    assert.equal(await kept(), grantedScope(1));
 
     // Round 2's return replaces the tokens with what Feishu now holds, and
     // lands where it began; nothing is left to ask.
@@ -900,9 +908,9 @@ await test('more user scopes than one authorization lists are asked for in round
     );
     assert.equal(last.headers.location, '/tasks/abc');
     spent(last, 'last round');
-    assert.equal(await kept(), 'granted:2');
-    assert.equal(readFeishuToken(h.directory, adaId)?.scope, 'granted:2');
-    assert.ok(!(await heldRows(h.path)).includes('s:1'));
+    assert.equal(await kept(), grantedScope(2));
+    assert.equal(readFeishuToken(h.directory, adaId)?.scope, grantedScope(2));
+    assert.ok((await heldRows(h.path)).endsWith(',[]]'));
 
     // Turned back at Feishu in round 2: round 1's grant stays, and the
     // person lands where it began.
@@ -910,7 +918,7 @@ await test('more user scopes than one authorization lists are asked for in round
     const turned = nextRound(
       await back(h.app, `${code}&state=${again.state}`, again.cookies),
     );
-    assert.equal(await kept(), 'granted:3');
+    assert.equal(await kept(), grantedScope(3));
     const declined = await back(
       h.app,
       `error=access_denied&state=${turned.state}`,
@@ -918,8 +926,8 @@ await test('more user scopes than one authorization lists are asked for in round
     );
     assert.equal(declined.headers.location, '/?settings=account');
     spent(declined, 'declined');
-    assert.equal(await kept(), 'granted:3');
-    assert.equal(readFeishuToken(h.directory, adaId)?.scope, 'granted:3');
+    assert.equal(await kept(), grantedScope(3));
+    assert.equal(readFeishuToken(h.directory, adaId)?.scope, grantedScope(3));
     assert.equal(await whoIs(h.app, ada), adaId);
   } finally {
     await h.dispose();
