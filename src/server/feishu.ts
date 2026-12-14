@@ -8,17 +8,30 @@ const SCOPE = 'contact:user.email:readonly contact:user.employee:readonly';
 export const REFRESH_SCOPE = 'offline_access';
 /** The most scopes one authorization may list, as Feishu allows. */
 const SCOPE_LIMIT = 200;
+/** One authorization's part of what agents are let do as a person. */
+export interface AgentRound {
+  /** What this authorization lists: at most SCOPE_LIMIT, the refresh token among them. */
+  scope: string;
+  /** The user scopes left for the authorizations after it, in order. */
+  rest: string[];
+}
 /**
  * What Kinmesh asks for when a person lets agents use Feishu as them: the
  * user scopes the app's console enabled, which an authorization grants
- * only when it lists them, and a refresh token. At most SCOPE_LIMIT in
- * all, the refresh token always among them.
+ * only when it lists them, and a refresh token. One authorization lists at
+ * most SCOPE_LIMIT, so more scopes take more rounds; Feishu's grants
+ * accumulate, so the last round's tokens hold them all. This is the first
+ * round, and the rest is asked for by applying it again to `rest`. The
+ * scopes are sorted, so rounds never ask for the same scope twice.
  */
-export function agentScope(userScopes: readonly string[]): string {
-  const asked = [...new Set(userScopes)].filter(
-    (scope) => scope !== REFRESH_SCOPE,
-  );
-  return [...asked.slice(0, SCOPE_LIMIT - 1), REFRESH_SCOPE].join(' ');
+export function agentRound(userScopes: readonly string[]): AgentRound {
+  const asked = [...new Set(userScopes)]
+    .filter((scope) => scope !== REFRESH_SCOPE)
+    .sort();
+  return {
+    scope: [...asked.slice(0, SCOPE_LIMIT - 1), REFRESH_SCOPE].join(' '),
+    rest: asked.slice(SCOPE_LIMIT - 1),
+  };
 }
 /** Hosts of Feishu's authorization (accounts) and user info (open) APIs. */
 const ACCOUNTS = 'https://accounts.feishu.cn';

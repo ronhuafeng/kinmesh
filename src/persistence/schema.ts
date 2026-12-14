@@ -86,6 +86,11 @@ export const loginStates = pgTable('login_states', {
   humanId: text('human_id').references(() => humans.id, {
     onDelete: 'cascade',
   }),
+  /**
+   * The user scopes an authorization leaves for its next round,
+   * space-separated; null when it is the last, and for a sign-in.
+   */
+  rest: text('rest'),
 });
 /**
  * A person who let agents use Feishu as them: what Feishu granted, and

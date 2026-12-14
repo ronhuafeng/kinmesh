@@ -675,7 +675,7 @@ await test('letting agents use Feishu begins only for a signed-in person, for th
     assert.equal(url.origin + url.pathname, 'https://feishu.test/authorize');
     assert.equal(
       url.searchParams.get('scope'),
-      [...STAND_IN_USER_SCOPES, 'offline_access'].join(' '),
+      [...STAND_IN_USER_SCOPES].sort().concat('offline_access').join(' '),
     );
     assert.equal(
       url.searchParams.get('redirect_uri'),
@@ -706,10 +706,12 @@ await test('letting agents use Feishu begins only for a signed-in person, for th
     // The state is the person's; a sign-in's is nobody's.
     assert.deepEqual(await h.store.logins.finish(state, Date.now()), {
       humanId: adaId,
+      rest: [],
     });
     const signIn = await h.store.logins.begin(Date.now());
     assert.deepEqual(await h.store.logins.finish(signIn, Date.now()), {
       humanId: null,
+      rest: [],
     });
   } finally {
     await h.dispose();
@@ -791,6 +793,134 @@ await test('an authorization keeps the person’s tokens and returns where it be
       readFeishuToken(h.directory, adaId)?.accessToken,
       'token:u-ada@example.com|ada@example.com',
     );
+  } finally {
+    await h.dispose();
+  }
+});
+
+/**
+ * The next round of an authorization a callback went straight on to: its
+ * state and the browser's login cookies, set again; never a session.
+ */
+function nextRound(response: Awaited<ReturnType<typeof back>>) {
+  assert.equal(response.statusCode, 302);
+  assert.equal(response.headers['cache-control'], 'no-store');
+  const url = new URL(String(response.headers.location));
+  assert.equal(url.origin + url.pathname, 'https://feishu.test/authorize');
+  const state = url.searchParams.get('state');
+  const login = response.cookies.find((c) => c.name === 'kinmesh-feishu');
+  const next = response.cookies.find((c) => c.name === 'kinmesh-next');
+  assert.ok(state && login && next);
+  assert.equal(login.value, state);
+  assert.equal(login.path, '/login');
+  assert.equal(login.httpOnly, true);
+  assert.equal(
+    response.cookies.find((c) => c.name === 'kinmesh-login')?.value,
+    '',
+  );
+  assert.equal(
+    response.cookies.find((c) => c.name === 'kinmesh-session'),
+    undefined,
+  );
+  return {
+    url,
+    state,
+    cookies: { [login.name]: login.value, [next.name]: next.value },
+  };
+}
+
+await test('more user scopes than one authorization lists are asked for in rounds, each kept as it returns', async () => {
+  // The console enabled 300, more than the 199 an authorization lists
+  // beside the refresh token, and gives them in any order.
+  const many = Array.from({ length: 300 }, (_, i) => `s:${String(1000 + i)}`);
+  let grants = 0;
+  const h = await hub({
+    ...standInFeishu,
+    userScopes: () => Promise.resolve([...many].reverse()),
+    // Feishu's grants accumulate: each says what it holds by then.
+    async grant(code, redirectUri) {
+      grants += 1;
+      return {
+        ...(await standInFeishu.grant(code, redirectUri)),
+        scope: `granted:${String(grants)}`,
+      };
+    },
+  });
+  try {
+    const ada = await signInAs(h.app, 'ada@example.com');
+    const adaId = await whoIs(h.app, ada);
+    const code = `code=${encodeURIComponent('ada@example.com')}`;
+    const kept = async () =>
+      (await h.store.feishuAuthorizations.of(adaId))?.scope;
+
+    // Round 1: the first 199 and a refresh token; the rest waits with its
+    // state in the store, never in the browser.
+    const first = await authorizeBegin(h.app, ada, '/tasks/abc');
+    assert.equal(
+      new URL(String(first.response.headers.location)).searchParams.get(
+        'scope',
+      ),
+      [...many.slice(0, 199), 'offline_access'].join(' '),
+    );
+    assert.ok(!JSON.stringify(first.cookies).includes('s:1'));
+    assert.ok((await heldRows(h.path)).includes(many.slice(199).join(' ')));
+
+    // Its return keeps the grant and goes straight on to round 2: the
+    // other 101 and a refresh token, under a fresh state.
+    const second = nextRound(
+      await back(h.app, `${code}&state=${first.state}`, first.cookies),
+    );
+    assert.equal(
+      second.url.searchParams.get('scope'),
+      [...many.slice(199), 'offline_access'].join(' '),
+    );
+    assert.notEqual(second.state, first.state);
+    assert.equal(second.cookies['kinmesh-next'], '/tasks/abc');
+    assert.equal(await kept(), 'granted:1');
+    assert.equal(readFeishuToken(h.directory, adaId)?.scope, 'granted:1');
+
+    // Round 1's state was used up by its return.
+    const replayed = await back(
+      h.app,
+      `${code}&state=${first.state}`,
+      first.cookies,
+    );
+    assert.equal(
+      replayed.headers.location,
+      '/?settings=account&feishu=expired',
+    );
+    assert.equal(await kept(), 'granted:1');
+
+    // Round 2's return replaces the tokens with what Feishu now holds, and
+    // lands where it began; nothing is left to ask.
+    const last = await back(
+      h.app,
+      `${code}&state=${second.state}`,
+      second.cookies,
+    );
+    assert.equal(last.headers.location, '/tasks/abc');
+    spent(last, 'last round');
+    assert.equal(await kept(), 'granted:2');
+    assert.equal(readFeishuToken(h.directory, adaId)?.scope, 'granted:2');
+    assert.ok(!(await heldRows(h.path)).includes('s:1'));
+
+    // Turned back at Feishu in round 2: round 1's grant stays, and the
+    // person lands where it began.
+    const again = await authorizeBegin(h.app, ada);
+    const turned = nextRound(
+      await back(h.app, `${code}&state=${again.state}`, again.cookies),
+    );
+    assert.equal(await kept(), 'granted:3');
+    const declined = await back(
+      h.app,
+      `error=access_denied&state=${turned.state}`,
+      turned.cookies,
+    );
+    assert.equal(declined.headers.location, '/?settings=account');
+    spent(declined, 'declined');
+    assert.equal(await kept(), 'granted:3');
+    assert.equal(readFeishuToken(h.directory, adaId)?.scope, 'granted:3');
+    assert.equal(await whoIs(h.app, ada), adaId);
   } finally {
     await h.dispose();
   }
