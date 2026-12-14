@@ -94,6 +94,11 @@ const Environment = z.object({
   /** A stand-in for Feishu's hosts, for tests only. */
   KINMESH_FEISHU_URL: z.url().optional(),
   /**
+   * The address lark-cli in T3 sends its Feishu requests to, for the hub to
+   * add the asking person's token: a loopback HTTP origin beside T3.
+   */
+  KINMESH_LARK_AUTH_PROXY: z.url().optional(),
+  /**
    * The reverse proxies whose forwarding header names the client: addresses
    * or CIDR ranges, comma-separated. Unset, no forwarding header is trusted.
    */
@@ -139,6 +144,22 @@ export function loadConfig(env: NodeJS.ProcessEnv) {
     throw new Error(
       'Set KINMESH_SPACE_ENDPOINT and KINMESH_SPACE_TOKEN_FILE together.',
     );
+  const larkProxy =
+    value.KINMESH_LARK_AUTH_PROXY === undefined
+      ? null
+      : new URL(value.KINMESH_LARK_AUTH_PROXY);
+  // lark-cli sends its requests over loopback HTTP alone, to an origin.
+  if (
+    larkProxy !== null &&
+    (larkProxy.protocol !== 'http:' ||
+      !['127.0.0.1', 'localhost', '[::1]'].includes(larkProxy.hostname) ||
+      larkProxy.username !== '' ||
+      larkProxy.password !== '' ||
+      larkProxy.pathname !== '/' ||
+      larkProxy.search !== '' ||
+      larkProxy.hash !== '')
+  )
+    throw new Error('KINMESH_LARK_AUTH_PROXY is a loopback HTTP origin.');
   return {
     database: value.KINMESH_DATABASE_URL,
     state: value.KINMESH_STATE,
@@ -163,6 +184,17 @@ export function loadConfig(env: NodeJS.ProcessEnv) {
       : origin.protocol === 'https:'
         ? null
         : 'http://127.0.0.1:3001/mcp',
+    /**
+     * Where lark-cli in T3 sends its Feishu requests: the configured origin;
+     * on a hub on loopback, the hub itself; else none, and agents' Codex
+     * homes carry no Feishu settings.
+     */
+    larkProxy:
+      larkProxy !== null
+        ? larkProxy.origin
+        : origin.protocol === 'https:'
+          ? null
+          : origin.origin,
     /** The T3 the deployment connects, if it does. */
     t3:
       value.KINMESH_T3_ENDPOINT && value.KINMESH_T3_CREDENTIAL_FILE

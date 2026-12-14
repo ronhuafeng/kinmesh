@@ -1,5 +1,8 @@
 import type { Page } from '@playwright/test';
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { z } from 'zod';
+import { managedDirectory } from '../../src/runtime/managed.js';
 import { test, expect } from './fixture.js';
 import { createChannel, register, signIn } from './ui.js';
 
@@ -323,4 +326,64 @@ test('a settings section is a link to its address, and the title names it', asyn
   await expect(appearance).toHaveAttribute('aria-current', 'page');
   await expect(page).toHaveURL(hub.origin + (href ?? ''));
   await expect(page).toHaveTitle('外观 · 设置 · Kinmesh');
+});
+
+/**
+ * Proves a person lets agents use Feishu as them from 账户与设备 and takes it
+ * back there: authorizing on Feishu's page keeps their token in the hub's
+ * private folder and returns to the row, which then offers 断开 (on a phone
+ * too, within the screen); 断开 removes the token and offers 授权 again.
+ */
+test('a person authorizes agents to use Feishu as them, and disconnects', async ({
+  page,
+  hub,
+}) => {
+  const tokens = join(managedDirectory(hub.state), 'feishu-tokens');
+  const kept = () => (existsSync(tokens) ? readdirSync(tokens).length : 0);
+  await signIn(page, hub);
+  await openSettings(page, '账户与设备');
+  const feishu = page.getByRole('region', { name: '飞书' });
+  await feishu.getByRole('link', { name: '授权', exact: true }).click();
+  await page.getByLabel('Mailbox').fill('browser_owner@example.com');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(feishu.getByText('刚刚授权')).toBeVisible();
+  expect(kept()).toBe(1);
+  await page.setViewportSize({ width: 402, height: 874 });
+  const disconnect = feishu.getByRole('button', { name: '断开', exact: true });
+  await expect(disconnect).toBeInViewport();
+  const box = await disconnect.boundingBox();
+  expect(box !== null && box.x + box.width <= 402).toBe(true);
+  await disconnect.click();
+  await expect(
+    feishu.getByRole('link', { name: '授权', exact: true }),
+  ).toBeVisible();
+  await expect(feishu.getByText('刚刚授权')).toHaveCount(0);
+  expect(kept()).toBe(0);
+});
+
+/**
+ * Proves authorizing as another Feishu account keeps nothing and says why,
+ * and the row still offers 授权.
+ */
+test('authorizing as someone else’s Feishu account is refused and said', async ({
+  page,
+  hub,
+}) => {
+  await signIn(page, hub);
+  await openSettings(page, '账户与设备');
+  const feishu = page.getByRole('region', { name: '飞书' });
+  await feishu.getByRole('link', { name: '授权', exact: true }).click();
+  await page.getByLabel('Mailbox').fill('someone_else@example.com');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('alert')).toHaveText(
+    '授权的飞书账号不是你登录 Kinmesh 用的账号，没有保存。',
+  );
+  await expect(
+    feishu.getByRole('link', { name: '授权', exact: true }),
+  ).toBeVisible();
+  await expect(
+    feishu.getByRole('button', { name: '断开', exact: true }),
+  ).toHaveCount(0);
+  const tokens = join(managedDirectory(hub.state), 'feishu-tokens');
+  expect(existsSync(tokens) ? readdirSync(tokens) : []).toEqual([]);
 });

@@ -4,6 +4,11 @@ import { personName } from '../domain/contracts.js';
 import { AVATAR_LIMIT } from '../persistence/agents.js';
 
 const SCOPE = 'contact:user.email:readonly contact:user.employee:readonly';
+/**
+ * What Kinmesh asks for when a person lets agents use Feishu as them: a
+ * refresh token. Feishu grants whatever else the app's console enabled.
+ */
+export const AGENT_SCOPE = 'offline_access';
 /** Hosts of Feishu's authorization (accounts) and user info (open) APIs. */
 const ACCOUNTS = 'https://accounts.feishu.cn';
 const OPEN = 'https://open.feishu.cn';
@@ -19,11 +24,35 @@ export interface FeishuProfile {
   /** Where Feishu keeps their picture. */
   avatar?: unknown;
 }
-/** What Kinmesh asks of Feishu to sign a person in. */
+/**
+ * A person's user tokens as Feishu granted them: lifetimes in seconds, and
+ * no refresh token unless the app's console enabled refreshing.
+ */
+export interface FeishuGrant {
+  accessToken: string;
+  expiresIn: number;
+  refreshToken: string | null;
+  refreshExpiresIn: number | null;
+  scope: string;
+}
+/**
+ * What Kinmesh asks of Feishu to sign a person in, and to let agents use
+ * Feishu as them.
+ */
 export interface Feishu {
-  authorizeUrl(state: string, redirectUri: string): string;
+  /** Where the person authorizes; `scope` defaults to the sign-in's. */
+  authorizeUrl(state: string, redirectUri: string, scope?: string): string;
   /** The user's access token for an authorization code. */
   exchange(code: string, redirectUri: string): Promise<string>;
+  /** The user's tokens for an authorization code, to keep and renew. */
+  grant(code: string, redirectUri: string): Promise<FeishuGrant>;
+  /**
+   * New tokens for a refresh token, which is then used up. Null when
+   * Feishu refuses it; throws when Feishu cannot renew it now (unreachable,
+   * failing, busy, or a security policy in the way), which says nothing
+   * about the refresh token.
+   */
+  refresh(refreshToken: string): Promise<FeishuGrant | null>;
   profile(accessToken: string): Promise<FeishuProfile>;
   /** The organization's name, read as the app itself (tenant:tenant:readonly). */
   organization(): Promise<string>;
@@ -77,7 +106,15 @@ export function card(post: CardPost, settled = false) {
  */
 export class FeishuFailure extends Error {
   constructor(
-    stage: 'token' | 'profile' | 'tenant' | 'picture' | 'message' | 'settle',
+    stage:
+      | 'token'
+      | 'grant'
+      | 'refresh'
+      | 'profile'
+      | 'tenant'
+      | 'picture'
+      | 'message'
+      | 'settle',
     status: number,
   ) {
     super(`feishu_${stage}_${String(status)}`);
@@ -90,6 +127,25 @@ const Envelope = z.looseObject({
   error: z.string().optional(),
   access_token: z.string().optional(),
   data: z.looseObject({ access_token: z.string().optional() }).optional(),
+});
+/** The v2 token endpoint's answer, flat; an error carries `error` or a code. */
+const Answered = z.looseObject({
+  code: z.number().optional(),
+  error: z.string().optional(),
+});
+/**
+ * Codes of the v2 token endpoint that say nothing about the tokens, as
+ * lark-cli classes them (internal/errclass): retry later (20050, 99991400),
+ * or a security policy to satisfy first (21000, 21001).
+ */
+const UNDECIDED: ReadonlySet<number> = new Set([20050, 99991400, 21000, 21001]);
+/** The tokens a v2 token answer without an error carries. */
+const Granted = z.looseObject({
+  access_token: z.string().min(1).max(4096),
+  expires_in: z.number().int().positive().optional(),
+  refresh_token: z.string().min(1).max(4096).optional(),
+  refresh_token_expires_in: z.number().int().positive().optional(),
+  scope: z.string().max(8192).optional(),
 });
 const Sent = z.looseObject({
   code: z.number().optional(),
@@ -147,15 +203,95 @@ export function feishuClient(config: Config['feishu']): Feishu {
       throw new FeishuFailure(stage, issued.status);
     return token.data.tenant_access_token;
   };
+  /**
+   * Asks the v2 token endpoint for a person's tokens. No tokens when Feishu
+   * refused them: an error or a code that says the code or refresh token is
+   * no good (lark-cli's: any but those below). Throws `stage` when Feishu
+   * says nothing about them: unreachable, timed out, failed (5xx), too busy
+   * (429, 99991400), its refresh endpoint failing for now (20050), a
+   * security policy in the way (21000, 21001), or an answer that is not
+   * one.
+   */
+  const userTokens = async (
+    stage: 'grant' | 'refresh',
+    body: Record<string, string>,
+  ): Promise<{ status: number; granted: FeishuGrant | null }> => {
+    let response: Response;
+    try {
+      response = await fetch(
+        new URL('/open-apis/authen/v2/oauth/token', open),
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+          },
+          body: JSON.stringify({
+            ...body,
+            client_id: config.appId,
+            client_secret: config.appSecret,
+          }),
+          redirect: 'error',
+          signal: AbortSignal.timeout(8000),
+        },
+      );
+    } catch {
+      throw new FeishuFailure(stage, 0);
+    }
+    const failure = new FeishuFailure(stage, response.status);
+    if (response.status >= 500 || response.status === 429) throw failure;
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(await response.text());
+    } catch {
+      throw failure;
+    }
+    const answer = Answered.safeParse(parsed);
+    if (!answer.success) throw failure;
+    const { code, error } = answer.data;
+    if (code !== undefined && UNDECIDED.has(code)) throw failure;
+    if ((code !== undefined && code !== 0) || error !== undefined)
+      return { status: response.status, granted: null };
+    const tokens = Granted.safeParse(parsed);
+    if (!tokens.success || !response.ok) throw failure;
+    return {
+      status: response.status,
+      granted: {
+        accessToken: tokens.data.access_token,
+        // What lark-cli assumes when Feishu leaves it out.
+        expiresIn: tokens.data.expires_in ?? 7200,
+        refreshToken: tokens.data.refresh_token ?? null,
+        refreshExpiresIn: tokens.data.refresh_token_expires_in ?? null,
+        scope: tokens.data.scope ?? '',
+      },
+    };
+  };
   return {
-    authorizeUrl(state, redirectUri) {
+    authorizeUrl(state, redirectUri, scope = SCOPE) {
       const url = new URL('/open-apis/authen/v1/authorize', accounts);
       url.searchParams.set('client_id', config.appId);
       url.searchParams.set('response_type', 'code');
       url.searchParams.set('redirect_uri', redirectUri);
       url.searchParams.set('state', state);
-      url.searchParams.set('scope', SCOPE);
+      url.searchParams.set('scope', scope);
       return url.href;
+    },
+    async grant(code, redirectUri) {
+      const { status, granted } = await userTokens('grant', {
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: redirectUri,
+      });
+      if (granted === null) throw new FeishuFailure('grant', status);
+      return granted;
+    },
+    async refresh(refreshToken) {
+      return (
+        await userTokens('refresh', {
+          grant_type: 'refresh_token',
+          refresh_token: refreshToken,
+        })
+      ).granted;
     },
     async exchange(code, redirectUri) {
       const response = await fetch(new URL('/oauth/v3/token', accounts), {

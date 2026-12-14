@@ -12,10 +12,13 @@ import {
 import type { Hub } from '../src/server/connect.js';
 import {
   agentTokenFile,
+  feishuKeyFile,
   managedDirectory,
+  newFeishuKey,
   t3AuthFile,
   t3DeploymentFile,
   writeAgentToken,
+  writeFeishuKey,
 } from '../src/runtime/managed.js';
 import { managedBindings, runWorker } from '../src/inbox/worker.js';
 import { EventEmitter } from 'node:events';
@@ -516,19 +519,22 @@ await test('connecting an agent gives the hub’s worker a private credential th
       await f.store.agents.grants(f.principal, f.teamId, f.agent.id),
       grantsBeforeTuning,
     );
-    // Revoking the worker credential from the list disconnects the agent.
+    // Revoking the worker credential from the list disconnects the agent,
+    // and the hub forgets the key its Feishu requests were signed with.
     const current = await f.store.managed.binding(
       f.principal,
       f.teamId,
       f.agent.id,
     );
     assert.ok(current);
+    writeFeishuKey(f.directory, f.agent.id, newFeishuKey());
     assert.equal(
       (await f.call('POST', `${f.agentPath}/grants/${current.grantId}/revoke`))
         .statusCode,
       204,
     );
     assert.equal(existsSync(tokenFile), false);
+    assert.equal(existsSync(feishuKeyFile(f.directory, f.agent.id)), false);
     assert.deepEqual(await managedBindings(f.store, f.directory), []);
     // Connect, then disconnect explicitly.
     assert.equal((await connect()).statusCode, 200);

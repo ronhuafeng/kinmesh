@@ -49,6 +49,9 @@ import type { Store } from '../persistence/store.js';
 import type { Config } from './config.js';
 import { feishuClient, type Feishu } from './feishu.js';
 import { registerLogin } from './login.js';
+import { feishuAccess } from './feishu-access.js';
+import { registerFeishuAuthorization } from './feishu-authorization.js';
+import { registerFeishuSidecar } from './feishu-sidecar.js';
 import { createMetrics } from './metrics.js';
 
 declare module '@fastify/secure-session' {
@@ -86,7 +89,8 @@ export async function createApp(
   registerLoopbackName(app, config);
   registerHealth(app, store, config.version, workerReady);
   const feishu = options.feishu ?? feishuClient(config.feishu);
-  registerLogin(app, store, config, feishu);
+  const access = feishuAccess(hub.directory, store, feishu);
+  registerLogin(app, store, config, feishu, access);
   registerLogout(app, store);
   registerPrincipals(app, store);
   const changes = watchChanges(store);
@@ -96,9 +100,17 @@ export async function createApp(
     app,
     store,
     hub,
-    config.space === null || config.teamMcpUrl === null
+    config.space === null ||
+      (config.teamMcpUrl === null && config.larkProxy === null)
       ? null
-      : { homes: spaceCodexHomes(config.space), url: config.teamMcpUrl },
+      : {
+          homes: spaceCodexHomes(config.space),
+          teamMcpUrl: config.teamMcpUrl,
+          feishu:
+            config.larkProxy === null
+              ? null
+              : { proxy: config.larkProxy, appId: config.feishu.appId },
+        },
   );
   const { t3Status, renewal, runCredential } = registerConnect(
     app,
@@ -151,6 +163,7 @@ export async function createApp(
   );
   registerPush(app, store, notifier);
   registerMe(app, store);
+  registerFeishuAuthorization(app, store, access);
   registerFeishuTest(app, store, config.origin, feishu);
   const readRun = runReader(store, runCredential);
   const reader = workspaceReader(
@@ -174,6 +187,12 @@ export async function createApp(
   metrics.register(app, store, config.metricsToken, {
     workerReady,
     openStreams,
+  });
+  await registerFeishuSidecar(app, store, {
+    directory: hub.directory,
+    access,
+    upstream: config.feishu.standIn ?? 'https://open.feishu.cn',
+    origin: config.origin,
   });
   await registerWeb(app);
   registerTeam(app, store);

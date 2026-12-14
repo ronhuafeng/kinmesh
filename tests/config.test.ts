@@ -116,6 +116,50 @@ await test('the workspace says where Team MCP is: its origin, the local default,
     'https://team.example/mcp',
   );
 });
+/**
+ * Proves the hub knows where lark-cli in T3 sends its Feishu requests: the
+ * hub itself on loopback, the configured address when there is one, none
+ * on a deployment without one, and never anything lark-cli would refuse (TLS,
+ * a path, a host beyond loopback).
+ */
+await test('the hub says where lark-cli sends Feishu requests: itself on loopback, a loopback origin, or nowhere', () => {
+  const env = {
+    KINMESH_SESSION_KEY: 'b'.repeat(64),
+    KINMESH_DATABASE_URL: 'postgres://kinmesh@127.0.0.1:5432/kinmesh',
+    ...feishuEnv,
+    ...storeEnv(),
+  };
+  assert.equal(loadConfig(env).larkProxy, 'http://127.0.0.1:3000');
+  const deployed = {
+    ...env,
+    KINMESH_ORIGIN: 'https://kinmesh.example.com',
+    KINMESH_TRUSTED_PROXIES: '127.0.0.1',
+  };
+  assert.equal(loadConfig(deployed).larkProxy, null);
+  for (const [given, kept] of [
+    ['http://127.0.0.1:3775', 'http://127.0.0.1:3775'],
+    ['http://127.0.0.1:3775/', 'http://127.0.0.1:3775'],
+    ['http://localhost:3775', 'http://localhost:3775'],
+    ['http://[::1]:3775', 'http://[::1]:3775'],
+  ])
+    assert.equal(
+      loadConfig({ ...deployed, KINMESH_LARK_AUTH_PROXY: given }).larkProxy,
+      kept,
+    );
+  for (const refused of [
+    'https://127.0.0.1:3775',
+    'http://10.0.0.5:3775',
+    'http://proxy.example:3775',
+    'http://127.0.0.1:3775/feishu',
+    'http://127.0.0.1:3775/?a=b',
+    'http://user:secret@127.0.0.1:3775',
+    'not a url',
+  ])
+    assert.throws(
+      () => loadConfig({ ...deployed, KINMESH_LARK_AUTH_PROXY: refused }),
+      refused,
+    );
+});
 await test('new session key rejects existing encrypted session', async () => {
   const { createApp } = await import('../src/server/app.js');
   const f = await fixture();

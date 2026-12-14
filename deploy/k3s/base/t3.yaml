@@ -166,11 +166,38 @@ spec:
                 mountPath: /var/run/t3-session-issuer,
                 readOnly: true,
               }
+        # Passes lark-cli's Feishu requests, signed with the agent's key, from
+        # loopback to the hub's origin, which adds the asking person's token
+        # (feishu-forwarder.ts). lark-cli reaches only a loopback address;
+        # the hub names it to agents' Codex homes (KINMESH_LARK_AUTH_PROXY).
+        - name: feishu-forwarder
+          image: ghcr.io/ronhuafeng/kinmesh-t3
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          command: [node, /etc/feishu-forwarder/feishu-forwarder.ts]
+          # The hub's origin, from config.env (values): a hub release never
+          # changes T3's pod.
+          env:
+            - name: KINMESH_ORIGIN
+              value: https://kinmesh.example.com
+          # Node alone, holding nothing: bodies stream through.
+          resources:
+            requests: { cpu: 10m, memory: 64Mi, ephemeral-storage: 16Mi }
+            limits: { cpu: 500m, memory: 256Mi, ephemeral-storage: 64Mi }
+          volumeMounts:
+            - {
+                name: feishu-forwarder-script,
+                mountPath: /etc/feishu-forwarder,
+                readOnly: true,
+              }
       volumes:
         - name: data
           persistentVolumeClaim: { claimName: t3-data }
         - name: hub-session-script
           configMap: { name: t3-hub-session-script }
+        - name: feishu-forwarder-script
+          configMap: { name: feishu-forwarder-script }
         - name: space-account
           projected:
             sources:
@@ -200,7 +227,8 @@ spec:
 # approval: this policy is their boundary. They reach the internet and DNS,
 # and nothing private (the hub, PostgreSQL, private and shared address
 # ranges, the node), but the Kubernetes API, for the Secrets of the space
-# provisioner and the hub-session issuer.
+# provisioner and the hub-session issuer. The Feishu forwarder beside T3
+# reaches the hub as agents do, at its public origin.
 # Only the ingress controller reaches T3: people's browsers and the hub both
 # come that way.
 # The hub alone reaches the space provisioner beside it.
