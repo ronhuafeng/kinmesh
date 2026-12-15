@@ -83,7 +83,7 @@ spec:
         forwardedHeaders: {trustedIPs: [<front proxy>/32, 10.42.0.0/16]}
 ```
 
-The hub reaches T3 at `T3_ORIGIN`, as browsers do, so that name must resolve inside the cluster to a way to T3's Ingress; where only a private network serves it, a CoreDNS entry maps it there. `local-path` does not enforce a volume's size: only the node's disk bounds T3's state and the space.
+The hub reaches T3 at `T3_ORIGIN`, as browsers do, so that name must resolve inside the cluster to a way to T3's Ingress; where only a private network serves it, a CoreDNS entry maps it there. The cluster's DNS must pass on what its upstream answers: the hub calls Feishu for every sign-in and authorization, and a resolver that drops TTLs or reports a failed lookup as a missing name fails them with `ENOTFOUND`. Lima's usernet DNS (`192.168.5.2`) does both, so in a Lima VM give k3s a `resolv-conf` that names reachable public resolvers, which CoreDNS then forwards to. `local-path` does not enforce a volume's size: only the node's disk bounds T3's state and the space.
 
 lark-cli reaches only a loopback address, so T3's pod also runs `feishu-forwarder`: `base/feishu-forwarder.ts`, mounted from its ConfigMap and run with Node alone on T3's image, listens on `127.0.0.1:3775` (`KINMESH_FEISHU_FORWARDER_PORT`) and passes each request, unchanged, to `KINMESH_ORIGIN`, the way agents reach the hub. It holds nothing and logs only failures. The hub names it to agents' Codex homes (`KINMESH_LARK_AUTH_PROXY` in `base/hub.yaml`). The `values` component copies `KINMESH_ORIGIN` into the forwarder's environment as a value, without naming the hashed `kinmesh-config`: a hub release leaves T3's pod running, which restarts only when T3's image, that origin or the script changes.
 
