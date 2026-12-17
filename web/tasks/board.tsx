@@ -190,8 +190,8 @@ export function Board({
   const cancelled = items.filter((t) => t.state.status === 'cancelled');
   const byStage = new Map<StageId, Task[]>(stages.map((s) => [s.id, []]));
   for (const task of items)
-    // The list's finished group shows the cancelled too, newest first.
-    if (showCancelled || narrow || task.state.status !== 'cancelled')
+    // The cancelled are finished work only when asked for, at every width.
+    if (showCancelled || task.state.status !== 'cancelled')
       byStage.get(stageOf(task.state.status))?.push(task);
   // Open work by urgency; what is done, the most recently finished first.
   for (const [stage, list] of byStage)
@@ -273,6 +273,13 @@ export function Board({
         openTask={openTask}
         onNewTask={onNewTask}
         older={older}
+        cancelled={{
+          count: cancelled.length,
+          shown: showCancelled,
+          toggle: () => {
+            setShowCancelled((v) => !v);
+          },
+        }}
       />
     );
   return (
@@ -291,6 +298,10 @@ export function Board({
               <h3 className="column-heading">
                 <span className="dot" aria-hidden="true" />
                 {s.label}
+                {/* How many it holds, as a phone's list says. */}
+                {tasks.length > 0 && (
+                  <span className="column-count">{tasks.length}</span>
+                )}
               </h3>
               {tasks.map((task) => (
                 <TaskCard

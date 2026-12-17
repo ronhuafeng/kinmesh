@@ -98,3 +98,11 @@ export function tomorrowMorning(now: Date) {
   at.setHours(8, 0, 0, 0);
   return at;
 }
+/** A day ahead, the way a person would say it: 周五 12月19日. */
+export function endDay(iso: string) {
+  return new Date(iso).toLocaleDateString('zh-CN', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
+}

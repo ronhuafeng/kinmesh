@@ -18,7 +18,15 @@ import { useEffect } from 'react';
  */
 export function Sidebar() {
   const navigation = useNavigation();
-  const { focus, setFocus, setDraft, closeFocus, openSettings } = navigation;
+  const {
+    focus,
+    setFocus,
+    setDraft,
+    closeFocus,
+    openSettings,
+    leavePage,
+    goHome,
+  } = navigation;
   const {
     data,
     phone,
@@ -27,7 +35,7 @@ export function Sidebar() {
     settingsSection,
     waiting,
   } = useScreen();
-  const { signOut, signOutEverywhere, notify, commands, remote } = useActions();
+  const { signOut, notify, commands, remote } = useActions();
   // 项目 opens with its projects: they are read as the workspace opens.
   const teamId = data.team.id;
   const usesT3 = data.nativeT3Origin !== null;
@@ -46,24 +54,22 @@ export function Sidebar() {
     </TeamMenu>
   );
   // What waits on you across the team, above the channels it comes from (an
-  // empty inbox needs no number; a phone floats it at Home's foot), then
-  // what people do in the team's T3 outside any channel.
-  const places = (!phone || data.nativeT3Origin) && (
+  // empty inbox needs no number), then what people do in the team's T3
+  // outside any channel.
+  const places = (
     <nav className="sidebar-inbox" aria-label="收件箱和项目">
-      {!phone && (
-        <button
-          type="button"
-          aria-current={focus?.kind === 'inbox' ? 'page' : undefined}
-          onClick={() => {
-            setDraft(null);
-            setFocus({ kind: 'inbox' });
-          }}
-        >
-          <InboxIcon size={20} />
-          <span>收件箱</span>
-          {waiting > 0 && <span className="count">{waiting}</span>}
-        </button>
-      )}
+      <button
+        type="button"
+        aria-current={focus?.kind === 'inbox' ? 'page' : undefined}
+        onClick={() => {
+          setDraft(null);
+          setFocus({ kind: 'inbox' });
+        }}
+      >
+        <InboxIcon size={20} />
+        <span>收件箱</span>
+        {waiting > 0 && <span className="count">{waiting}</span>}
+      </button>
       {data.nativeT3Origin && (
         <PlaceLink
           href={hrefsOf(navigation).projects()}
@@ -92,55 +98,54 @@ export function Sidebar() {
         <>
           {/* The organization, as Feishu names it, set as a wordmark,
               with search at the end of its row. A long name wraps to two
-              lines, smaller. A phone reaches search and the team's
-              settings from its foot (搜索, 我, which says the team), so
-              Home starts with what is in it. */}
-          {!phone && (
-            <SidebarSearch
-              commands={commands}
-              remote={remote}
-              recent={readRecent()}
-              onOpen={onSearch}
-              end={
-                pad && (
-                  <button
-                    type="button"
-                    ref={rowToggle}
-                    className="quiet icon-button sidebar-toggle"
-                    aria-label="收起侧栏"
-                    title="收起侧栏"
-                    aria-expanded="true"
-                    aria-controls="sidebar"
-                    aria-keyshortcuts="Meta+Backslash Control+Backslash"
-                    onClick={toggle}
-                  >
-                    <SidebarIcon size={20} />
-                  </button>
-                )
-              }
-            >
-              {teamName}
-            </SidebarSearch>
-          )}
-          {!phone && places}
+              lines, smaller. A phone's Home is this sidebar as it is. */}
+          <SidebarSearch
+            commands={commands}
+            remote={remote}
+            recent={readRecent()}
+            onOpen={
+              // A phone searches from Home, where this row is on screen.
+              phone
+                ? () => {
+                    leavePage();
+                    goHome();
+                  }
+                : onSearch
+            }
+            end={
+              pad && (
+                <button
+                  type="button"
+                  ref={rowToggle}
+                  className="quiet icon-button sidebar-toggle"
+                  aria-label="收起侧栏"
+                  title="收起侧栏"
+                  aria-expanded="true"
+                  aria-controls="sidebar"
+                  aria-keyshortcuts="Meta+Backslash Control+Backslash"
+                  onClick={toggle}
+                >
+                  <SidebarIcon size={20} />
+                </button>
+              )
+            }
+          >
+            {teamName}
+          </SidebarSearch>
+          {places}
           <ChannelList />
-          {/* A phone's Home opens on its channels; 项目 follows them. */}
-          {phone && places}
           <PeopleList />
         </>
       )}
       {/* You, at the foot: your mark opens what is about you. */}
-      {!phone && (
-        <div className="sidebar-foot">
-          <AccountMenu
-            data={data}
-            onSettings={openSettings}
-            onSignOut={signOut}
-            onSignOutEverywhere={signOutEverywhere}
-            onFailed={notify}
-          />
-        </div>
-      )}
+      <div className="sidebar-foot">
+        <AccountMenu
+          data={data}
+          onSettings={openSettings}
+          onSignOut={signOut}
+          onFailed={notify}
+        />
+      </div>
     </aside>
   );
 }

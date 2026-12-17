@@ -69,12 +69,12 @@ test('a settings section that can’t be read says so and reads again on request
     .click();
   await page.getByRole('menuitem', { name: /^设置/ }).click();
   const map = page.getByRole('navigation', { name: '设置' });
-  await map.getByRole('link', { name: '账户与设备' }).click();
+  await map.getByRole('link', { name: '登录与授权' }).click();
   await expect(page.getByText('读不到登录的设备。')).toBeVisible();
   refuse = false;
   await page.getByRole('button', { name: '再试一次' }).click();
   await expect(page.getByText('读不到登录的设备。')).toHaveCount(0);
-  await expect(page.getByText('此浏览器')).toBeVisible();
+  await expect(page.getByText('正在使用')).toBeVisible();
 });
 
 /**
@@ -329,7 +329,7 @@ test('a settings section is a link to its address, and the title names it', asyn
 });
 
 /**
- * Proves a person lets agents use Feishu as them from 账户与设备 and takes it
+ * Proves a person lets agents use Feishu as them from 登录与授权 and takes it
  * back there: authorizing on Feishu's page keeps their token in the hub's
  * private folder and returns to the row, which then offers 断开 (on a phone
  * too, within the screen); 断开 removes the token and offers 授权 again.
@@ -341,8 +341,8 @@ test('a person authorizes agents to use Feishu as them, and disconnects', async 
   const tokens = join(managedDirectory(hub.state), 'feishu-tokens');
   const kept = () => (existsSync(tokens) ? readdirSync(tokens).length : 0);
   await signIn(page, hub);
-  await openSettings(page, '账户与设备');
-  const feishu = page.getByRole('region', { name: '飞书' });
+  await openSettings(page, '登录与授权');
+  const feishu = page.getByRole('region', { name: '授权' });
   await feishu.getByRole('link', { name: '授权', exact: true }).click();
   await page.getByLabel('Mailbox').fill('browser_owner@example.com');
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -370,8 +370,8 @@ test('authorizing as someone else’s Feishu account is refused and said', async
   hub,
 }) => {
   await signIn(page, hub);
-  await openSettings(page, '账户与设备');
-  const feishu = page.getByRole('region', { name: '飞书' });
+  await openSettings(page, '登录与授权');
+  const feishu = page.getByRole('region', { name: '授权' });
   await feishu.getByRole('link', { name: '授权', exact: true }).click();
   await page.getByLabel('Mailbox').fill('someone_else@example.com');
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -402,7 +402,7 @@ test('an agent’s authorize link goes straight to Feishu and back', async ({
   await page.goto(`${hub.origin}/?settings=account&feishu=authorize`);
   await page.getByLabel('Mailbox').fill('browser_owner@example.com');
   await page.getByRole('button', { name: 'Continue' }).click();
-  const feishu = page.getByRole('region', { name: '飞书' });
+  const feishu = page.getByRole('region', { name: '授权' });
   await expect(feishu.getByText('刚刚授权')).toBeVisible();
   await page.goto(`${hub.origin}/?settings=account&feishu=authorize`);
   await expect(feishu.getByText('刚刚授权')).toBeVisible();
@@ -414,4 +414,33 @@ test('an agent’s authorize link goes straight to Feishu and back', async ({
   ).toBeVisible();
   await expect(page.getByLabel('Mailbox')).toHaveCount(0);
   expect(new URL(page.url()).origin).toBe(hub.origin);
+});
+
+/**
+ * Proves a phone draws a settings page as a desk does: the same rows in the
+ * same type, on the page rather than in cards of their own.
+ */
+test('a settings page is the same rows on a phone as on a desk', async ({
+  page,
+  hub,
+}) => {
+  await signIn(page, hub);
+  await openSettings(page, '连接');
+  const row = page.getByRole('region', { name: 'T3' }).getByText('运行方式');
+  const drawn = () =>
+    row.evaluate((el) => {
+      const group = el.closest('section');
+      const style = (node: Element) => getComputedStyle(node);
+      return {
+        size: style(el).fontSize,
+        weight: style(el).fontWeight,
+        ground: group === null ? '' : style(group).backgroundColor,
+        rowGround: el.parentElement
+          ? style(el.parentElement).backgroundColor
+          : '',
+      };
+    });
+  const desk = await drawn();
+  await page.setViewportSize({ width: 402, height: 874 });
+  await expect.poll(drawn).toEqual(desk);
 });

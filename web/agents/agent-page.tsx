@@ -3,12 +3,10 @@ import type {
   WorkspaceSnapshot,
 } from '../../src/workspace/contracts.js';
 import type { Agent } from '../../src/domain/agents.js';
-import { useAction } from '../shared/api.js';
 import { Notice } from '../shared/forms.js';
 import { workerConnected } from '../shared/format.js';
 import { unanswered } from '../shared/deliveries.js';
 import { Page } from '../shared/page.js';
-import { usePhone } from '../shared/screen-size.js';
 import { Group, OpenRow, Row } from '../shared/list.js';
 import { managedOf, useT3 } from '../shared/t3.js';
 import {
@@ -20,30 +18,33 @@ import {
 } from './agent-identity.js';
 import { AgentSetup } from './agent-setup.js';
 import { TeamMcp } from './team-mcp.js';
+import { AgentReach, ExampleAsks, askWhere, useReach } from './agent-reach.js';
 import {
   type WorkLinks,
   WorkList,
   askedLine,
-  channelLabel,
   outcomeOf,
   useAgentActivity,
 } from './agent-work.js';
 
 /**
  * Who the agent is and what it is doing now: its face and name (each
- * changed where it is shown), then one line of its state.
+ * changed where it is shown), one line of its state, and asking it, in a
+ * channel it is in, the page's one button.
  */
 export function AgentHead({
   agent,
   data,
   activity,
   profile,
+  links,
   onDone,
 }: {
   agent: Agent;
   data: WorkspaceSnapshot;
   activity: ExecutionSnapshot | null;
   profile: ReturnType<typeof useProfile>;
+  links: WorkLinks;
   onDone: () => void;
 }) {
   const connected = workerConnected(data.wake, agent.id);
@@ -59,13 +60,12 @@ export function AgentHead({
             ? { text: '正在启动工作进程…', tone: 'queued' as const }
             : { text: '未运行', tone: 'problem' as const };
   const asked = askedLine(current?.asked ?? null);
-  // A phone names the agent in its bar, and renames it in a row.
-  const phone = usePhone();
+  const where = askWhere(agent, data, activity);
   return (
     <header className="agent-head">
       <AvatarPicker agent={agent} data={data} onDone={onDone} />
       <div className="agent-head-text">
-        {!phone && <NameField agent={agent} profile={profile} />}
+        <NameField agent={agent} profile={profile} />
         <p className="agent-head-state" data-tone={state.tone}>
           {state.text}
           {asked &&
@@ -73,77 +73,24 @@ export function AgentHead({
         </p>
         {profile.error && <Notice>{profile.error}</Notice>}
       </div>
+      {where && (
+        <button
+          type="button"
+          className="secondary agent-ask"
+          onClick={() => {
+            links.ask(where.id, `@${agent.name} `);
+          }}
+        >
+          在 {where.label} 问它
+        </button>
+      )}
     </header>
   );
 }
 /**
- * The channels the agent is in, each opening it, and joining the one a
- * person came from when it can't be asked there yet.
- */
-function AgentChannels({
-  agent,
-  data,
-  activity,
-  channelPath,
-  links,
-  onDone,
-}: {
-  agent: Agent;
-  data: WorkspaceSnapshot;
-  activity: ExecutionSnapshot | null;
-  channelPath: string | null;
-  links: WorkLinks;
-  onDone: () => void;
-}) {
-  const join = useAction();
-  const here = data.channel;
-  const joinable =
-    here !== null &&
-    channelPath !== null &&
-    agent.lifecycle === 'active' &&
-    !data.channelArchived &&
-    !data.joinedAgentIds.includes(agent.id);
-  const channels = activity?.channels ?? [];
-  if (channels.length === 0 && !joinable) return null;
-  return (
-    <Group title="频道">
-      {channels.map((c) => (
-        <OpenRow
-          key={c.id}
-          label={channelLabel(c, data)}
-          href={links.channel(c.id)}
-          onOpen={() => {
-            links.openChannel(c.id);
-          }}
-        />
-      ))}
-      {joinable && (
-        <div className="you-row">
-          <button
-            type="button"
-            className="link-button row-action"
-            disabled={join.disabled || join.busy}
-            onClick={() => {
-              void join
-                .send(channelPath + '/participants/invite', {
-                  member: { kind: 'agent', id: agent.id },
-                })
-                .then((ok) => {
-                  if (ok) onDone();
-                });
-            }}
-          >
-            加入 {channelLabel({ ...here, directWith: null }, data)}
-          </button>
-        </div>
-      )}
-      {join.error && <Notice>{join.error}</Notice>}
-    </Group>
-  );
-}
-/**
- * An agent's own page. What it is and is doing comes first, then what it
- * runs on, then what it was asked; what operators need, last.
+ * An agent's own page, in the order people come for it: who it is, what it
+ * is doing and asking it; what it was asked; what it reaches; how it runs;
+ * last, what operators need, disabling it the last row.
  */
 export function AgentPage({
   agent,
@@ -166,7 +113,7 @@ export function AgentPage({
   const { snapshot, error } = useAgentActivity(agent.id, data.team.id);
   const managed = managedOf(data, agent.id);
   const profile = useProfile(agent, data.team.id, onDone);
-  const phone = usePhone();
+  const reach = useReach(agent, data);
   const worker = managed
     ? '由 Kinmesh 运行'
     : workerConnected(data.wake, agent.id)
@@ -175,34 +122,25 @@ export function AgentPage({
   return (
     <Page
       label={agent.name}
-      // Beside the sidebar its name leads the page and the bar only leads
-      // back; a phone names it in the bar, as every screen.
-      bar={phone ? undefined : ''}
+      // Its name leads the page, so the bar only leads back.
+      bar=""
       onClose={onBack}
-      className="agent-page grouped"
+      className="agent-page"
     >
       <AgentHead
         agent={agent}
         data={data}
         activity={snapshot}
         profile={profile}
+        links={links}
         onDone={onDone}
       />
-      <AgentSetup agent={agent} data={data} t3={t3} onDone={onDone}>
-        {phone && (
-          <Row label="名称">
-            <NameField agent={agent} profile={profile} />
-          </Row>
-        )}
-        <RoleRow agent={agent} profile={profile} />
-      </AgentSetup>
-      <AgentChannels
+      <ExampleAsks
         agent={agent}
         data={data}
         activity={snapshot}
-        channelPath={channelPath}
+        reach={reach}
         links={links}
-        onDone={onDone}
       />
       {error && <Notice>{error}</Notice>}
       {snapshot && snapshot.work.length > 0 && (
@@ -217,18 +155,28 @@ export function AgentPage({
           />
         </Group>
       )}
-      <Group>
+      <AgentReach
+        agent={agent}
+        data={data}
+        activity={snapshot}
+        channelPath={channelPath}
+        reach={reach}
+        links={links}
+        onDone={onDone}
+      />
+      <AgentSetup agent={agent} data={data} t3={t3} onDone={onDone}>
+        <RoleRow agent={agent} profile={profile} />
+      </AgentSetup>
+      <Group title="管理">
+        <OpenRow label="工作进程" value={worker} onOpen={onOwnWorker} />
         <TeamMcp agent={agent} data={data} managed={managed !== null} />
         {agent.memoryLocation && (
           <Row label="记忆">
             <span className="agent-memory">{agent.memoryLocation}</span>
           </Row>
         )}
-        <OpenRow label="工作进程" value={worker} onOpen={onOwnWorker} />
-      </Group>
-      <div className="agent-lifecycle">
         <Lifecycle agent={agent} teamId={data.team.id} onDone={onDone} />
-      </div>
+      </Group>
     </Page>
   );
 }

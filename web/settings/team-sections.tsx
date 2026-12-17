@@ -3,10 +3,11 @@ import { ListRow, Pill, Group, Row } from '../shared/list.js';
 import { Avatar, Presence, ChannelIcon } from '../shared/faces.js';
 import { ActionForm, Notice } from '../shared/forms.js';
 import { LEVEL_LABELS, levelOf } from '../shared/levels.js';
-import { workerConnected } from '../shared/format.js';
+import { endDay, workerConnected } from '../shared/format.js';
 import { useState, useEffect } from 'react';
 import { useRequest } from '../shared/api.js';
-import { MODE_NAMES, t3Where, useT3 } from '../shared/t3.js';
+import { t3Where, useT3 } from '../shared/t3.js';
+import { ReconnectT3 } from '../shared/reconnect-t3.js';
 import type { z } from 'zod';
 import { Paired } from './sections.js';
 import { GitHubConnection } from './github-connection.js';
@@ -114,6 +115,7 @@ export function Channels({
                     path={`/api/teams/${data.team.id}/channels/${c.id}/archive`}
                     build={() => ({ archived: false })}
                     submit="恢复"
+                    secondary
                     onDone={() => {
                       openChannel(c.id);
                     }}
@@ -139,6 +141,7 @@ export function Channels({
                     path={`/api/teams/${data.team.id}/channels/${c.id}/subscribe`}
                     build={() => ({})}
                     submit="重新加入"
+                    secondary
                     onDone={() => {
                       openChannel(c.id);
                     }}
@@ -187,10 +190,21 @@ export function Agents({
     </ul>
   );
 }
-export function Connections({ data }: { data: WorkspaceSnapshot }) {
+/**
+ * What the team's agents work through. A sign-in that has ended, or soon
+ * will, is said on its row with the way to renew it right there.
+ */
+export function Connections({
+  data,
+  onDone,
+}: {
+  data: WorkspaceSnapshot;
+  onDone: () => void;
+}) {
   const t3 = useT3(data.team.id);
   const connection = t3.status?.connection ?? null;
   const where = connection && t3Where(connection);
+  const renewal = data.attention.t3;
   const action = useRequest({
     409: '你还没有用飞书登录过。',
     502: '飞书机器人发不出消息：检查应用的机器人能力和发消息权限。',
@@ -204,20 +218,23 @@ export function Connections({ data }: { data: WorkspaceSnapshot }) {
         </Row>
         {connection && (
           <>
-            <Row label="运行方式">
-              {connection.access === 'read'
-                ? '只读'
-                : connection.ceiling
-                  ? MODE_NAMES[connection.ceiling]
-                  : '—'}
-            </Row>
+            <Row label="运行方式">{where?.access ?? '—'}</Row>
             <Row label="登录">
               {connection.expired ? (
                 <span className="danger-text">已到期</span>
+              ) : renewal ? (
+                `${endDay(renewal.expiresAt)}到期`
               ) : (
                 '有效'
               )}
             </Row>
+            {renewal && (
+              <ReconnectT3
+                teamId={data.team.id}
+                renewal={renewal}
+                onDone={onDone}
+              />
+            )}
             {t3.status?.pairing && <Pairing teamId={data.team.id} />}
           </>
         )}

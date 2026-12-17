@@ -1,9 +1,6 @@
-import { useEffect, useState } from 'react';
-import {
-  GitHubManifest,
-  GitHubStatus,
-} from '../../src/domain/github-connection.js';
-import { api, useRequest } from '../shared/api.js';
+import { GitHubManifest } from '../../src/domain/github-connection.js';
+import { useRequest } from '../shared/api.js';
+import { repositoriesOf, useGitHubStatus } from '../shared/github.js';
 import { Group, Row } from '../shared/list.js';
 import { Notice } from '../shared/forms.js';
 
@@ -17,22 +14,8 @@ const failedHere = () =>
  * where to change them. Nothing here names how GitHub does it.
  */
 export function GitHubConnection({ teamId }: { teamId: string }) {
-  const [status, setStatus] = useState<GitHubStatus | null>(null);
-  const [unread, setUnread] = useState(false);
+  const { status, unread } = useGitHubStatus(teamId);
   const action = useRequest();
-  useEffect(() => {
-    const controller = new AbortController();
-    void api(`/api/teams/${teamId}/github`, { signal: controller.signal })
-      .then((raw) => {
-        setStatus(GitHubStatus.parse(raw));
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setUnread(true);
-      });
-    return () => {
-      controller.abort();
-    };
-  }, [teamId]);
   /** Posts the team's app to GitHub, which asks the person to create it. */
   const connect = () => {
     void action.send(`/api/teams/${teamId}/github/connect`, {}).then((raw) => {
@@ -60,13 +43,7 @@ export function GitHubConnection({ teamId }: { teamId: string }) {
               <span className="muted">暂时读不到 GitHub</span>
             ) : (
               <span className="github-repositories">
-                <span>
-                  {status.repositories === null
-                    ? '全部仓库'
-                    : status.repositories
-                        .map((name) => name.split('/')[1])
-                        .join('、') + (status.more ? ' 等' : '')}
-                </span>
+                <span>{repositoriesOf(status)}</span>
                 <a
                   className="link-button"
                   href={status.manageUrl}

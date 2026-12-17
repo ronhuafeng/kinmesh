@@ -216,7 +216,7 @@ export function Lifecycle({
   const [asking, setAsking] = useState(false);
   const active = agent.lifecycle === 'active';
   return (
-    <>
+    <div className="you-row agent-lifecycle">
       <button
         type="button"
         className={active ? 'link-button subtle-danger' : 'link-button'}
@@ -246,6 +246,6 @@ export function Lifecycle({
           : '重新启用智能体'}
       </button>
       {action.error && <Notice>{action.error}</Notice>}
-    </>
+    </div>
   );
 }

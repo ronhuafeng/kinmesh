@@ -3,7 +3,6 @@ import { MutationPermission, Offline } from '../shared/api.js';
 import { AvatarImages } from '../shared/faces.js';
 import { LiveContext } from '../shared/live.js';
 import { MainArea } from './main-area.js';
-import { PhoneTabs } from './phone-tabs.js';
 import {
   ActionsContext,
   NavigationContext,
@@ -19,8 +18,7 @@ import type { useSidebar } from './use-sidebar.js';
 import type { Workspace as Live } from './use-workspace.js';
 
 /**
- * The workspace on screen: the sidebar, the main area, a phone's tabs and
- * the toasts, under what they share — whether you can act, the live reads
+ * The workspace on screen: the sidebar, the main area and the toasts, under what they share — whether you can act, the live reads
  * and everyone's pictures.
  */
 export function Workspace({
@@ -67,7 +65,6 @@ export function Workspace({
                   >
                     <Sidebar />
                     <MainArea />
-                    <PhoneTabs />
                     <Toasts />
                   </div>
                 </Offline>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { FeishuAuthorization } from '../../src/domain/feishu-authorization.js';
-import { api, useRequest } from '../shared/api.js';
+import { useRequest } from '../shared/api.js';
+import { useFeishuAuthorization } from '../shared/feishu.js';
 import { Group, Row } from '../shared/list.js';
 import { Notice } from '../shared/forms.js';
 import { ago } from '../shared/format.js';
@@ -26,9 +26,7 @@ let pending = new URLSearchParams(window.location.search).get('feishu');
  * authorized once on Feishu's own page, taken back here.
  */
 export function FeishuAuthorizationGroup() {
-  const [status, setStatus] = useState<FeishuAuthorization | null>(null);
-  const [unread, setUnread] = useState(false);
-  const [attempt, setAttempt] = useState(0);
+  const { status, unread, load } = useFeishuAuthorization();
   const [arrived] = useState(() => {
     const value = pending;
     pending = null;
@@ -36,23 +34,6 @@ export function FeishuAuthorizationGroup() {
   });
   const turned = arrived === null ? undefined : turnedBack[arrived];
   const action = useRequest();
-  const load = () => {
-    setUnread(false);
-    setAttempt((n) => n + 1);
-  };
-  useEffect(() => {
-    const controller = new AbortController();
-    void api('/api/me/feishu', { signal: controller.signal })
-      .then((raw) => {
-        setStatus(FeishuAuthorization.parse(raw));
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setUnread(true);
-      });
-    return () => {
-      controller.abort();
-    };
-  }, [attempt]);
   // From an agent's link: on to Feishu at once, as 授权 would; already
   // authorized, the row says so. Decided once, on the first read, so taking
   // it back here never starts it again.
@@ -69,14 +50,14 @@ export function FeishuAuthorizationGroup() {
   return (
     <>
       {unread && <Unread what="飞书授权" retry={load} />}
-      <Group title="飞书">
-        <Row label="智能体以你的身份使用">
+      <Group title="授权">
+        <Row label="智能体以你的身份使用飞书">
           {status?.state === 'connected' ? (
             <>
               <span className="muted">{ago(status.since)}授权</span>
               <button
                 type="button"
-                className="link-button"
+                className="secondary"
                 disabled={action.disabled}
                 onClick={disconnect}
               >

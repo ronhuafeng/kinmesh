@@ -11,9 +11,10 @@ import { CopyButton } from '../shared/copy-button.js';
 import { Group, OpenRow, Row } from '../shared/list.js';
 
 /**
- * The agent's facts as one group of rows, led by `children`: once it is set
- * up, what it runs on, each row opening what changes it; until then, the
- * next step under the group, one at a time.
+ * How the agent runs, one group of rows ending with `children`: once it is
+ * set up, its model and how it works, then what it may do without asking,
+ * each row changing it; until then, the next step under the group, one at
+ * a time.
  */
 export function AgentSetup({
   agent,
@@ -26,7 +27,7 @@ export function AgentSetup({
   data: WorkspaceSnapshot;
   t3: ReturnType<typeof useT3>;
   onDone: () => void;
-  /** The rows that lead the group: who the agent is. */
+  /** The rows that end the group: who the agent is. */
   children: ReactNode;
 }) {
   const offered = useOffered(data.team.id);
@@ -43,7 +44,8 @@ export function AgentSetup({
   const reconnecting =
     reconnectFrom !== null && reconnectFrom.connectedAt === connectedAt;
   // Disabled, it runs on nothing: its state line says so.
-  if (agent.lifecycle !== 'active') return <Group>{children}</Group>;
+  if (agent.lifecycle !== 'active')
+    return <Group title="运行">{children}</Group>;
   // A worker a person runs by hand answers: its model is changed there.
   const handRun = managed === null && workerConnected(data.wake, agent.id);
   let next: ReactNode = null;
@@ -75,7 +77,7 @@ export function AgentSetup({
   // What it runs on, each row opening what changes it.
   const t3Row = where && t3Ready && !reconnecting && (
     <OpenRow
-      label="T3"
+      label="权限"
       value={where.access ?? where.host}
       onOpen={() => {
         setReconnectFrom({ connectedAt });
@@ -99,10 +101,10 @@ export function AgentSetup({
     ));
   return (
     <>
-      <Group>
-        {children}
+      <Group title="运行">
         {runtimeRows}
         {t3Row}
+        {children}
       </Group>
       {codexHome && !managed && next === null && !handRun && (
         // T3 makes providers only in its settings: one for this agent,

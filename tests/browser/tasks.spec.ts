@@ -799,7 +799,8 @@ test('a card moving on the board leaves the page still and taking clicks', async
 
 /**
  * Proves a phone's board is its stages as groups, each saying how many it
- * holds; that finished work shows its latest three and the way to all of
+ * holds; that the cancelled come into finished work only when asked for, as
+ * on a desk; that finished work shows its latest three and the way to all of
  * them; that 我的 narrows it to yours; and that 新任务 stays at the foot of
  * the screen, on the gutter, without the page scrolling sideways.
  */
@@ -855,6 +856,12 @@ test('a phone’s board is its stages as groups, the finished few and 新任务 
   await page.goto(`${hub.origin}/?channel=${state.channel.id}&view=board`);
   const board = page.getByRole('region', { name: '任务看板' });
   await expect(board.getByRole('region', { name: '待开始 2' })).toBeVisible();
+  // The cancelled are kept out of finished work until asked for, as on a
+  // desk's board.
+  await board
+    .getByRole('region', { name: '已完成', exact: true })
+    .getByRole('button', { name: '显示已取消' })
+    .click();
   const done = board.getByRole('region', { name: '已完成 5' });
   const finished = done.getByRole('button', { name: /^Finished/ });
   await expect(finished).toHaveCount(3);

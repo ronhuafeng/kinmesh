@@ -21,6 +21,7 @@ export function SettingsSection({
   openChannel,
   openAgent,
   openMessage,
+  onDone,
 }: {
   id: string;
   data: WorkspaceSnapshot;
@@ -29,6 +30,7 @@ export function SettingsSection({
   openChannel: (id: string) => void;
   openAgent: (id: string) => void;
   openMessage: (channelId: string, messageId: string) => void;
+  onDone: () => void;
 }) {
   const section = sectionOf(id);
   if (!section) return null;
@@ -55,7 +57,7 @@ export function SettingsSection({
     case 'agents':
       return <Agents data={data} openAgent={openAgent} />;
     case 'connections':
-      return <Connections data={data} />;
+      return <Connections data={data} onDone={onDone} />;
     case 'files':
       return <Files data={data} openMessage={openMessage} />;
     default:
@@ -88,10 +90,11 @@ export function SettingsPage({
   openChannel: (id: string) => void;
   openAgent: (id: string) => void;
   openMessage: (channelId: string, messageId: string) => void;
+  onDone: () => void;
 }) {
   if (phone && section === '')
     return (
-      <Page label="我" onClose={onClose} tabLeadsBack>
+      <Page label="设置" onClose={onClose} tabLeadsBack>
         <SettingsList data={data} hrefOf={sectionHref} onSelect={onSection} />
       </Page>
     );
@@ -107,7 +110,7 @@ export function SettingsPage({
           : onClose
       }
       bar={phone ? undefined : false}
-      className="settings-page grouped"
+      className="settings-page"
     >
       <div className="page-body settings-body">
         <SettingsSection id={id} data={data} {...rest} />

@@ -71,6 +71,7 @@ export function commandsOf(
       id: 'agent-' + agent.id,
       group: '成员',
       label: agent.name,
+      face: { kind: 'agent' as const, id: agent.id, name: agent.name },
       run: () => {
         openAgent(agent.id);
       },

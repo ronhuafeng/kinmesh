@@ -17,7 +17,8 @@ import { snapshot } from './helpers.js';
 // tests/workspace.test.ts and tests/agents.test.ts.
 /**
  * Proves the agent page shows what the agent was asked, in its own words,
- * and that a request leads back to where it was asked.
+ * that a request leads back to where it was asked, and that the page asks
+ * it something in a channel it is in.
  */
 test("an agent's page lists what it was asked, each leading to the conversation", async ({
   page,
@@ -32,10 +33,10 @@ test("an agent's page lists what it was asked, each leading to the conversation"
     .fill('@Observer please check the release notes');
   await composer.getByRole('button', { name: '发送消息' }).click();
   const agent = await openAgent(page, 'Observer');
-  // Where it is, as links to the channel.
+  // Where it is, among what it reaches, as links to the channel.
   await expect(
     agent
-      .getByRole('region', { name: '频道', exact: true })
+      .getByRole('region', { name: '它能接触到', exact: true })
       .getByRole('link', { name: /^# / }),
   ).toBeVisible();
   const work = agent.getByRole('list', { name: '请求' });
@@ -52,6 +53,14 @@ test("an agent's page lists what it was asked, each leading to the conversation"
       .getByRole('list', { name: '频道消息' })
       .getByText('please check the release notes'),
   ).toBeVisible();
+  // Asked from its page: a channel it is in opens with its name typed.
+  const again = await openAgent(page, 'Observer');
+  await again.getByRole('button', { name: /^在 # .+ 问它$/ }).click();
+  await expect(
+    page
+      .getByRole('form', { name: '给团队发消息' })
+      .getByLabel('消息', { exact: true }),
+  ).toHaveValue('@Observer ');
 });
 
 /**
@@ -353,7 +362,7 @@ test('connect T3 and an agent in two clicks: the hub keeps the credential and wa
     connectT3.getByRole('link', { name: '在 T3 中批准 ↗' }),
   ).toHaveAttribute('href', 'http://127.0.0.1:3773/authorize?state=x');
   await expect(connectT3).toContainText('配对码');
-  await expect(connectT3).toContainText('监督、自动或完全访问');
+  await expect(connectT3).toContainText('监督（改动前先问人）');
   // On this Mac the approval comes straight back: nothing to paste.
   await expect(connectT3.getByLabel('批准后的地址')).toHaveCount(0);
   // Approved read-only by mistake: said plainly, before anyone waits.
@@ -412,10 +421,14 @@ test('connect T3 and an agent in two clicks: the hub keeps the credential and wa
   await mode.selectOption('plan');
   await expect(mode).toHaveValue('plan');
   await expect(model).toHaveValue('isolated-ada\nmodel-x');
-  // How Ada runs is what the person chose in T3.
+  // How Ada runs is what the person chose in T3, said as what it means.
   await expect(
-    page.getByRole('button', { name: /^T3\s*完全访问$/ }),
+    page.getByRole('button', { name: /^权限\s*全部自动，不再询问$/ }),
   ).toBeVisible();
+  // What Ada can use beyond answering, the team's GitHub among it.
+  await expect(
+    page.getByRole('region', { name: '它能接触到', exact: true }),
+  ).toContainText('GitHub');
   const tokenFile = join(hub.state, 'managed', 'agents', ada.id + '.json');
   // File mode and saved preferences: tests/connect.test.ts.
   const { token } = z

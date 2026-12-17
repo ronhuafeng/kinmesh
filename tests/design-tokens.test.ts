@@ -163,7 +163,7 @@ await test('the page and the installed app take their theme colours from the tok
   const host = projectHostColors(
     readFileSync(INDEX_HTML, 'utf8'),
     readFileSync(MANIFEST, 'utf8'),
-    { paper: '#010203', darkPaper: '#040506', primary: '#070809' },
+    { paper: '#010203', darkPaper: '#040506' },
   );
   assert.match(
     host.html,
@@ -174,7 +174,7 @@ await test('the page and the installed app take their theme colours from the tok
     /content="#040506"\s+media="\(prefers-color-scheme: dark\)"/,
   );
   assert.match(host.manifest, /"background_color": "#010203"/);
-  assert.match(host.manifest, /"theme_color": "#070809"/);
+  assert.match(host.manifest, /"theme_color": "#010203"/);
 });
 
 await test('a disable comment does not turn the token policy off', async () => {

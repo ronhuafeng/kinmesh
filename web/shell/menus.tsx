@@ -80,13 +80,11 @@ export function AccountMenu({
   data,
   onSettings,
   onSignOut,
-  onSignOutEverywhere,
   onFailed,
 }: {
   data: WorkspaceSnapshot;
   onSettings: (section: string) => void;
   onSignOut: () => void;
-  onSignOutEverywhere: () => void;
   /** Says an action didn't happen, where the person will see it. */
   onFailed: (message: string) => void;
 }) {
@@ -225,9 +223,6 @@ export function AccountMenu({
             onSelect={onSignOut}
           >
             退出登录
-          </Item>
-          <Item icon={<span />} danger onSelect={onSignOutEverywhere}>
-            在所有设备上退出登录
           </Item>
         </Menu.Content>
       </Menu.Portal>

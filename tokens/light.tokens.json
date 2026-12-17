@@ -5,23 +5,23 @@
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.949, 0.949, 0.9686],
-        "hex": "#f2f2f7"
+        "components": [0.9882, 0.9882, 0.9882],
+        "hex": "#fcfcfc"
       }
     },
     "paper": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [1, 1, 1],
-        "hex": "#ffffff"
+        "components": [0.9882, 0.9882, 0.9882],
+        "hex": "#fcfcfc"
       }
     },
     "surface": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [1, 1, 1],
+        "components": [1.0, 1.0, 1.0],
         "hex": "#ffffff"
       }
     },
@@ -29,31 +29,33 @@
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.9686, 0.9686, 0.9765],
-        "hex": "#f7f7f9"
+        "components": [0.0, 0.0, 0.0],
+        "hex": "#000000",
+        "alpha": 0.03
       }
     },
     "sunken": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.9255, 0.9255, 0.9451],
-        "hex": "#ececf1"
+        "components": [0.9529, 0.9529, 0.9529],
+        "hex": "#f3f3f3"
       }
     },
     "hover": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.898, 0.898, 0.9176],
-        "hex": "#e5e5ea"
+        "components": [0.0, 0.0, 0.0],
+        "hex": "#000000",
+        "alpha": 0.05
       }
     },
     "selected": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [1, 1, 1],
+        "components": [1.0, 1.0, 1.0],
         "hex": "#ffffff"
       }
     },
@@ -61,67 +63,79 @@
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.1098, 0.1098, 0.1176],
-        "hex": "#1c1c1e"
+        "components": [0.051, 0.051, 0.051],
+        "hex": "#0d0d0d"
       }
     },
     "ink-muted": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.4235, 0.4235, 0.4392],
-        "hex": "#6c6c70"
+        "components": [0.3647, 0.3647, 0.3647],
+        "hex": "#5d5d5d"
       }
     },
     "ink-subtle": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.5569, 0.5569, 0.5765],
-        "hex": "#8e8e93"
+        "components": [0.5608, 0.5608, 0.5608],
+        "hex": "#8f8f8f"
       }
     },
     "hairline": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.898, 0.898, 0.9176],
-        "hex": "#e5e5ea"
+        "components": [0.0, 0.0, 0.0],
+        "hex": "#000000",
+        "alpha": 0.1
       }
     },
     "hairline-strong": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.8196, 0.8196, 0.8392],
-        "hex": "#d1d1d6"
+        "components": [0.0, 0.0, 0.0],
+        "hex": "#000000",
+        "alpha": 0.15
       }
     },
     "primary": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.1137, 0.4784, 0.3098],
-        "hex": "#1d7a4f"
-      }
+        "components": [0.051, 0.051, 0.051],
+        "hex": "#0d0d0d"
+      },
+      "$description": "A primary action: a filled button, send."
     },
     "primary-hover": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.0902, 0.3961, 0.2471],
-        "hex": "#17653f"
+        "components": [0.2392, 0.2392, 0.2392],
+        "hex": "#3d3d3d"
       }
     },
     "on-primary": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [1, 1, 1],
+        "components": [1.0, 1.0, 1.0],
         "hex": "#ffffff"
       }
     },
-    "primary-soft": {
+    "accent": {
+      "$type": "color",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1137, 0.4784, 0.3098],
+        "hex": "#1d7a4f"
+      },
+      "$description": "Links, a link-like action, what is on, and focus."
+    },
+    "accent-soft": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
@@ -129,7 +143,7 @@
         "hex": "#e3f1e9"
       }
     },
-    "primary-soft-text": {
+    "accent-soft-text": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
@@ -221,16 +235,16 @@
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.8431, 0, 0.0824],
-        "hex": "#d70015"
+        "components": [0.8784, 0.1804, 0.1647],
+        "hex": "#e02e2a"
       }
     },
     "danger-soft": {
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [1, 0.9137, 0.9216],
-        "hex": "#ffe9eb"
+        "components": [0.9922, 0.8941, 0.8902],
+        "hex": "#fde4e3"
       }
     },
     "ok": {
@@ -247,14 +261,6 @@
         "colorSpace": "srgb",
         "components": [0.698, 0.3725, 0],
         "hex": "#b25f00"
-      }
-    },
-    "warn-soft": {
-      "$type": "color",
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [1, 0.9529, 0.8784],
-        "hex": "#fff3e0"
       }
     },
     "s-proposed": {
@@ -327,9 +333,9 @@
       "$type": "color",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.4627, 0.4627, 0.502],
-        "alpha": 0.12,
-        "hex": "#767680"
+        "components": [0.0, 0.0, 0.0],
+        "hex": "#000000",
+        "alpha": 0.05
       }
     },
     "badge": {
@@ -465,7 +471,7 @@
   "elevation": {
     "1": {
       "$type": "shadow",
-      "$description": "Rests on its surface: a task card, an image in a message.",
+      "$description": "Rests on its surface: a card, a group of objects, an image in a message.",
       "$value": [
         {
           "color": {
@@ -487,7 +493,38 @@
             "unit": "px"
           },
           "spread": {
-            "value": 0.5,
+            "value": 1,
+            "unit": "px"
+          },
+          "inset": true
+        }
+      ]
+    },
+    "2": {
+      "$type": "shadow",
+      "$description": "Floats over content: the composer, a message’s hover action.",
+      "$value": [
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [0, 0, 0],
+            "alpha": 0.04,
+            "hex": "#000000"
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 0,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 0,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 1,
             "unit": "px"
           },
           "inset": false
@@ -504,11 +541,11 @@
             "unit": "px"
           },
           "offsetY": {
-            "value": 1,
+            "value": 2,
             "unit": "px"
           },
           "blur": {
-            "value": 1,
+            "value": 8,
             "unit": "px"
           },
           "spread": {
@@ -516,12 +553,37 @@
             "unit": "px"
           },
           "inset": false
+        },
+        {
+          "color": {
+            "colorSpace": "srgb",
+            "components": [0, 0, 0],
+            "alpha": 0.024,
+            "hex": "#000000"
+          },
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 4,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 80,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 8,
+            "unit": "px"
+          },
+          "inset": false
         }
       ]
     },
-    "2": {
+    "3": {
       "$type": "shadow",
-      "$description": "Floats over content: the composer, a message’s hover action.",
+      "$description": "Above everything: popovers, search results, a floating sidebar.",
       "$value": [
         {
           "color": {
@@ -560,71 +622,15 @@
             "unit": "px"
           },
           "offsetY": {
-            "value": 4,
+            "value": 8,
             "unit": "px"
           },
           "blur": {
-            "value": 12,
+            "value": 16,
             "unit": "px"
           },
           "spread": {
             "value": -4,
-            "unit": "px"
-          },
-          "inset": false
-        }
-      ]
-    },
-    "3": {
-      "$type": "shadow",
-      "$description": "Above everything: popovers, search results, a floating sidebar.",
-      "$value": [
-        {
-          "color": {
-            "colorSpace": "srgb",
-            "components": [0, 0, 0],
-            "alpha": 0.12,
-            "hex": "#000000"
-          },
-          "offsetX": {
-            "value": 0,
-            "unit": "px"
-          },
-          "offsetY": {
-            "value": 0,
-            "unit": "px"
-          },
-          "blur": {
-            "value": 0,
-            "unit": "px"
-          },
-          "spread": {
-            "value": 0.5,
-            "unit": "px"
-          },
-          "inset": false
-        },
-        {
-          "color": {
-            "colorSpace": "srgb",
-            "components": [0, 0, 0],
-            "alpha": 0.2,
-            "hex": "#000000"
-          },
-          "offsetX": {
-            "value": 0,
-            "unit": "px"
-          },
-          "offsetY": {
-            "value": 12,
-            "unit": "px"
-          },
-          "blur": {
-            "value": 28,
-            "unit": "px"
-          },
-          "spread": {
-            "value": -8,
             "unit": "px"
           },
           "inset": false
@@ -654,16 +660,16 @@
             "unit": "px"
           },
           "spread": {
-            "value": 0.5,
+            "value": 1,
             "unit": "px"
           },
-          "inset": false
+          "inset": true
         },
         {
           "color": {
             "colorSpace": "srgb",
             "components": [0, 0, 0],
-            "alpha": 0.1,
+            "alpha": 0.06,
             "hex": "#000000"
           },
           "offsetX": {
@@ -675,11 +681,11 @@
             "unit": "px"
           },
           "blur": {
-            "value": 6,
+            "value": 8,
             "unit": "px"
           },
           "spread": {
-            "value": -2,
+            "value": 0,
             "unit": "px"
           },
           "inset": false

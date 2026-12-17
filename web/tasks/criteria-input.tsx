@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { composing } from '../shared/keys.js';
 import { PlusIcon } from '../shared/icons.js';
-import { usePhone } from '../shared/screen-size.js';
 
 /**
  * "Done when", written as the checklist it becomes: one condition per row,
@@ -9,7 +8,6 @@ import { usePhone } from '../shared/screen-size.js';
  */
 export function CriteriaInput({ initial }: { initial: string[] }) {
   const [rows, setRows] = useState(initial.length > 0 ? initial : ['']);
-  const phone = usePhone();
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
   const focus = useRef<number | null>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -80,10 +78,7 @@ export function CriteriaInput({ initial }: { initial: string[] }) {
           }}
         >
           <PlusIcon />
-          {/* Its name, read on a phone and heard everywhere. */}
-          <span className={phone ? undefined : 'visually-hidden'}>
-            添加完成标准
-          </span>
+          <span className="visually-hidden">添加完成标准</span>
         </button>
       </li>
     </ul>

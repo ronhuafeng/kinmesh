@@ -277,6 +277,16 @@ test('a week before T3’s sign-in ends anyone reconnects it from the Inbox; onc
   await expect(needs).toContainText('1');
   await expect(sign).toContainText(/T3 的登录将于\S+到期/);
   await expect(sign).toContainText('127.0.0.1:3773');
+  // The connections page says it on T3's sign-in row, with the same way
+  // to renew it right there.
+  await page.goto(hub.origin + '/?settings=connections');
+  const t3 = page.getByRole('region', { name: 'T3', exact: true });
+  await expect(t3).toContainText(/登录\s*\S+到期/);
+  await expect(
+    t3.getByRole('button', { name: '重新连接 T3', exact: true }),
+  ).toBeVisible();
+  await page.goto(hub.origin + '/');
+  await needs.click();
   // One click starts the same sign-in as connecting T3, to the same T3.
   let connecting = false;
   const asked: unknown[] = [];
@@ -360,7 +370,7 @@ test('a week before T3’s sign-in ends anyone reconnects it from the Inbox; onc
 
 /**
  * Proves the screen reader hears an Inbox row as the screen shows it, what
- * it asks and where, and the phone's Inbox tab with its count.
+ * it asks and where, and the phone's Inbox button with its count.
  */
 test('an Inbox row and the phone’s Inbox button are named as they are shown', async ({
   page,
@@ -414,7 +424,7 @@ test('an Inbox row and the phone’s Inbox button are named as they are shown', 
     .click();
   await expect(
     page
-      .getByRole('navigation', { name: '位置' })
-      .getByRole('button', { name: /^收件箱 \d+$/ }),
+      .getByRole('complementary', { name: '侧栏' })
+      .getByRole('button', { name: /^收件箱\s*\d+$/ }),
   ).toBeVisible();
 });

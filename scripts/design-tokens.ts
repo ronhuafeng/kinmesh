@@ -278,7 +278,6 @@ export interface Projection {
   readonly theme: {
     readonly paper: string;
     readonly darkPaper: string;
-    readonly primary: string;
   };
 }
 
@@ -288,7 +287,8 @@ function replaceOnce(source: string, pattern: RegExp, value: string): string {
   return source.replace(pattern, (_match, head: string) => `${head}${value}`);
 }
 
-/** The page's theme colours and the manifest's, from the same tokens. */
+/** The page's theme colours and the manifest's, from the same tokens: an
+ * installed app's title bar is the page's own colour. */
 export function projectHostColors(
   html: string,
   manifest: string,
@@ -311,7 +311,7 @@ export function projectHostColors(
         theme.paper,
       ),
       /("theme_color": ")#[0-9a-f]+(?=")/,
-      theme.primary,
+      theme.paper,
     ),
   };
 }
@@ -359,7 +359,6 @@ export async function projectDesignTokens(
     theme: {
       paper: hex(light, 'color.paper'),
       darkPaper: hex(dark, 'color.paper'),
-      primary: hex(light, 'color.primary'),
     },
   };
 }

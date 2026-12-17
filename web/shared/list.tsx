@@ -9,13 +9,21 @@ import { usePhone } from './screen-size.js';
  */
 export function Group({
   title,
+  objects = false,
   children,
 }: {
   title?: string;
+  /** Rows that are things (browsers, connections), held in a card;
+   * otherwise rows of settings, on the page between hairlines. */
+  objects?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section className="settings-group" aria-label={title}>
+    <section
+      className="settings-group"
+      data-objects={objects || undefined}
+      aria-label={title}
+    >
       {title && <h2 className="settings-group-title">{title}</h2>}
       {children}
     </section>
