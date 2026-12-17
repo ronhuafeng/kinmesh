@@ -58,6 +58,8 @@ export function workspaceReader(
   counted: () => void,
   /** Where an agent's Team MCP token is used, or null without Team MCP. */
   teamMcpUrl: string | null = null,
+  /** Agents' Codex homes carry lark-cli's settings. */
+  feishuForAgents = false,
 ) {
   /**
    * Snapshots read since the last change, by person and place: the streams
@@ -381,6 +383,7 @@ export function workspaceReader(
         observedAt: new Date(now).toISOString(),
         nativeT3Origin: t3Origin,
         teamMcpUrl,
+        feishuForAgents,
         firstUnread,
         reactions,
         pinned,

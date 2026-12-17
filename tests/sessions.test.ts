@@ -13,7 +13,7 @@ await test('a session ends when idle too long, and when too old even if used', a
   const f = await agentFixture();
   try {
     const start = Date.now();
-    const used = await f.store.sessions.open(f.owner.id, start);
+    const used = await f.store.sessions.open(f.owner.id, start, null);
     // Used every 15 minutes, it lives past the idle limit...
     let now = start;
     while (now < start + SESSION_IDLE_MS * 2) {
@@ -26,7 +26,7 @@ await test('a session ends when idle too long, and when too old even if used', a
       undefined,
     );
     // Left alone, it ends after the idle limit.
-    const idle = await f.store.sessions.open(f.owner.id, start);
+    const idle = await f.store.sessions.open(f.owner.id, start, null);
     assert.equal(
       await f.store.sessions.resolve(idle, start + SESSION_IDLE_MS - MINUTE),
       f.owner.id,
@@ -79,6 +79,20 @@ await test('signing out everywhere ends every session of yours', async () => {
     assert.equal(end.statusCode, 204);
     assert.equal((await me(f.cookies)).statusCode, 401);
     assert.equal((await me(other)).statusCode, 401);
+  } finally {
+    await f.dispose();
+  }
+});
+
+await test('a session is listed by what it signed in from, never its header', async () => {
+  const f = await agentFixture();
+  try {
+    const now = Date.now();
+    const token = await f.store.sessions.open(f.owner.id, now, 'Chrome · Mac');
+    const [listed] = (
+      await f.store.sessions.list(f.owner.id, token, now)
+    ).filter((s) => s.current);
+    assert.equal(listed?.device, 'Chrome · Mac');
   } finally {
     await f.dispose();
   }

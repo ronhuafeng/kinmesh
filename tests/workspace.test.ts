@@ -32,6 +32,7 @@ await test('protected workspace and AG-UI 1.0 snapshots carry no native or fabri
     const snapshot = WorkspaceSnapshot.parse(workspace.json<unknown>());
     assert.equal(snapshot.human.id, f.owner.id);
     assert.equal(snapshot.nativeT3Origin, null);
+    assert.equal(snapshot.feishuForAgents, false);
     assert.deepEqual(snapshot.joinedAgentIds, []);
     assert.equal(snapshot.agents[0]?.id, f.agent.id);
     const url = `/api/agui/${f.teamId}/${f.agent.id}`;

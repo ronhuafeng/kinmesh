@@ -117,6 +117,9 @@ export const sessions = pgTable(
     createdAt: millis('created_at').notNull(),
     lastSeenAt: millis('last_seen_at').notNull(),
     revokedAt: millis('revoked_at'),
+    /** What the person recognises it by, as "Chrome · Mac"; never the
+     * User-Agent itself. Null when that named neither. */
+    device: text('device'),
   },
   (t) => [index('session_human').on(t.humanId)],
 );
