@@ -775,6 +775,9 @@ await test('context is bounded, source-attributed, preserves topic/task/memory r
     );
     assert.equal(context.memoryLocation, profileInput.memoryLocation);
     assert.equal(context.task.truncated, true);
+    // The task is the agent's, but Kinmesh wrote it no Team MCP credential:
+    // it is not told to deliver through tools it doesn't have.
+    assert.equal(context.task.yours, false);
     assert.ok(JSON.stringify(context).length < 10000);
     await freeze(f, c);
     const old = (await f.inbox.get(c.id)).launch;
