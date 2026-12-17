@@ -8,6 +8,7 @@ import { Views } from './views.js';
 import { useNavigation, useScreen } from './contexts.js';
 import { PlaceLink } from '../shared/place-link.js';
 import { hrefsOf } from './place-hrefs.js';
+import { Connection } from './connection.js';
 
 /**
  * The main area: the header with the way back, the views and the
@@ -174,17 +175,7 @@ export function MainArea() {
                   by itself. A refresh asked for, or a slow one, says so,
                   inside a region that is always there, so it is heard. */}
               <div role="status">
-                {(stale || refreshing) && (
-                  <div
-                    className="connection"
-                    data-stale={stale ? 'true' : undefined}
-                  >
-                    <span className="connection-dot" aria-hidden="true" />
-                    <span className="connection-text">
-                      {stale ? '连不上 Kinmesh' : '正在刷新…'}
-                    </span>
-                  </div>
-                )}
+                <Connection stale={stale} refreshing={refreshing} />
               </div>
             </div>
           </header>

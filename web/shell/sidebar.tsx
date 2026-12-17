@@ -9,6 +9,7 @@ import { ChannelList } from './channel-list.js';
 import { PeopleList } from './people-list.js';
 import { useNavigation, useScreen, useActions } from './contexts.js';
 import { hrefsOf } from './place-hrefs.js';
+import { Connection } from './connection.js';
 import { readProjectsAhead } from '../projects/t3-read.js';
 import { useEffect } from 'react';
 
@@ -34,6 +35,8 @@ export function Sidebar() {
     inSettings,
     settingsSection,
     waiting,
+    stale,
+    refreshing,
   } = useScreen();
   const { signOut, notify, commands, remote } = useActions();
   // 项目 opens with its projects: they are read as the workspace opens.
@@ -132,6 +135,12 @@ export function Sidebar() {
           >
             {teamName}
           </SidebarSearch>
+          {/* A phone's Home has no bar of its own: what is under way
+              with the hub hangs under the team's row, as it does under a
+              channel's bar, so nothing under it moves. */}
+          <div role="status" className="home-connection">
+            {phone && <Connection stale={stale} refreshing={refreshing} />}
+          </div>
           {places}
           <ChannelList />
           <PeopleList />
