@@ -890,10 +890,14 @@ textarea {
     padding: var(--space-8) var(--gutter);
     background: var(--paper);
   }
+  /* A scroller clips both ways: it reaches over the pills' touch area so a
+   * finger's taps around them still land. */
   .conversation-body > .topic-bar .topic-pills {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
+    margin-block: calc(-1 * var(--space-8));
+    padding-block: var(--space-8);
   }
   .conversation-body > .topic-bar .topic-pills > * {
     flex: none;

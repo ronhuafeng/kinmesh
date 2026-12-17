@@ -426,7 +426,9 @@ test('a settings page is the same rows on a phone as on a desk', async ({
 }) => {
   await signIn(page, hub);
   await openSettings(page, '连接');
-  const row = page.getByRole('region', { name: 'T3' }).getByText('运行方式');
+  const row = page
+    .getByRole('region', { name: 'T3' })
+    .getByText('地址', { exact: true });
   const drawn = () =>
     row.evaluate((el) => {
       const group = el.closest('section');
