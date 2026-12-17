@@ -211,7 +211,8 @@ export function AccountMenu({
             icon={<SettingsIcons.settings size={16} />}
             shortcut="⌘,"
             onSelect={() => {
-              onSettings('notifications');
+              // As ⌘, does.
+              onSettings('');
             }}
           >
             设置

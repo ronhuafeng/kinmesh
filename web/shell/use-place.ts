@@ -4,6 +4,7 @@ import type { BoardFilter } from '../shared/board-filter.js';
 import { blankDraft, keepDraft, type TaskDraft } from '../shared/task-draft.js';
 import { forgetReadings } from '../chat/reading.js';
 import { isPhone } from '../shared/screen-size.js';
+import { FIRST } from '../settings/sections.js';
 import {
   readRoute,
   routeUrl,
@@ -218,9 +219,13 @@ export function usePlace() {
     });
   };
   /** Settings at a section; on a phone '' is the map. Esc comes back here. */
+  /** Settings as a whole ('') is a phone's list of them, a desk's first. */
   const openSettings = (section: string) => {
     setDraft(null);
-    setFocus({ kind: 'settings', section });
+    setFocus({
+      kind: 'settings',
+      section: section === '' && !isPhone() ? FIRST.personal : section,
+    });
   };
   /** An agent opens as its own page; Esc returns to the tab it came from. */
   const openAgent = (id: string) => {
