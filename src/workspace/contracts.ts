@@ -99,6 +99,11 @@ export const WorkspaceSnapshot = z.strictObject({
   /** Where an agent's Team MCP token is used; null where Team MCP isn't served. */
   teamMcpUrl: z.url().nullable(),
   /**
+   * The agents Kinmesh runs may use Feishu as the person who asked: their
+   * Codex homes carry lark-cli's settings.
+   */
+  feishuForAgents: z.boolean(),
+  /**
    * In what is open (the channel, or its topic), the first message someone
    * else wrote after your read position; null when nothing is unread there.
    */

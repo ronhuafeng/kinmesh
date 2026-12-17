@@ -281,6 +281,13 @@
       "when": 1797249905681,
       "tag": "0039_feishu_authorization_rounds",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797488128706,
+      "tag": "0040_session_device",
+      "breakpoints": true
     }
   ]
 }

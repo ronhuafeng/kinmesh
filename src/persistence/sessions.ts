@@ -17,7 +17,7 @@ import {
 export function sessionRepository(d: Database) {
   const { q } = d;
   return {
-    async open(humanId: HumanId, now: number) {
+    async open(humanId: HumanId, now: number, device: string | null) {
       const token = randomBytes(32).toString('base64url');
       await q()
         .insert(tables.sessions)
@@ -26,6 +26,7 @@ export function sessionRepository(d: Database) {
           humanId,
           createdAt: now,
           lastSeenAt: now,
+          device,
         });
       return token;
     },
@@ -63,7 +64,8 @@ export function sessionRepository(d: Database) {
     /**
      * A person's sessions that still let them in, newest use first,
      * each named by a short id made from its stored hash (never the
-     * token or the hash itself), and whether it is the one asking.
+     * token or the hash itself), what it is (as "Chrome · Mac"), and
+     * whether it is the one asking.
      */
     async list(humanId: HumanId, token: unknown, now: number) {
       const rows = await q()
@@ -84,6 +86,7 @@ export function sessionRepository(d: Database) {
         .map((row) => ({
           id: digest(row.tokenHash).slice(0, 16),
           current: row.tokenHash === current,
+          device: row.device,
           createdAt: new Date(row.createdAt).toISOString(),
           lastSeenAt: new Date(row.lastSeenAt).toISOString(),
         }));

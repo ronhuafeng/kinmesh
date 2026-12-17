@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { deviceName } from '../domain/device.js';
 import { z } from 'zod';
 import type { Store } from '../persistence/store.js';
 import type { Config } from './config.js';
@@ -243,7 +244,11 @@ export function registerLogin(
     request.session.regenerate();
     request.session.set(
       'session',
-      await store.sessions.open(human.id, Date.now()),
+      await store.sessions.open(
+        human.id,
+        Date.now(),
+        deviceName(request.headers['user-agent']),
+      ),
     );
     // Back to the place the sign-in began from, such as a card's link.
     return reply.redirect(next.success ? next.data : '/');

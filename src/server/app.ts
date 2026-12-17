@@ -172,6 +172,7 @@ export async function createApp(
     changes,
     metrics.workspaceRead,
     config.teamMcpUrl,
+    config.space !== null && config.larkProxy !== null,
   );
   registerWorkspace(app, reader);
   registerAgui(app, reader);
