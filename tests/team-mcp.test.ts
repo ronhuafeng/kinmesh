@@ -607,6 +607,15 @@ await test('Team configuration rejects non-TLS external origins and malformed co
     ...storeEnv(),
   };
   assert.equal(teamConfig(database).port, 3001);
+  // Loopback unless a deployment names an address; never a name.
+  assert.equal(teamConfig(database).host, '127.0.0.1');
+  assert.equal(
+    teamConfig({ ...database, KINMESH_TEAM_MCP_HOST: '0.0.0.0' }).host,
+    '0.0.0.0',
+  );
+  assert.throws(() =>
+    teamConfig({ ...database, KINMESH_TEAM_MCP_HOST: 'team-mcp' }),
+  );
   assert.throws(() => teamConfig({}));
   for (const origin of [
     'http://example.com',

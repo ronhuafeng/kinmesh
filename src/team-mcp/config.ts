@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { z } from 'zod';
 import { DatabaseUrl } from '../persistence/database.js';
 import { storeConfig } from '../persistence/attachment-store.js';
@@ -10,6 +11,15 @@ const Environment = z.object({
     .max(65535)
     .default(3001),
   KINMESH_TEAM_MCP_ORIGIN: z.url().optional(),
+  /**
+   * The address it listens on: loopback, unless a container's network
+   * policy admits only the proxy in front of it.
+   */
+  KINMESH_TEAM_MCP_HOST: z
+    .string()
+    .trim()
+    .refine((value) => isIP(value) !== 0)
+    .default('127.0.0.1'),
   /** The hub's origin, as the hub itself reads it. */
   KINMESH_ORIGIN: z.url().default('http://127.0.0.1:3000'),
   KINMESH_TEAM_MCP_CONCURRENCY: z.coerce
@@ -32,6 +42,7 @@ export function teamConfig(env: NodeJS.ProcessEnv) {
     database: data.KINMESH_DATABASE_URL,
     files: storeConfig(env),
     port: data.KINMESH_TEAM_MCP_PORT,
+    host: data.KINMESH_TEAM_MCP_HOST,
     origin: origin.origin,
     hosts: [new URL(local).host, origin.host],
     concurrency: data.KINMESH_TEAM_MCP_CONCURRENCY,

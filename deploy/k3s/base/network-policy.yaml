@@ -34,11 +34,12 @@ spec:
   ingress:
     - from:
         - podSelector: { matchLabels: { app: hub } }
+        - podSelector: { matchLabels: { app: team-mcp } }
         - podSelector: { matchLabels: { app: postgres-backup } }
       ports: [{ port: 5432, protocol: TCP }]
 ---
-# The store: browsers by the ingress controller, and the hub (with its Inbox
-# worker).
+# The store: browsers by the ingress controller, the hub (with its Inbox
+# worker) and Team MCP.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -52,4 +53,21 @@ spec:
             { matchLabels: { kubernetes.io/metadata.name: 'kube-system' } }
           podSelector: { matchLabels: { app.kubernetes.io/name: 'traefik' } }
         - podSelector: { matchLabels: { app: hub } }
+        - podSelector: { matchLabels: { app: team-mcp } }
       ports: [{ port: 9000, protocol: TCP }]
+---
+# Team MCP listens on its pod's address: agents come by the ingress controller
+# alone, as they come to the hub.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: team-mcp
+spec:
+  podSelector: { matchLabels: { app: team-mcp } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            { matchLabels: { kubernetes.io/metadata.name: 'kube-system' } }
+          podSelector: { matchLabels: { app.kubernetes.io/name: 'traefik' } }
+      ports: [{ port: 3001, protocol: TCP }]
