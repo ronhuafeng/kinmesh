@@ -73,6 +73,8 @@ await test('a task change carries the task, who changed it and what they did', (
         status: 'in-progress',
         criteria: ['Square', 'Two colours'],
         truncated: false,
+        reviewer: null,
+        yours: false,
       },
     },
     'Helper',
@@ -82,6 +84,43 @@ await test('a task change carries the task, who changed it and what they did', (
     prompt,
     `<task id="${taskId}" status="in-progress" change="handoff" by="wangwu" title="Draw the logo">\nAn SVG logo.\nAcceptance criteria:\n- Square\n- Two colours\n</task>`,
   );
+});
+
+/**
+ * Proves the agent working on a task is told who reviews it and how a
+ * change reaches a repository, so nobody writes either into the task; an
+ * agent told of a task that is not its own is not.
+ */
+await test('the agent working on a task is told its reviewer and how to deliver a change', () => {
+  const task = {
+    id: TaskId.parse(randomUUID()),
+    change: 'create',
+    title: 'Add truncate',
+    description: 'In src/strings.js.',
+    status: 'in-progress',
+    criteria: ['Tested'],
+    truncated: false,
+    reviewer: 'Zhang <Feng>',
+    yours: true,
+  };
+  const prompt = wakePrompt(
+    { ...context, message: null, task },
+    'Helper',
+    false,
+  );
+  assert.match(prompt, / reviewer="Zhang &lt;Feng&gt;" /);
+  assert.match(
+    prompt,
+    /<\/task>\nThis task is yours\. .*team_task_repositories.*team_task_read_repository.*team_task_open_pull_request.*team_task_request_review/,
+  );
+  assert.match(prompt, /never through local git or a personal GitHub tool\.$/);
+  const notYours = wakePrompt(
+    { ...context, message: null, task: { ...task, yours: false } },
+    'Helper',
+    false,
+  );
+  assert.doesNotMatch(notYours, /This task is yours/);
+  assert.match(notYours, /<\/task>$/);
 });
 
 await test('a topic conversation names its topic once, in the first turn', () => {

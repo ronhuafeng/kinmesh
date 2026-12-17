@@ -4,7 +4,11 @@ import {
   PULL_REQUEST_CHANGE_BYTES,
   TaskPullRequestView,
 } from '../domain/pull-requests.js';
-import { RepositoryContent, RepositoryRead } from '../domain/repository.js';
+import {
+  RepositoryContent,
+  RepositoryRead,
+  TaskRepositories,
+} from '../domain/repository.js';
 import { hubRequest } from './hub.js';
 import { z } from 'zod';
 import { ChannelId, TaskId } from '../domain/contracts.js';
@@ -361,6 +365,20 @@ export function teamServer(
         authorization,
         `/api/teams/${p.teamId}/channels/${channelId}/tasks/${taskId}/open-pull-request`,
         data,
+      ),
+  );
+  register(
+    'team_task_repositories',
+    `List the repositories Kinmesh's GitHub app reaches, for a task you are working on: the one it changes is among them (the task or its channel may name it; if none clearly fits, ask in the channel). Then read it with team_task_read_repository. A refusal's reason says what to change: github-not-connected (ask a person to connect GitHub).`,
+    task,
+    TaskRepositories,
+    true,
+    (p, { channelId, taskId }) =>
+      hubRequest(
+        hub,
+        authorization,
+        `/api/teams/${p.teamId}/channels/${channelId}/tasks/${taskId}/repositories`,
+        {},
       ),
   );
   register(

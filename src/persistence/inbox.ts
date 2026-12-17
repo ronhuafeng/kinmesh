@@ -26,7 +26,12 @@ import { dbNow, type Database } from './database.js';
 import type { Principal } from '../domain/agents.js';
 import { DomainError } from '../domain/errors.js';
 import { AgentId, ChannelId, HumanId, TeamId } from '../domain/contracts.js';
-import { MessageId, OutboxFact, memberKey } from '../domain/communication.js';
+import {
+  MessageId,
+  OutboxFact,
+  memberKey,
+  type Member,
+} from '../domain/communication.js';
 import {
   Claim,
   Delivery,
@@ -144,22 +149,29 @@ export function inboxRepository(
   }
   /** A person or agent by the name the workspace shows. */
   async function authorName(author: z.infer<typeof OutboxFact>['author']) {
-    const row =
+    return memberName(
       author.kind === 'human'
+        ? { kind: 'human', id: author.humanId }
+        : { kind: 'agent', id: author.agentId },
+    );
+  }
+  async function memberName(member: Member) {
+    const row =
+      member.kind === 'human'
         ? (
             await q()
               .select({
                 name: sql<string>`coalesce(${s.humans.name}, ${s.humans.username})`,
               })
               .from(s.humans)
-              .where(eq(s.humans.id, author.humanId))
+              .where(eq(s.humans.id, member.id))
               .limit(1)
           )[0]
         : (
             await q()
               .select({ name: s.agents.name })
               .from(s.agents)
-              .where(eq(s.agents.id, author.agentId))
+              .where(eq(s.agents.id, member.id))
               .limit(1)
           )[0];
     return row?.name ?? 'someone';
@@ -457,6 +469,13 @@ export function inboxRepository(
                       task.description.length > 2000 ||
                       task.criteria.length > 5 ||
                       task.criteria.some((v) => v.length > 200),
+                    reviewer:
+                      task.state.reviewer === null
+                        ? null
+                        : await memberName(task.state.reviewer),
+                    yours:
+                      task.state.owner?.kind === 'agent' &&
+                      task.state.owner.id === c.agentId,
                   },
             memoryLocation: profile.memoryLocation,
           }),
