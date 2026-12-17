@@ -20,6 +20,7 @@ resources:
   - postgres-backup.yaml
   - silo.yaml
   - hub.yaml
+  - team-mcp.yaml
   - t3.yaml
   - t3-hub-session.yaml
   - t3-space.yaml

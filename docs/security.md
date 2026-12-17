@@ -111,7 +111,7 @@ What this does not protect: anything that runs as T3's user (any agent, or a thr
 
 ## Team MCP
 
-The Team MCP listener binds `127.0.0.1` only. Plain-HTTP clients must use `http://127.0.0.1:<port>/mcp`; remote clients use a same-host HTTPS reverse proxy with `KINMESH_TEAM_MCP_ORIGIN`. Host must match the configured origin or the exact loopback host; an `Origin`, when present, must match exactly. Limits: 2 MiB bodies (each tool's input keeps its own limits; only a pull request's change is that large), 600 requests/minute per connected IP (proxied clients share one bucket), 10-second request and connection timeouts, 16 requests in progress by default (1–64; overload is 503) and 128 connections. Results are not cacheable. Bearer authentication only; no cookies, no sessions, no OAuth.
+The Team MCP listener binds `127.0.0.1` unless `KINMESH_TEAM_MCP_HOST` names another address, which a deployment does only where a network policy admits nothing but its HTTPS proxy ([on Kubernetes](operations.md#on-kubernetes)). Plain-HTTP clients must use `http://127.0.0.1:<port>/mcp`; remote clients use that HTTPS proxy with `KINMESH_TEAM_MCP_ORIGIN`. Host must match the configured origin or the exact loopback host; an `Origin`, when present, must match exactly. Limits: 2 MiB bodies (each tool's input keeps its own limits; only a pull request's change is that large), 600 requests/minute per connected IP (proxied clients share one bucket), 10-second request and connection timeouts, 16 requests in progress by default (1–64; overload is 503) and 128 connections. Results are not cacheable. Bearer authentication only; no cookies, no sessions, no OAuth.
 
 ## Team content and agent prompts
 

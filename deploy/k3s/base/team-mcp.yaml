@@ -1,0 +1,90 @@
+# Team MCP: the agents' tools in the team, beside the hub on its database and
+# file store. Agents in T3 reach it as they reach the hub, by the public
+# origin: its /mcp is routed here (hub.yaml's Ingress), and only the ingress
+# controller may connect (network-policy.yaml). What only the hub may do,
+# such as opening a pull request with the GitHub app's key, it asks the hub
+# for by that origin too.
+apiVersion: v1
+kind: Service
+metadata:
+  name: team-mcp
+spec:
+  selector: { app: team-mcp }
+  ports: [{ port: 3001 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: team-mcp
+spec:
+  # It keeps no state: a new one serves before the old one goes.
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 }
+  selector: { matchLabels: { app: team-mcp } }
+  template:
+    metadata:
+      labels: { app: team-mcp }
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: team-mcp
+          image: ghcr.io/ronhuafeng/kinmesh
+          command: [node, dist/src/team-mcp/main.js]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          env:
+            - name: KINMESH_S3_ACCESS_KEY_ID
+              valueFrom:
+                {
+                  secretKeyRef:
+                    { name: kinmesh, key: KINMESH_S3_ACCESS_KEY_ID },
+                }
+            - name: KINMESH_S3_SECRET_ACCESS_KEY
+              valueFrom:
+                {
+                  secretKeyRef:
+                    { name: kinmesh, key: KINMESH_S3_SECRET_ACCESS_KEY },
+                }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                { secretKeyRef: { name: kinmesh, key: POSTGRES_PASSWORD } }
+            - name: KINMESH_DATABASE_URL
+              value: postgres://kinmesh:$(POSTGRES_PASSWORD)@postgres:5432/kinmesh
+            - name: KINMESH_ORIGIN
+              valueFrom:
+                {
+                  configMapKeyRef:
+                    { name: kinmesh-config, key: KINMESH_ORIGIN },
+                }
+            # Served under the hub's origin; the Host it is asked by must be
+            # that origin's.
+            - { name: KINMESH_TEAM_MCP_ORIGIN, value: $(KINMESH_ORIGIN) }
+            - { name: KINMESH_TEAM_MCP_HOST, value: 0.0.0.0 }
+            - { name: KINMESH_TEAM_MCP_PORT, value: '3001' }
+            - { name: KINMESH_S3_ENDPOINT, value: http://silo:9000 }
+          ports: [{ containerPort: 3001 }]
+          # Asked by any other Host it refuses, so it is probed by its port.
+          readinessProbe:
+            tcpSocket: { port: 3001 }
+            periodSeconds: 5
+          # Its migrations first, as the hub's.
+          startupProbe:
+            tcpSocket: { port: 3001 }
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            tcpSocket: { port: 3001 }
+            periodSeconds: 10
+            failureThreshold: 6
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits: { memory: 1Gi }

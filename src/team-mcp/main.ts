@@ -11,12 +11,12 @@ try {
       void app.close();
     });
   try {
-    await app.listen({ host: '127.0.0.1', port: config.port });
+    await app.listen({ host: config.host, port: config.port });
   } catch (error) {
     await app.close();
     throw new Error('Listener unavailable', { cause: error });
   }
-  console.info('Kinmesh Team MCP ready on configured loopback port.');
+  console.info('Kinmesh Team MCP ready on its configured address.');
 } catch (error) {
   console.error(
     'Team MCP startup failed. Check private configuration and listener availability.',

@@ -1,5 +1,5 @@
 # Puts the deployment's values where Kubernetes cannot read a ConfigMap at run
-# time: which images run, the Ingresses' hosts (from the origins) and the
+# time: which images run (the hub's also runs Team MCP), the Ingresses' hosts (from the origins) and the
 # Kubernetes API server T3's NetworkPolicy lets it reach. T3's Feishu forwarder
 # gets the hub's origin as a value, never by naming the hashed kinmesh-config,
 # so only a change of that origin changes T3's pod. Every overlay includes it
@@ -11,6 +11,8 @@ replacements:
       { kind: ConfigMap, name: kinmesh-config, fieldPath: data.KINMESH_IMAGE }
     targets:
       - select: { kind: Deployment, name: hub }
+        fieldPaths: [spec.template.spec.containers.*.image]
+      - select: { kind: Deployment, name: team-mcp }
         fieldPaths: [spec.template.spec.containers.*.image]
   - source:
       {
