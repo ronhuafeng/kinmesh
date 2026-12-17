@@ -185,8 +185,10 @@ spec:
             pathType: Prefix
             backend:
               service: { name: silo, port: { number: 9000 } }
-          # Agents' Team MCP (team-mcp.yaml); the hub serves no /mcp.
+          # Agents' Team MCP (team-mcp.yaml); the hub serves no /mcp. A
+          # prefix: Traefik ranks routes by the length of their rule, and an
+          # exact /mcp ranks below the hub's prefix /.
           - path: /mcp
-            pathType: Exact
+            pathType: Prefix
             backend:
               service: { name: team-mcp, port: { number: 3001 } }
