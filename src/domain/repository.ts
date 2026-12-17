@@ -48,3 +48,12 @@ export const RepositoryContent = z.discriminatedUnion('kind', [
   }),
 ]);
 export type RepositoryContent = z.infer<typeof RepositoryContent>;
+/**
+ * The repositories the team's GitHub app reaches, as the agent working on
+ * a task finds the one it changes; `more` when there are past 100.
+ */
+export const TaskRepositories = z.strictObject({
+  repositories: z.array(Repository).max(100),
+  more: z.boolean(),
+});
+export type TaskRepositories = z.infer<typeof TaskRepositories>;

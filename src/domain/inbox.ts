@@ -179,6 +179,10 @@ export const SourceContext = z.strictObject({
       status: z.string().max(40),
       criteria: z.array(z.string().max(200)).max(5),
       truncated: z.boolean(),
+      /** Who reviews it, by name; null while nobody does. */
+      reviewer: z.string().max(160).nullable().default(null),
+      /** It is with the agent being told: the agent works on it. */
+      yours: z.boolean().default(false),
     })
     .nullable(),
   memoryLocation: z.string().max(1024).nullable(),
@@ -263,6 +267,13 @@ function files(
           .join('\n');
 }
 /**
+ * How the agent working on a task changes code, so nobody has to write it
+ * into the task: Kinmesh's GitHub app finds, reads and opens the pull
+ * request, which is linked to the task; review is asked for with proof.
+ */
+const DELIVERY =
+  'This task is yours. When it changes a repository: find the repository with team_task_repositories, read it with team_task_read_repository, and open your change with team_task_open_pull_request, which links the pull request to this task; then ask for review with team_task_request_review, giving proof for each criterion. Changes reach a repository only this way, never through local git or a personal GitHub tool.';
+/**
  * What the agent is told, as plain marked-up text. The first turn of a
  * conversation says who the agent is, where (the channel, and the topic the
  * conversation belongs to) and the rules; every turn carries the event
@@ -286,6 +297,9 @@ export function wakePrompt(
       `<task id="${task.id}" status="${attribute(task.status)}"` +
         (task.change === null ? '' : ` change="${attribute(task.change)}"`) +
         (context.message === null ? ` by="${attribute(context.author)}"` : '') +
+        (task.reviewer === null
+          ? ''
+          : ` reviewer="${attribute(task.reviewer)}"`) +
         ` title="${attribute(task.title)}">\n` +
         text(task.description) +
         (task.criteria.length
@@ -293,7 +307,8 @@ export function wakePrompt(
             task.criteria.map((c) => '- ' + text(c)).join('\n')
           : '') +
         shortened(task.truncated) +
-        '\n</task>',
+        '\n</task>' +
+        (task.yours ? '\n' + DELIVERY : ''),
     context.message &&
       `<message from="${attribute(context.author)}">\n` +
         text(context.message.body) +
