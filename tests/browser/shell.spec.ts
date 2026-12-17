@@ -270,21 +270,22 @@ test('real workspace onboarding, mentions and reconnect on a phone', async ({
   await page.reload();
   await expect(page.getByText(sent, { exact: true })).toBeVisible();
   expect(await page.locator('.messages img').count()).toBe(0);
-  // Healthy is silent. Out of reach is said in the top bar with nothing to
-  // press, nothing in it speaks HTTP, and nothing under the bar moves.
+  // Healthy is silent. A phone searches from Home, so a refresh asked for
+  // there is answered there: out of reach is said under the team's row
+  // with nothing to press, nothing in it speaks HTTP, and nothing under it
+  // moves.
   await expectHealthy(page);
-  const contentTop = () =>
-    page
-      .locator('.view-content')
-      .evaluate((el) => el.getBoundingClientRect().top);
-  const before = await contentTop();
+  await page.getByRole('button', { name: '返回', exact: true }).click();
+  const channels = home.getByRole('navigation', { name: '频道' });
+  const listTop = () =>
+    channels.evaluate((el) => el.getBoundingClientRect().top);
+  const before = await listTop();
   await context.setOffline(true);
   await refreshNow(page);
-  await expect(outOfReach(page)).toBeVisible();
-  await expect(page.locator('.workspace-header')).toContainText(
-    '连不上 Kinmesh',
-  );
-  expect(await contentTop()).toBe(before);
+  await expect(
+    home.getByRole('status').filter({ hasText: '连不上 Kinmesh' }),
+  ).toBeVisible();
+  expect(await listTop()).toBe(before);
   await expect(
     page.getByRole('button', { name: /重新连接|再试一次|重试/ }),
   ).toHaveCount(0);
@@ -294,6 +295,7 @@ test('real workspace onboarding, mentions and reconnect on a phone', async ({
   // Coming back online reconnects by itself.
   await context.setOffline(false);
   await expectHealthy(page);
+  await channels.getByRole('link', { name: 'design', exact: true }).click();
   await expect(page.getByText(sent, { exact: true })).toBeVisible();
   expect(
     await page.evaluate(

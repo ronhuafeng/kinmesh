@@ -3315,6 +3315,10 @@ button.icon-button.confirm:disabled {
 .team-name[data-long] {
   font-size: var(--text-body);
 }
+/* Home's word on the hub takes no room in the sidebar's column. */
+.home-connection {
+  position: absolute;
+}
 /* Beside a wide screen's sidebar the name shares its row with search: a
  * magnifier on the channels' "+" edge. Searching, the field grows from it
  * over the whole row, its text on the name's edge, and the results hang
@@ -5333,10 +5337,21 @@ button.open-row:hover:not(:disabled) {
     background: var(--paper);
   }
   .sidebar {
-    position: static;
+    position: relative;
     height: auto;
     min-height: 100dvh;
     border-right: 0;
+  }
+  /* Out of reach on Home hangs under the team's row, at its end, over the
+   * list, as it does under a channel's bar. */
+  .home-connection {
+    top: calc(var(--space-16) + 2.25rem + var(--space-8));
+    right: var(--gutter);
+    z-index: 2;
+  }
+  .home-connection .connection {
+    box-shadow: var(--elev-2);
+    background: var(--surface);
   }
   /* One gutter for every screen of a phone, Home's included: text stands
    * 20 from the screen's edges, a card 16, and what is in a card 16 inside
