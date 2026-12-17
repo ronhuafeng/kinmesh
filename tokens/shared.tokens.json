@@ -61,7 +61,7 @@
     "title": {
       "$type": "dimension",
       "$value": {
-        "value": 1.375,
+        "value": 1.5,
         "unit": "rem"
       },
       "$description": "A page's or a section's title, and # and ## in what is read."
@@ -85,15 +85,15 @@
     "secondary": {
       "$type": "dimension",
       "$value": {
-        "value": 0.9375,
+        "value": 0.875,
         "unit": "rem"
       },
-      "$description": "Controls, buttons, tables and what explains a row."
+      "$description": "Controls, rows, menus and the sidebar on a desk; what explains a row."
     },
     "caption": {
       "$type": "dimension",
       "$value": {
-        "value": 0.8125,
+        "value": 0.75,
         "unit": "rem"
       },
       "$description": "Times, dates, counts and a group's heading."
@@ -132,8 +132,8 @@
     },
     "strong": {
       "$type": "fontWeight",
-      "$value": 600,
-      "$description": "Titles, names, a row's title, a heading in what is read."
+      "$value": 500,
+      "$description": "Names, a row’s title, a group’s heading, a button’s label."
     },
     "display": {
       "$type": "fontWeight",
@@ -160,7 +160,7 @@
       "$value": {
         "fontFamily": "{font.sans}",
         "fontSize": "{text.title}",
-        "fontWeight": "{weight.strong}",
+        "fontWeight": "{weight.regular}",
         "lineHeight": "{leading.tight}",
         "letterSpacing": {
           "value": 0,
@@ -248,47 +248,40 @@
     }
   },
   "rounded": {
-    "none": {
-      "$type": "dimension",
-      "$value": {
-        "value": 0,
-        "unit": "px"
-      }
-    },
     "sm": {
-      "$type": "dimension",
-      "$value": {
-        "value": 4,
-        "unit": "px"
-      }
-    },
-    "md": {
       "$type": "dimension",
       "$value": {
         "value": 6,
         "unit": "px"
       }
     },
-    "lg": {
+    "md": {
       "$type": "dimension",
       "$value": {
         "value": 8,
         "unit": "px"
       }
     },
-    "xl": {
-      "$description": "A phone: a block in what is read, a field held under the thumb.",
+    "lg": {
       "$type": "dimension",
       "$value": {
-        "value": 14,
+        "value": 16,
+        "unit": "px"
+      }
+    },
+    "xl": {
+      "$description": "A card that holds objects; a phone’s block in what is read.",
+      "$type": "dimension",
+      "$value": {
+        "value": 20,
         "unit": "px"
       }
     },
     "xxl": {
-      "$description": "A phone: what holds others, a group of rows, what was asked.",
+      "$description": "The composer, and a phone’s group of rows.",
       "$type": "dimension",
       "$value": {
-        "value": 22,
+        "value": 26,
         "unit": "px"
       }
     },
@@ -370,7 +363,7 @@
     "row": {
       "$type": "dimension",
       "$value": {
-        "value": 40,
+        "value": 36,
         "unit": "px"
       }
     },
@@ -386,14 +379,14 @@
     "reading": {
       "$type": "dimension",
       "$value": {
-        "value": 45,
+        "value": 48,
         "unit": "rem"
       }
     },
     "conversation": {
       "$type": "dimension",
       "$value": {
-        "value": 60,
+        "value": 48,
         "unit": "rem"
       }
     }
@@ -448,7 +441,7 @@
   "easing": {
     "out": {
       "$type": "cubicBezier",
-      "$value": [0.2, 0.8, 0.2, 1]
+      "$value": [0.19, 1, 0.22, 1]
     },
     "spring": {
       "$type": "cubicBezier",

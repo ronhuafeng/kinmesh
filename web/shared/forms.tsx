@@ -93,6 +93,7 @@ export function ActionForm({
   icon,
   ready = true,
   handOff,
+  secondary = false,
 }: {
   title: string;
   /** A function path lets one form route each submit button to its own endpoint. */
@@ -122,6 +123,8 @@ export function ActionForm({
    * clears it. While the workspace is paused nothing is handed on.
    */
   handOff?: (path: string, body: Record<string, unknown>) => void;
+  /** A row's own action on a thing: the grey button, not the black one. */
+  secondary?: boolean;
 }) {
   const action = useAction();
   const formRef = useRef<HTMLFormElement>(null);
@@ -195,6 +198,7 @@ export function ActionForm({
           ) : (
             <button
               type="submit"
+              className={secondary ? 'secondary' : undefined}
               aria-label={submitName}
               title={submitName}
               disabled={action.disabled || action.busy}

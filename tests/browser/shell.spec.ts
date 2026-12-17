@@ -199,31 +199,25 @@ test('real workspace onboarding, mentions and reconnect on a phone', async ({
   await page.getByRole('button', { name: '# design', exact: true }).click();
   await expect(channelPage).toBeVisible();
   await page.getByRole('button', { name: '返回', exact: true }).click();
-  // Back again leads Home: the channels as conversations, and no gallery.
-  // What waits on you, search and what is about you float at its foot.
+  // Back again leads Home, which is the sidebar a desk shows: the team and
+  // search, what waits on you, the channels, and you at its foot.
   await page.getByRole('button', { name: '返回', exact: true }).click();
-  const places = page.getByRole('navigation', { name: '位置' });
-  await expect(places.getByRole('button', { name: /^收件箱/ })).toBeVisible();
+  const home = page.getByRole('complementary', { name: '侧栏' });
+  await expect(home.getByRole('button', { name: /^收件箱/ })).toBeVisible();
   await expect(
-    page.getByRole('region', { name: '成员', exact: true }),
-  ).toHaveCount(0);
-  // Search has the screen: the field waits at its foot, ready to type in,
-  // under a bar that leads back, and Esc goes back too.
-  await places.getByRole('button', { name: '搜索', exact: true }).click();
+    home.getByRole('navigation', { name: '频道' }).getByRole('link', {
+      name: 'design',
+      exact: true,
+    }),
+  ).toBeVisible();
+  // Search opens in place, ready to type in, and Esc closes it.
+  await home.getByRole('button', { name: '搜索', exact: true }).click();
   const search = page.getByRole('combobox', { name: /搜索/ });
-  await expect(search).toBeFocused();
-  await expect(places).toBeHidden();
-  const field = await search.boundingBox();
-  expect(field && field.y + field.height <= 1000).toBe(true);
-  expect(field && 1000 - (field.y + field.height) < 24).toBe(true);
-  await page.getByRole('button', { name: '返回', exact: true }).click();
-  await expect(search).toBeHidden();
-  await places.getByRole('button', { name: '搜索', exact: true }).click();
   await expect(search).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(search).toBeHidden();
   // A choice goes there and leaves search.
-  await places.getByRole('button', { name: '搜索', exact: true }).click();
+  await home.getByRole('button', { name: '搜索', exact: true }).click();
   await search.fill('design');
   await page
     .getByRole('listbox', { name: '结果' })
@@ -234,7 +228,7 @@ test('real workspace onboarding, mentions and reconnect on a phone', async ({
   await expect(
     page.getByRole('heading', { name: '# design', exact: true }),
   ).toBeVisible();
-  await expect(places).toBeHidden();
+  await expect(home).toBeHidden();
   await page.getByRole('link', { name: '聊天', exact: true }).click();
   await page.getByRole('button', { name: '新建话题' }).click();
   await page.getByLabel('话题名称').fill('Release planning');
@@ -311,13 +305,19 @@ test('real workspace onboarding, mentions and reconnect on a phone', async ({
     .evaluateAll((elements) => elements.map((e) => e.id));
   expect(new Set(ids).size).toBe(ids.length);
   expect(errors).toEqual([]);
-  // Back leads Home; 我 opens the settings map, where signing out is in
-  // 账户与设备.
+  // Back leads Home; you at its foot open settings, where signing out is in
+  // 登录与授权, on this browser's row.
   await page.getByRole('button', { name: '返回', exact: true }).click();
-  await expect(places).toBeVisible();
-  await places.getByRole('button', { name: '我' }).click();
-  await page.getByRole('link', { name: '账户与设备', exact: true }).click();
-  await page.getByRole('button', { name: '退出登录', exact: true }).click();
+  await expect(home).toBeVisible();
+  await home
+    .getByRole('button', { name: 'browser_owner', exact: true })
+    .click();
+  await page.getByRole('menuitem', { name: /^设置/ }).click();
+  await page.getByRole('link', { name: '登录与授权', exact: true }).click();
+  await page
+    .getByRole('region', { name: '登录的设备' })
+    .getByRole('button', { name: '退出', exact: true })
+    .click();
   await expect(page.getByRole('link', { name: '使用飞书登录' })).toBeVisible();
 });
 
@@ -344,10 +344,10 @@ test('dark is the same colours whether the system or the person chose it', async
     });
   await page.emulateMedia({ colorScheme: 'light' });
   const light = await colours();
-  expect(light['--canvas']).toBe('rgb(242, 242, 247)');
+  expect(light['--canvas']).toBe('rgb(252, 252, 252)');
   await page.emulateMedia({ colorScheme: 'dark' });
   const system = await colours();
-  expect(system['--canvas']).toBe('rgb(0, 0, 0)');
+  expect(system['--canvas']).toBe('rgb(33, 33, 33)');
   // Chosen in settings (外观), over a light system.
   await page.emulateMedia({ colorScheme: 'light' });
   await page.evaluate(() => {
@@ -726,9 +726,7 @@ test('the organization names the team at the top of the sidebar; nobody renames 
   await page
     .getByRole('button', { name: 'browser_owner', exact: true })
     .click();
-  await expect(
-    page.getByRole('menuitem', { name: '在所有设备上退出登录' }),
-  ).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: '退出登录' })).toBeVisible();
   // 设置 turns the sidebar into the settings map, with no channel views.
   await page.getByRole('menuitem', { name: /^设置/ }).click();
   const map = page.getByRole('navigation', { name: '设置' });
@@ -739,9 +737,11 @@ test('the organization names the team at the top of the sidebar; nobody renames 
   await expect(
     page.getByRole('link', { name: '聊天', exact: true }),
   ).toHaveCount(0);
-  await map.getByRole('link', { name: '账户与设备' }).click();
+  await map.getByRole('link', { name: '登录与授权' }).click();
   await expect(
-    page.getByRole('button', { name: '在所有设备上退出登录' }),
+    page
+      .getByRole('region', { name: '登录的设备' })
+      .getByRole('button', { name: '退出', exact: true }),
   ).toBeVisible();
   // Back returns to the channel.
   await map.getByRole('button', { name: '返回' }).click();

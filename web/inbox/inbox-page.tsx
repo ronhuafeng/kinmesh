@@ -9,10 +9,9 @@ import { ReconnectT3 } from '../shared/reconnect-t3.js';
 import { humanAsk } from '../shared/task-status.js';
 import { Avatar } from '../shared/faces.js';
 import { Page } from '../shared/page.js';
-import { ago, workerConnected } from '../shared/format.js';
+import { ago, workerConnected, endDay } from '../shared/format.js';
 import { useMinute } from '../shared/clock.js';
 import { Empty } from '../shared/empty.js';
-import { usePhone } from '../shared/screen-size.js';
 
 /** One row: who it is about, what it is, where and when; the row opens it. */
 interface Item {
@@ -26,14 +25,6 @@ interface Item {
   /** Where it is resolved; absent when it is resolved right here. */
   open?: () => void;
   fix?: ReactNode;
-}
-/** The day T3's sign-in ends, the way a person would say it. */
-function day(iso: string) {
-  return new Date(iso).toLocaleDateString('zh-CN', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  });
 }
 /**
  * Everything waiting on this person across the team, as one list, newest
@@ -57,14 +48,6 @@ export function InboxPage({
 }) {
   // How long ago each thing happened moves on as the minutes pass.
   const now = useMinute();
-  // A phone's row says who, where and when on one line under what it is.
-  const phone = usePhone();
-  const caption = (item: Item) =>
-    phone
-      ? [item.who, item.where, item.at ? ago(item.at, now) : null]
-          .filter(Boolean)
-          .join(' · ')
-      : item.where;
   const { decide, unstuck, connect, t3 } = data.attention;
   const name = (id: string) => memberName({ kind: 'agent', id }, data);
   const items: Item[] = [
@@ -135,7 +118,7 @@ export function InboxPage({
       agentId: null,
       who: 'T3',
       what: !t3.expired
-        ? `T3 的登录将于${day(t3.expiresAt)}到期`
+        ? `T3 的登录将于${endDay(t3.expiresAt)}到期`
         : t3.fallback === null
           ? 'T3 的登录已到期，智能体在等待'
           : `T3 的登录已到期，智能体改为以${MODE_NAMES[t3.fallback]}模式运行`,
@@ -169,19 +152,19 @@ export function InboxPage({
                   onClick={item.open}
                 >
                   <span className="inbox-what">{item.what}</span>
-                  {caption(item) && (
-                    <span className="inbox-where">{caption(item)}</span>
+                  {item.where && (
+                    <span className="inbox-where">{item.where}</span>
                   )}
                 </button>
               ) : (
                 <div className="inbox-main">
                   <span className="inbox-what">{item.what}</span>
-                  {caption(item) && (
-                    <span className="inbox-where">{caption(item)}</span>
+                  {item.where && (
+                    <span className="inbox-where">{item.where}</span>
                   )}
                 </div>
               )}
-              {item.at && !phone && (
+              {item.at && (
                 <time dateTime={item.at} className="inbox-time">
                   {ago(item.at, now)}
                 </time>

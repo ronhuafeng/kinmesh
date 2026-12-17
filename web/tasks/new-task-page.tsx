@@ -44,7 +44,7 @@ export function NewTaskPage({
     <Page
       label="新任务"
       onClose={onClose}
-      className="task-page grouped"
+      className="task-page"
       tabLeadsBack
       making
     >

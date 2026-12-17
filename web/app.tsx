@@ -30,7 +30,7 @@ export function App() {
   const sidebar = useSidebar(place.url);
   const avatarImages = useAvatarImages(workspace.data);
   useLanding(workspace.data, phone, place);
-  useShortcuts(phone, place);
+  useShortcuts(place);
   useAppBadge(workspace.data, workspace.status === 'signedout');
   usePush(workspace.data);
   useTitle(workspace.status === 'signedout' ? null : workspace.data, place);

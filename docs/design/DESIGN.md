@@ -3,36 +3,37 @@ version: alpha
 name: Kinmesh
 description: A calm precision workroom for people and AI agents; solid paper on a grey canvas, crisp hairlines, tight corners and one deep green.
 colors:
+  accent: '#1d7a4f'
+  accent-soft: '#e3f1e9'
+  accent-soft-text: '#1d7a4f'
   agent: '#4f5fd6'
   agent-soft: '#e8eafb'
   agent-text: '#3a48b0'
   badge: '#c25100'
-  canvas: '#f2f2f7'
-  danger: '#d70015'
-  danger-soft: '#ffe9eb'
+  canvas: '#fcfcfc'
+  danger: '#e02e2a'
+  danger-soft: '#fde4e3'
   decision: '#eb6a00'
   decision-soft: '#fff1e5'
   decision-text: '#b04a00'
-  fill: '#7676801f'
+  fill: '#0000000d'
   focus: '#1d7a4f'
-  hairline: '#e5e5ea'
-  hairline-strong: '#d1d1d6'
-  hover: '#e5e5ea'
+  hairline: '#0000001a'
+  hairline-strong: '#00000026'
+  hover: '#0000000d'
   human: '#c27c0e'
   human-soft: '#fbefd9'
   human-text: '#8a5a08'
-  ink: '#1c1c1e'
-  ink-muted: '#6c6c70'
-  ink-subtle: '#8e8e93'
+  ink: '#0d0d0d'
+  ink-muted: '#5d5d5d'
+  ink-subtle: '#8f8f8f'
   ok: '#1d7a4f'
   on-badge: '#ffffff'
   on-primary: '#ffffff'
-  paper: '#ffffff'
-  primary: '#1d7a4f'
-  primary-hover: '#17653f'
-  primary-soft: '#e3f1e9'
-  primary-soft-text: '#1d7a4f'
-  raised: '#f7f7f9'
+  paper: '#fcfcfc'
+  primary: '#0d0d0d'
+  primary-hover: '#3d3d3d'
+  raised: '#00000008'
   s-accepted: '#1d7a4f'
   s-awaiting-human: '#c25100'
   s-cancelled: '#8e8e93'
@@ -44,7 +45,7 @@ colors:
   scroll-thumb: '#00000047'
   selected: '#ffffff'
   sheen: '#c7c7cc'
-  sunken: '#ececf1'
+  sunken: '#f3f3f3'
   surface: '#ffffff'
   tint-blue: '#e5efff'
   tint-blue-text: '#0058b8'
@@ -59,37 +60,37 @@ colors:
   tint-teal: '#e0f4f5'
   tint-teal-text: '#08707a'
   warn: '#b25f00'
-  warn-soft: '#fff3e0'
+  dark-accent: '#3fc587'
+  dark-accent-soft: '#173826'
+  dark-accent-soft-text: '#7fdcae'
   dark-agent: '#8e98ff'
   dark-agent-soft: '#23264a'
   dark-agent-text: '#b3b9ff'
   dark-badge: '#ff9f0a'
-  dark-canvas: '#000000'
+  dark-canvas: '#212121'
   dark-danger: '#ff6961'
   dark-danger-soft: '#3d1715'
   dark-decision: '#ff9f0a'
   dark-decision-soft: '#3a2608'
   dark-decision-text: '#ffb340'
-  dark-fill: '#7676803d'
+  dark-fill: '#ffffff14'
   dark-focus: '#3fc587'
-  dark-hairline: '#38383a'
-  dark-hairline-strong: '#48484a'
-  dark-hover: '#2c2c2e'
+  dark-hairline: '#ffffff1a'
+  dark-hairline-strong: '#ffffff26'
+  dark-hover: '#ffffff14'
   dark-human: '#ffb340'
   dark-human-soft: '#3a2c14'
   dark-human-text: '#ffc976'
   dark-ink: '#ffffff'
-  dark-ink-muted: '#98989f'
-  dark-ink-subtle: '#8e8e93'
+  dark-ink-muted: '#b4b4b4'
+  dark-ink-subtle: '#8f8f8f'
   dark-ok: '#3fc587'
   dark-on-badge: '#1c1c1e'
-  dark-on-primary: '#0e2a1c'
-  dark-paper: '#1c1c1e'
-  dark-primary: '#3fc587'
-  dark-primary-hover: '#5bd29a'
-  dark-primary-soft: '#173826'
-  dark-primary-soft-text: '#7fdcae'
-  dark-raised: '#242426'
+  dark-on-primary: '#0d0d0d'
+  dark-paper: '#212121'
+  dark-primary: '#ffffff'
+  dark-primary-hover: '#e5e5e5'
+  dark-raised: '#ffffff08'
   dark-s-accepted: '#3fc587'
   dark-s-awaiting-human: '#ff9f0a'
   dark-s-cancelled: '#8e8e93'
@@ -99,10 +100,10 @@ colors:
   dark-s-rework-requested: '#ff6961'
   dark-scrim: '#00000080'
   dark-scroll-thumb: '#ffffff4d'
-  dark-selected: '#636366'
+  dark-selected: '#424242'
   dark-sheen: '#ffffff'
-  dark-sunken: '#2c2c2e'
-  dark-surface: '#2c2c2e'
+  dark-sunken: '#2a2a2a'
+  dark-surface: '#303030'
   dark-tint-blue: '#142c4d'
   dark-tint-blue-text: '#8cc0ff'
   dark-tint-green: '#173826'
@@ -116,7 +117,6 @@ colors:
   dark-tint-teal: '#0e3236'
   dark-tint-teal-text: '#7fd8df'
   dark-warn: '#ffb340'
-  dark-warn-soft: '#3a2a10'
 typography:
   body:
     fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif'
@@ -131,11 +131,11 @@ typography:
   body-strong:
     fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif'
     fontSize: 1rem
-    fontWeight: 600
+    fontWeight: 500
     lineHeight: 1.5
   caption:
     fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif'
-    fontSize: 0.8125rem
+    fontSize: 0.75rem
     fontWeight: 400
     lineHeight: 1.4
   code:
@@ -150,22 +150,21 @@ typography:
     lineHeight: 1.25
   secondary:
     fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif'
-    fontSize: 0.9375rem
+    fontSize: 0.875rem
     fontWeight: 400
     lineHeight: 1.4
   title:
     fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif'
-    fontSize: 1.375rem
-    fontWeight: 600
+    fontSize: 1.5rem
+    fontWeight: 400
     lineHeight: 1.25
 rounded:
   full: 999px
-  lg: 8px
-  md: 6px
-  none: 0px
-  sm: 4px
-  xl: 14px
-  xxl: 22px
+  lg: 16px
+  md: 8px
+  sm: 6px
+  xl: 20px
+  xxl: 26px
 spacing:
   '4': 0.25rem
   '8': 0.5rem
@@ -176,10 +175,10 @@ spacing:
   '32': 2rem
   '48': 3rem
   target-header: 38px
-  target-row: 40px
+  target-row: 36px
   target-touch: 44px
-  conversation: 60rem
-  reading: 45rem
+  conversation: 48rem
+  reading: 48rem
 components:
   button-primary:
     backgroundColor: '{colors.primary}'
@@ -246,12 +245,13 @@ components:
 
 ## Overview
 
-A calm, precise workroom where people and AI agents work side by side, with the
-visual order of a precision instrument and the ease of a native iOS and macOS app: a
-grey grouped canvas, solid white content, crisp hairline separators, tight corners and
-a little depth only where things layer, the system's own type at a generous size,
-Maple Mono for code, and one deep green. Hierarchy comes from type, alignment and
-spacing, never from decoration. Agents feel like teammates, never like settings. The
+A calm, precise workroom where people and AI agents work side by side, quiet enough
+that the work is all there is to see: one near-white page for the sidebar and the main
+area alike, neutrals that are ink at a lower opacity, hairlines of the same ink, soft
+round corners, one centred column, the system's own type with the interface a step
+smaller than what is read, Maple Mono for code, black for the primary action and one
+deep green, used sparingly, for links, what is on and focus. Hierarchy comes from
+type, alignment and spacing, never from decoration. Agents feel like teammates, never like settings. The
 human decision is always the most prominent thing on the screen.
 
 This document holds the principles and the design language. What each screen does is
@@ -292,12 +292,12 @@ that isn't needed now.
     becomes.
 16. Alignment is exact and measured: siblings share size, padding and line height;
     content aligns to its anchor; shared edges are truly shared.
-17. Position follows the eye and width follows the content: every view starts on the
-    gutter beside the navigation, never centred for symmetry, and prose keeps the
-    reading measure. No dead areas.
+17. Width follows the content: a conversation, its composer and every page are one
+    column in the middle of the main area, its tabs centred over it; the board takes
+    the whole width.
 18. Hierarchy and material express structure, never decoration: depth only where one
-    thing sits over another; the grey canvas holds groups, and the white on it is the
-    content itself, never a frame.
+    thing sits over another. Settings are rows between hairlines on the page; things
+    (browsers, connections) sit in a card with a hairline ring.
 19. Order by importance: the decision waiting on you first, long lists last.
 
 ## Colors
@@ -309,19 +309,20 @@ properties: change a colour in the tokens, never here or in a stylesheet. Use th
 custom property for its role, never a raw colour, in a stylesheet or in code; CI
 refuses one ([operations](../operations.md#ci)).
 
-The palette is iOS's, light and dark, following `prefers-color-scheme` unless a person
-chose one:
+The palette is neutral, light and dark, following `prefers-color-scheme` unless a
+person chose one. Hairlines, hover and fills are the ink at a low opacity, so they
+read the same on every surface:
 
 | Token                                         | Role                                                                           |
 | --------------------------------------------- | ------------------------------------------------------------------------------ |
-| `--canvas`                                    | Grouped background                                                             |
-| `--paper`                                     | Content, its bars, lists and cards                                             |
+| `--canvas`, `--paper`                         | The page: the sidebar and the main area, one colour                            |
 | `--surface`, `--raised`                       | Popovers, the composer and controls; a hovered row, a table's head             |
 | `--fill`, `--sunken`, `--hover`, `--selected` | Fields, segmented track, grey buttons; code; a current row; the chosen segment |
 | `--ink`, `--ink-muted`, `--ink-subtle`        | Primary and secondary text; tertiary for glyphs only, never text               |
 | `--hairline`, `--hairline-strong`             | Separators; control edges                                                      |
 | `--scrim`                                     | Dims the page under a sheet                                                    |
-| `--primary` (+ `-hover`, `-soft`), `--focus`  | Primary actions, the current tab, links, focus                                 |
+| `--primary` (+ `-hover`), `--on-primary`      | The primary action: a filled button, send; black, white in dark                |
+| `--accent` (+ `-hover`, `-soft`), `--focus`   | Links, a link-like action, what is on, focus                                   |
 | `--human`, `--agent` (+ `-soft`, `-text`)     | Identity colour of people and agents                                           |
 | `--decision` (+ `-soft`, `-text`), `--badge`  | The decision waiting on you; used sparingly                                    |
 | `--danger`, `--ok`, `--warn` (+ `-soft`)      | A problem; done; offline or stale                                              |
@@ -337,33 +338,37 @@ Every text colour reaches 4.5:1 on the surface it sits on, light and dark.
   tabular figures.
 - The `typography` tokens are the only styles: **display** for a large title,
   **title** for a page's or a profile's name and the top headings in what is read,
-  **body** (**body-phone** on a phone) for what is read, **body-strong** for names
-  and lesser headings, **secondary** for controls and a wide screen's rows,
-  **caption** in `--ink-muted` for times, counts and a group's heading. Code is
-  **code**, a share of the text around it.
-- Two weights: regular for what is read and for rows; semibold for titles, names,
-  headings, a button's label, the chosen segment and what is unread. Bold belongs to
-  display alone.
+  **body** for what is read and a group's heading (**body-phone** for a phone's bar
+  and its sheets),
+  **body-strong** for names and lesser headings, **secondary** for the interface on a
+  desk (the sidebar, menus, controls, rows), a step smaller than what is read,
+  **caption** in `--ink-muted` for times and counts. Code is **code**, a share of the
+  text around it.
+- Two weights: regular for what is read, for titles and for rows, a row's name
+  included, so a page of rows is never a page of bold; medium for names, headings, a
+  button's label, the chosen segment and what is unread. Bold belongs to display
+  alone.
 
 ## Layout
 
 - Every margin, padding and gap is a `spacing` token or a sum of them; a hairline
   where a line's width is meant. On touch every target takes `--target-touch`.
-- Every view starts on the main area's gutter. A conversation is `--conversation`
-  wide, its prose held to `--reading`; a page is `--reading`; the board takes the
-  whole width. All are fluid below their width.
+- A conversation, its composer and every page are one column in the middle of the
+  main area, `--conversation` and `--reading` wide; the board takes the whole width.
+  All are fluid below their width.
 
 ### Phone
 
-On a phone the places stack instead of sitting side by side, and every screen is
-designed for the phone as itself:
+On a phone the places stack instead of sitting side by side; each is what a desk
+draws, the screen's width:
 
-1. **One page colour, named in the bar.** The bar is the page itself: a round way
-   back and the screen's name. Only Home has a large title. Something being made
-   closes with × instead of going back.
-2. **A list is written on the page; a set is a group.** What is read or chosen among
-   is rows on the page; only what is set is held in a group, a row that opens
-   something ending in a chevron, a row's one action a word at its end.
+1. **Home is the sidebar.** The team and search, the Inbox and 项目, the channels and
+   the agents, and you at its foot, as beside a desk. Any other place has the screen
+   under a bar that is the page itself: a round way back and the screen's name.
+   Something being made closes with × instead of going back.
+2. **The desk's rows, as they are.** A page of settings, an agent or a task is drawn
+   as beside the sidebar: the same rows between hairlines, in the same type and
+   weight, with no card a desk does not draw; only its targets grow to a finger's.
 3. **Acting on a thing is a sheet** rising from the foot, the destructive action last
    and red, 取消 apart. A confirmation is the same sheet: one sentence over the one
    action.
@@ -371,12 +376,16 @@ designed for the phone as itself:
    system's picker; a few presets people mean are a sheet.
 5. **Nothing for a keyboard on touch**: no highlighted result, no shortcuts.
 6. **An empty screen** is one mark and one line, with its one action if it has one.
-7. **A screen's one action floats at its foot**, on the gutters.
+7. **Buttons are the desk's.** Only the board's 新任务 floats at the screen's foot;
+   every other button keeps its size and place.
 
 ## Elevation & Depth
 
-Depth is tone first, shadow second. Surfaces are solid: no translucency and no blur.
-A bar is paper over a hairline; what scrolls under it is hidden, not shown through.
+Depth is tone first, shadow second. The page and its bars are solid: a bar is paper
+over a hairline, and what scrolls under it is hidden, not shown through. What pops
+over the page (a menu, the @ list, search results) is frosted: its surface a little
+see-through over a blur of what is under it. The composer floats on a soft shadow
+with no edge.
 
 | Level | Token      | What sits there                                     |
 | ----- | ---------- | --------------------------------------------------- |
@@ -389,10 +398,11 @@ lifts to `--elev-1-hover`.
 
 ## Shapes
 
-Corners are tight and few: the `rounded` tokens. `--radius-sm` for what sits inside a
-line or a control; `--radius` for fields, buttons, cards and rows; `--radius-lg` for
-what holds others; `--radius-xl` and `--radius-xxl` a phone's alone; `--radius-pill`
-for counts, pills and tracks, and on a phone what floats and what is chosen among.
+Corners are soft and few: the `rounded` tokens. `--radius-sm` for what sits inside a
+line or a control; `--radius` for fields, buttons and rows; `--radius-lg` for menus
+and what holds others; `--radius-xl` for a card of things; `--radius-xxl` for the
+composer; `--radius-pill` for counts, pills, tracks, a row's
+small action, and on a phone what floats and what is chosen among.
 Avatars, presence and status dots are round; channel icons a rounded square. Nothing
 else gets its own radius; `npm run lint:css` refuses one. Borders are hairlines;
 fields are filled with no border until focused.

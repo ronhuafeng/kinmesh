@@ -46,12 +46,9 @@ export function MainArea() {
       ['files', '文件'],
       ['pins', '置顶'],
     ] as const
-  ).filter(([v]) =>
-    // A phone keeps who is in a channel and its pins on the channel's own
-    // page, opened from its name.
-    phone
-      ? v === 'chat' || v === 'board' || v === 'files'
-      : v !== 'pins' || data.pinned.length > 0 || view === 'pins',
+  ).filter(
+    // Pins once there are some, at every width.
+    ([v]) => v !== 'pins' || data.pinned.length > 0 || view === 'pins',
   );
   // On a phone the channel's page and its pins lead back where they came from.
   const onChannelPage = phone && (view === 'team' || view === 'pins');

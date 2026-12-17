@@ -41,8 +41,9 @@ export function Approve({
       </span>
       <ul className="approve-hints">
         <li>
-          选择 {agentName} 的运行方式：<strong>监督</strong>、
-          <strong>自动</strong>或<strong>完全访问</strong>。
+          选择 {agentName} 的运行方式：<strong>监督</strong>（改动前先问人）、
+          <strong>自动</strong>（安全的自动做）或<strong>完全访问</strong>
+          （不再询问）。
         </li>
         <li>
           需要配对码？在 {new URL(url).host} 的 Settings → Sharing &amp; access

@@ -19,7 +19,7 @@
   font-family: var(--font);
   color: var(--ink);
   background: var(--paper);
-  accent-color: var(--primary);
+  accent-color: var(--accent);
   font-synthesis: none;
   line-height: var(--leading-body);
   scrollbar-width: thin;
@@ -61,7 +61,7 @@ body {
   min-height: 100dvh;
 }
 a {
-  color: var(--primary);
+  color: var(--accent);
   text-underline-offset: 2px;
 }
 p {
@@ -159,20 +159,15 @@ pre code {
 .board,
 .md-table,
 .message-text pre,
-.palette ul,
-.search-page-results {
+.palette ul {
   --thumb: transparent;
   scrollbar-width: thin;
   scrollbar-color: var(--thumb) transparent;
 }
-:is(
-  .sidebar,
-  .board,
-  .md-table,
-  .message-text pre,
-  .palette ul,
-  .search-page-results
-):is(:hover, :focus-within) {
+:is(.sidebar, .board, .md-table, .message-text pre, .palette ul):is(
+  :hover,
+  :focus-within
+) {
   --thumb: var(--scroll-thumb);
 }
 @supports not (scrollbar-color: auto) {
@@ -181,8 +176,7 @@ pre code {
   .board,
   .md-table,
   .message-text pre,
-  .palette ul,
-  .search-page-results {
+  .palette ul {
     scrollbar-width: auto;
   }
   ::-webkit-scrollbar {
@@ -332,8 +326,8 @@ textarea:focus,
 select:focus {
   /* Invisible here; drawn in forced colours, where the shadow is not. */
   outline: 2px solid transparent;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px var(--primary-soft);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 input:disabled,
 textarea:disabled,
@@ -421,7 +415,7 @@ textarea {
   width: 1.75rem;
   height: 1.75rem;
   border-radius: var(--radius);
-  background: var(--primary);
+  background: var(--accent);
   color: var(--on-primary);
   font-size: var(--text-secondary);
 }
@@ -512,6 +506,11 @@ textarea {
   white-space: nowrap;
 }
 .status-chip::before,
+.column-count {
+  color: var(--ink-muted);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+}
 .column-heading .dot {
   content: '';
   width: 0.5rem;
@@ -588,6 +587,7 @@ textarea {
 }
 .auth-intro h1 {
   font-size: var(--text-display);
+  font-weight: var(--weight-display);
   letter-spacing: -0.03em;
   margin: var(--space-8) 0 var(--space-16);
 }
@@ -679,8 +679,8 @@ textarea {
   grid-template-columns: 272px minmax(0, 1fr);
   min-height: 100dvh;
 }
-/* The sidebar is set apart by its tone: the grey canvas beside the white
- * content, the hairline only finishing the edge. */
+/* The sidebar is the same page as the main area, a hairline between
+ * them. */
 .sidebar {
   position: sticky;
   top: 0;
@@ -701,7 +701,7 @@ textarea {
   align-items: center;
   gap: var(--space-8);
   width: 100%;
-  min-height: 2.5rem;
+  min-height: var(--target-row);
   /* A link takes a button's transparent edge and line, so the two rows
      line up. */
   border: 1px solid transparent;
@@ -709,6 +709,9 @@ textarea {
   text-decoration: none;
 }
 .sidebar-inbox :is(button, a) .icon {
+  /* In a channel icon's width, so every row's name starts on one edge. */
+  box-sizing: content-box;
+  padding-inline: calc((var(--space-32) - var(--space-20)) / 2);
   color: var(--ink-muted);
 }
 .sidebar-inbox .count {
@@ -727,7 +730,7 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 .nav-heading h2 {
-  font-size: var(--text-caption);
+  font-size: var(--text-secondary);
   font-weight: var(--weight-strong);
   color: var(--ink-muted);
 }
@@ -768,8 +771,7 @@ textarea {
   background: transparent;
 }
 /* A channel you muted reads quieter, in the muted ink. */
-.sidebar nav > :is(button, a)[data-muted] .channel-name,
-.sidebar nav > :is(button, a)[data-muted] .channel-row-name {
+.sidebar nav > :is(button, a)[data-muted] .channel-name {
   color: var(--ink-muted);
 }
 /* Someone wrote in a channel since you last read it: its name is set in
@@ -783,7 +785,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  min-height: 2.5rem;
+  min-height: var(--target-row);
   /* A long press opens the channel's own menu, not the link's. */
   -webkit-touch-callout: none;
 }
@@ -877,6 +879,25 @@ textarea {
   .channel-topics {
     display: none;
   }
+  /* The topics stay in reach over the conversation, one line that scrolls
+   * sideways, the page's colour under them. */
+  .conversation-body > .topic-bar {
+    position: sticky;
+    /* Over the scroller's own padding, so nothing shows above it. */
+    top: calc(-1 * var(--space-8));
+    z-index: 2;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: var(--space-8) var(--gutter);
+    background: var(--paper);
+  }
+  .conversation-body > .topic-bar .topic-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .conversation-body > .topic-bar .topic-pills > * {
+    flex: none;
+  }
 }
 .people ul {
   list-style: none;
@@ -916,7 +937,7 @@ button.person[data-muted] .person-name {
 .link-button {
   background: transparent;
   border-color: transparent;
-  color: var(--primary);
+  color: var(--accent);
   padding: var(--space-4) var(--space-8);
 }
 /* A link that takes something away, or says something is wrong: red. */
@@ -1024,14 +1045,18 @@ a.link-button {
   /* At the top edge, the browser's anchoring would hold the edge as older
    * messages come in above, not the message read. */
   overflow-anchor: none;
+  /* The scrollbar's room is kept on both sides, so the column stays in the
+   * middle, over the composer. */
+  scrollbar-gutter: stable both-edges;
   margin: calc(-1 * var(--space-8)) calc(-1 * var(--gutter)) 0;
   padding: var(--space-8) var(--gutter) 0;
 }
-/* It starts on the gutter beside the navigation, where the eye starts,
- * never centred for symmetry; its composer on the same edges. */
+/* One column in the middle of the main area, its composer on the same
+ * edges. */
 .conversation > :not(.conversation-scroll) {
   width: 100%;
   max-width: var(--conversation);
+  margin-inline: auto;
 }
 .conversation-body {
   flex: 1 0 auto;
@@ -1040,6 +1065,7 @@ a.link-button {
   gap: var(--space-12);
   width: 100%;
   max-width: var(--conversation);
+  margin-inline: auto;
   /* The newest message clears the composer's fading edge. */
   padding-bottom: var(--space-16);
 }
@@ -1315,8 +1341,8 @@ button.author-link:hover:not(:disabled) {
 }
 .reactions button[aria-pressed='true'] {
   border-color: transparent;
-  background: var(--primary-soft);
-  color: var(--primary-soft-text);
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
 }
 /* Choosing a reaction: the six side by side. */
 .menu.reaction-menu {
@@ -1331,7 +1357,7 @@ button.author-link:hover:not(:disabled) {
   font-size: var(--text-body);
 }
 .reaction-menu .menu-item[data-state='checked'] {
-  background: var(--primary-soft);
+  background: var(--accent-soft);
 }
 .mention-chip {
   display: inline-block;
@@ -1339,8 +1365,8 @@ button.author-link:hover:not(:disabled) {
   font-weight: var(--weight-strong);
   padding: var(--hairline-width) var(--space-8);
   border-radius: var(--radius-sm);
-  background: var(--primary-soft);
-  color: var(--primary-soft-text);
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
 }
 .message-actions {
   position: absolute;
@@ -1390,7 +1416,7 @@ button.author-link:hover:not(:disabled) {
 /* A finger has no pointer to follow: search marks no result as the one
  * Enter would take. */
 @media (hover: none) {
-  .search-page .palette [role='option'][aria-selected='true'] {
+  .search-results [role='option'][aria-selected='true'] {
     background: none;
     color: inherit;
   }
@@ -1454,19 +1480,15 @@ button.author-link:hover:not(:disabled) {
   justify-self: center;
   white-space: nowrap;
 }
+/* The composer floats on its own soft shadow, no edge and no ring: a white
+ * bar as round as its one line. */
 .composer > .action-form {
   gap: var(--space-8);
   background: var(--surface);
   border: 0;
-  border-radius: var(--radius-lg);
-  padding: var(--space-4) var(--space-8) var(--space-4) var(--space-12);
+  border-radius: var(--radius-xxl);
+  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-20);
   box-shadow: var(--elev-2);
-  transition: box-shadow var(--dur) var(--ease-out);
-}
-.composer > .action-form:focus-within {
-  box-shadow:
-    0 0 0 1.5px color-mix(in srgb, var(--primary) 60%, transparent),
-    var(--elev-2);
 }
 .composer fieldset {
   grid-template-columns: minmax(0, 1fr) auto;
@@ -1474,7 +1496,7 @@ button.author-link:hover:not(:disabled) {
   gap: var(--space-8);
 }
 /* "@" and Send share a centre on the field's last line. Send is the round
- * green confirm, drawn larger here as the composer's one action. */
+ * black confirm, drawn larger here as the composer's one action. */
 .composer fieldset > button[type='submit'] {
   align-self: end;
   width: 2.25rem;
@@ -1500,9 +1522,9 @@ button.author-link:hover:not(:disabled) {
 /* A file held over the composer: it is where it will go. */
 .composer[data-dragging] > .action-form {
   box-shadow:
-    0 0 0 2px var(--primary),
+    0 0 0 2px var(--accent),
     var(--elev-2);
-  background: color-mix(in srgb, var(--primary-soft) 70%, var(--surface));
+  background: color-mix(in srgb, var(--accent-soft) 70%, var(--surface));
 }
 .composer .composer-attach {
   height: 2.25rem;
@@ -1575,11 +1597,11 @@ button.author-link:hover:not(:disabled) {
   background: var(--hairline-strong);
 }
 .composer-progress::-webkit-progress-value {
-  background: var(--primary);
+  background: var(--accent);
   transition: width var(--dur) linear;
 }
 .composer-progress::-moz-progress-bar {
-  background: var(--primary);
+  background: var(--accent);
 }
 .composer-files li[data-state='failed'] {
   box-shadow: 0 0 0 1.5px var(--danger);
@@ -1760,11 +1782,11 @@ button.author-link:hover:not(:disabled) {
   display: inline-flex;
   align-items: center;
   border-radius: var(--radius-sm);
-  background: var(--primary-soft);
+  background: var(--accent-soft);
 }
 .mention-chips button {
   padding: 0 var(--space-8);
-  color: var(--primary-soft-text);
+  color: var(--accent-soft-text);
 }
 .mention-popover {
   position: absolute;
@@ -1774,7 +1796,6 @@ button.author-link:hover:not(:disabled) {
   list-style: none;
   margin: 0;
   padding: var(--space-4);
-  background: var(--surface);
   border: 0;
   border-radius: var(--radius-lg);
   box-shadow: var(--elev-3);
@@ -1793,7 +1814,7 @@ button.author-link:hover:not(:disabled) {
   font-size: var(--text-secondary);
 }
 .mention-popover li[aria-selected='true'] {
-  background: var(--primary-soft);
+  background: var(--hover);
 }
 
 /* ------------------------------------------------------------------
@@ -1934,7 +1955,7 @@ a.card-link:focus-visible::after {
   background: var(--ink-subtle);
 }
 .lifecycle li[data-step='current']::before {
-  background: var(--tone, var(--primary));
+  background: var(--tone, var(--accent));
 }
 .lifecycle li span {
   font-size: var(--text-caption);
@@ -1963,7 +1984,7 @@ a.card-link:focus-visible::after {
 }
 .task-description {
   color: var(--ink-muted);
-  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 dt {
   font-size: var(--text-caption);
@@ -2276,8 +2297,7 @@ dd {
   --size: 24px;
 }
 .palette [role='option'][aria-selected='true'] {
-  background: var(--primary-soft);
-  color: var(--primary-soft-text);
+  background: var(--hover);
 }
 .palette-label {
   overflow: hidden;
@@ -2446,7 +2466,7 @@ button.link-button.subtle-danger:hover:not(:disabled) {
   font-weight: var(--weight-strong);
 }
 .first-steps li[data-done] .first-step-mark {
-  background: var(--primary);
+  background: var(--accent);
   color: var(--on-primary);
 }
 .first-steps li[data-done] .first-step-label {
@@ -2744,7 +2764,7 @@ a.button-link {
   display: grid;
   gap: var(--space-8);
   padding: var(--space-16) var(--space-16);
-  border: 1.5px solid var(--primary);
+  border: 1.5px solid var(--accent);
   border-radius: var(--radius-lg);
   background: var(--paper);
 }
@@ -2853,15 +2873,6 @@ a.button-link {
   .workspace-header > .view-switch {
     justify-self: center;
   }
-  /* Wider than a conversation, the bar's three parts span the conversation's
-   * column alone (its paper still runs edge to edge), whatever view is
-   * open: the views stay where they were pressed. */
-  .workspace-header {
-    padding-inline-end: max(
-      var(--gutter),
-      calc(100% + var(--gutter) - var(--conversation))
-    );
-  }
   .workspace-header > .header-end {
     justify-self: end;
     margin-left: 0;
@@ -2947,7 +2958,7 @@ a.button-link {
   color: var(--ink-muted);
 }
 .message-text a {
-  color: var(--primary);
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 0.15em;
   text-decoration-thickness: 1px;
@@ -3066,7 +3077,7 @@ a.button-link {
 .message-text .task-list-item input {
   margin: 0 var(--space-8) 0 0;
   vertical-align: -0.1em;
-  accent-color: var(--primary);
+  accent-color: var(--accent);
 }
 .message-text del {
   color: var(--ink-muted);
@@ -3226,7 +3237,7 @@ button.icon-button:active:not(:disabled),
 button.quiet:active:not(:disabled) {
   background: var(--hover);
 }
-/* The one confirm control used inline: a small round green button with an
+/* The one confirm control used inline: a small round black button with an
  * arrow, its icon centred, shown only once there is something to confirm. */
 button.icon-button.confirm {
   width: 1.75rem;
@@ -3373,7 +3384,6 @@ button.icon-button.confirm:disabled {
   padding: 0;
   border: 0;
   border-radius: var(--radius-lg);
-  background: var(--surface);
   color: var(--ink);
   box-shadow: var(--elev-3);
   overflow: hidden;
@@ -3469,7 +3479,7 @@ span.person {
   padding: var(--space-4) var(--space-8);
   border: 0;
   background: none;
-  color: var(--primary);
+  color: var(--accent);
   font-size: var(--text-caption);
 }
 /* An empty board is one sentence; an empty column is just its heading. */
@@ -3489,10 +3499,19 @@ span.person {
   align-content: start;
   animation: none;
 }
+/* Its face, name and state on one side, asking it on the other; on a
+ * narrow page, asking it goes under them, the column's width. */
 .agent-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-16);
+  gap: var(--space-12) var(--space-16);
+}
+.agent-head-text {
+  flex: 1 1 12rem;
+}
+.agent-ask {
+  flex: none;
 }
 .agent-head-text {
   display: grid;
@@ -3566,8 +3585,9 @@ span.person {
   font-family: var(--mono);
   font-size: var(--text-caption);
 }
-/* What it was asked, newest first, two lines each: the request and when,
- * then what came of it, its PR and where. The row is the target. */
+/* What it was asked, newest first, under the day it was asked: the request
+ * and when on one line, in the body's weight; a second only for what needs
+ * saying. The row is the target. */
 .agent-work {
   display: grid;
   margin: 0;
@@ -3592,7 +3612,6 @@ span.person {
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--ink);
-  font-weight: var(--weight-strong);
   text-decoration: none;
 }
 a.work-asked::after {
@@ -3633,6 +3652,24 @@ a.work-asked:hover {
 .work-fix {
   grid-column: 1 / -1;
 }
+/* A day's heading, quiet, over its requests. */
+.work-day h3 {
+  margin: var(--space-16) 0 var(--space-4);
+  color: var(--ink-subtle);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-regular);
+}
+.work-day:first-child h3 {
+  margin-top: var(--space-8);
+}
+/* The rest, asked for on the list's last line. */
+.work-more {
+  border-top: var(--hairline-width) solid var(--hairline);
+}
+.work-more .link-button {
+  padding-inline: 0;
+  min-height: var(--target-row);
+}
 .work-actions {
   display: flex;
   gap: var(--space-12);
@@ -3642,15 +3679,20 @@ a.work-asked:hover {
 .work-actions .link-button {
   padding: 0;
 }
-/* Disabling it stands alone, last, the page's one red. */
+/* Disabling it is its management's last row, the page's one red. */
 .agent-lifecycle {
-  display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-8);
 }
 .agent-lifecycle .link-button {
   padding: 0;
+}
+/* The channels it is in, each a link, as one value. */
+.reach-channels a {
+  color: inherit;
+  text-decoration: none;
+}
+.reach-channels a:hover {
+  text-decoration: underline;
 }
 /* Team: everyone as a tile, like a meeting's gallery, straight on the
  * page; a tile shows a ground only under the pointer. Faces of 56 px fill
@@ -3787,7 +3829,7 @@ button.roster-person:hover:not(:disabled) {
   font-size: var(--text-caption);
   padding: var(--hairline-width) var(--space-4);
 }
-/* Board: five stages, rounded panels of the grey canvas in one row, each as
+/* Board: five stages, rounded panels on the page in one row, each as
  * tall as what it holds; a dot and the name, no counts. Narrow enough that
  * all five fit beside the sidebar on a laptop. All five share the width (one
  * stage at a time below 1024 px), so the board never scrolls sideways. */
@@ -3857,13 +3899,14 @@ button.roster-person:hover:not(:disabled) {
   background: var(--tone);
 }
 .board-list .board-ask {
-  color: var(--primary);
+  color: var(--accent);
 }
 .board-list [data-late] {
   color: var(--danger);
 }
 .board-list .board-more {
-  color: var(--primary);
+  color: var(--accent);
+  font-size: var(--text-secondary);
 }
 /* The lit row reaches past the column's edge, so its dot and text stay on
  * it. */
@@ -3925,11 +3968,11 @@ button.roster-person:hover:not(:disabled) {
 .view-content[data-page] > .view-skeleton {
   display: none;
 }
-/* A page starts on the gutter, like a conversation, the reading measure
- * wide. */
+/* A page is the same middle column as a conversation. */
 .page {
   width: 100%;
   max-width: var(--reading);
+  margin-inline: auto;
   outline: none;
   animation: fade-rise var(--dur) var(--ease-out);
 }
@@ -3941,7 +3984,9 @@ button.roster-person:hover:not(:disabled) {
  * a face, what it is, where, and when; a decision is marked in orange, a
  * problem in red, and the row itself opens it. */
 .inbox {
+  width: 100%;
   max-width: var(--reading);
+  margin-inline: auto;
   padding-top: var(--space-8);
 }
 .inbox-list {
@@ -4075,8 +4120,6 @@ button.inbox-main:focus-visible::after {
 .projects .settings-group-title {
   margin-bottom: var(--space-4);
   color: var(--ink);
-  font-size: var(--text-body-phone);
-  letter-spacing: -0.01em;
 }
 .projects .open-row {
   font-size: var(--text-secondary);
@@ -4092,6 +4135,7 @@ button.inbox-main:focus-visible::after {
 }
 .projects.thread {
   max-width: var(--conversation);
+  margin-inline: auto;
 }
 .projects.thread h1 {
   margin: var(--space-8) 0 0;
@@ -4139,35 +4183,6 @@ button.inbox-main:focus-visible::after {
   .projects.thread .day-divider {
     justify-content: center;
     font-weight: var(--weight-regular);
-  }
-  /* The way on is the page's one action, so it is where a thumb is: a bar at
-   * the screen's foot, the screen wide, however short or long the thread.
-   * The page is at least the screen high for it to stand on. */
-  .projects.thread {
-    grid-template-rows: auto 1fr auto;
-    min-height: 100dvh;
-    margin-bottom: calc(-1 * var(--space-24));
-  }
-  .projects.thread .messages {
-    align-self: start;
-    padding: 0 0 var(--space-24);
-  }
-  .projects.thread .t3-bar {
-    position: sticky;
-    bottom: 0;
-    margin: 0 calc(-1 * var(--space-16));
-    padding: var(--space-12) var(--space-16)
-      calc(var(--space-12) + env(safe-area-inset-bottom));
-    border-top: var(--hairline-width) solid var(--hairline);
-    background: var(--paper);
-  }
-  .projects.thread .t3-bar a.button {
-    display: flex;
-    align-items: center;
-    justify-self: stretch;
-    justify-content: center;
-    min-height: 3rem;
-    font-size: var(--text-body-phone);
   }
   /* What a person asked: a filled block against the far edge, as wide as
    * its words. Who and when are still read out. */
@@ -4322,7 +4337,7 @@ button.inbox-main:focus-visible::after {
 .task-title .title-input:focus,
 .task-page .description-input:focus {
   outline: none;
-  border-bottom-color: var(--primary);
+  border-bottom-color: var(--accent);
 }
 .task-layout > .task-description {
   margin: 0;
@@ -4381,6 +4396,11 @@ button.inbox-main:focus-visible::after {
   }
   .task-side dd + dt {
     margin-top: 0;
+  }
+  /* A name stands level with its value, however tall the value. */
+  .people-list dt {
+    display: flex;
+    align-items: center;
   }
 }
 /* Task page, after the Stitch study: the decision first, marked in orange;
@@ -4445,7 +4465,7 @@ button.inbox-main:focus-visible::after {
 .task-page .decision-note:focus-visible {
   outline: none;
   box-shadow: none;
-  border-bottom-color: var(--primary);
+  border-bottom-color: var(--accent);
 }
 .task-decision .decision-buttons button,
 .task-actions .decision-buttons button {
@@ -4582,7 +4602,7 @@ button.inbox-main:focus-visible::after {
 }
 .criteria-input input:focus {
   outline: none;
-  border-bottom-color: var(--primary);
+  border-bottom-color: var(--accent);
 }
 .add-criterion {
   margin: var(--space-4) 0 0 calc(-1 * var(--space-4));
@@ -4631,8 +4651,10 @@ button.inbox-main:focus-visible::after {
 .task-side .side-input {
   width: 100%;
   min-width: 0;
-  height: 1.5625rem;
+  /* As tall as its text at whatever size a screen sets a field. */
+  min-height: 1.5625rem;
   padding: var(--space-4) 0;
+  line-height: var(--leading-tight);
   border: 0;
   background: transparent;
   color: var(--ink);
@@ -4776,7 +4798,7 @@ button.inbox-main:focus-visible::after {
 .pull-request-field input:focus-visible {
   outline: none;
   box-shadow: none;
-  border-bottom-color: var(--primary);
+  border-bottom-color: var(--accent);
 }
 /* History: time, face, what happened; a linked run's sentence is its link. */
 .task-history {
@@ -4871,7 +4893,7 @@ button.inbox-main:focus-visible::after {
 }
 .new-agent-name input:focus {
   outline: none;
-  border-bottom-color: var(--primary);
+  border-bottom-color: var(--accent);
 }
 .new-agent-name input::placeholder {
   font-weight: var(--weight-strong);
@@ -4932,9 +4954,9 @@ button.new-agent-go {
   display: grid;
 }
 .settings-group-title {
-  margin: 0 0 var(--space-4);
-  color: var(--ink-muted);
-  font-size: var(--text-caption);
+  margin: 0 0 var(--space-8);
+  color: var(--ink);
+  font-size: var(--text-body);
   font-weight: var(--weight-strong);
 }
 .you-row {
@@ -4943,16 +4965,55 @@ button.new-agent-go {
   justify-content: space-between;
   gap: var(--space-16);
   min-height: 2.75rem;
+  font-size: var(--text-secondary);
   font-weight: var(--weight-regular);
 }
-/* A label with its state beside it: 这台设备 ● 已开启. */
+/* Things (browsers, connections) are held in a card: a hairline ring drawn
+ * by each row, the first and last rounding it. */
+.settings-group[data-objects] > :not(.settings-group-title) {
+  padding-inline: var(--space-16);
+  background: var(--surface);
+  box-shadow:
+    inset var(--hairline-width) 0 var(--hairline),
+    inset calc(-1 * var(--hairline-width)) 0 var(--hairline);
+}
+.settings-group[data-objects] > .settings-group-title + * {
+  border-top-left-radius: var(--radius-xl);
+  border-top-right-radius: var(--radius-xl);
+  box-shadow:
+    inset var(--hairline-width) 0 var(--hairline),
+    inset calc(-1 * var(--hairline-width)) 0 var(--hairline),
+    inset 0 var(--hairline-width) var(--hairline);
+}
+.settings-group[data-objects] > :not(.settings-group-title):last-child {
+  border-bottom-left-radius: var(--radius-xl);
+  border-bottom-right-radius: var(--radius-xl);
+  box-shadow:
+    inset var(--hairline-width) 0 var(--hairline),
+    inset calc(-1 * var(--hairline-width)) 0 var(--hairline),
+    inset 0 calc(-1 * var(--hairline-width)) var(--hairline);
+}
+.settings-group[data-objects] > .settings-group-title + :last-child {
+  box-shadow: inset 0 0 0 var(--hairline-width) var(--hairline);
+}
+/* A row's own action on a thing: a small grey pill. */
+.you-row-end button.secondary,
+.list-row-end button.secondary {
+  min-height: calc(var(--space-24) + var(--space-4));
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-regular);
+}
+/* A label with its state beside it: 这台设备 ● 已开启. In the body's
+ * weight: a page of rows is never a page of bold. */
 .you-row-label {
   display: flex;
   align-items: center;
   gap: var(--space-8);
 }
-.you-row + .you-row,
-.list-row + .list-row {
+.you-row ~ .you-row,
+.list-row ~ .list-row {
   border-top: var(--hairline-width) solid var(--hairline);
 }
 .you-row-end {
@@ -4965,8 +5026,10 @@ button.new-agent-go {
   font-weight: var(--weight-regular);
   text-align: right;
 }
-/* A link ends on the column's edge, its padding outside it. */
-.you-row-end .link-button {
+/* A link ends on the column's edge, its padding outside it; a row that is
+ * only a link starts it on the labels' edge. */
+.you-row-end .link-button,
+.you-row > .link-button {
   padding-inline: 0;
 }
 /* A state, beside what it is about: a soft pill, with a dot when it is on. */
@@ -4984,8 +5047,8 @@ button.new-agent-go {
   white-space: nowrap;
 }
 .state-pill[data-tone='on'] {
-  background: var(--primary-soft);
-  color: var(--primary-soft-text);
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
 }
 .state-pill[data-tone='on']::before {
   content: '';
@@ -5019,7 +5082,7 @@ button.new-agent-go {
 }
 .hour-picker:hover:not(:disabled),
 .hour-picker:focus-visible {
-  border-bottom-color: var(--primary);
+  border-bottom-color: var(--accent);
   outline: none;
 }
 /* Under 通知时段, its hours and days, ending on the same edge. */
@@ -5037,7 +5100,7 @@ button.new-agent-go {
   background: none;
   color: var(--danger);
   font: inherit;
-  font-weight: var(--weight-strong);
+  font-weight: var(--weight-regular);
 }
 .you-row-danger button:hover:not(:disabled) {
   background: none;
@@ -5056,7 +5119,7 @@ button.new-agent-go {
   font: inherit;
 }
 .you-row-action[data-tone='add'] button {
-  color: var(--primary);
+  color: var(--accent);
 }
 .you-row-action button:hover:not(:disabled) {
   background: none;
@@ -5106,6 +5169,8 @@ button.list-row-main:hover:not(:disabled) .list-row-title {
   white-space: nowrap;
 }
 .list-row-title {
+  /* A row's name, as every row's: the interface's size. */
+  font-size: var(--text-secondary);
   font-weight: var(--weight-regular);
 }
 .list-row-detail {
@@ -5150,15 +5215,19 @@ button.list-row-main:hover:not(:disabled) .list-row-title {
   color: var(--ink-muted);
 }
 /* A row that opens what it names: the whole row is the target, its value
- * and a chevron at the column's end. */
+ * and a chevron at the column's end. As wide as the rows beside it, their
+ * margins counted, as a block is. */
 .open-row {
   width: 100%;
+  width: stretch;
   padding: 0;
   border: 0;
   border-radius: 0;
   background: none;
   color: inherit;
-  font: inherit;
+  /* The row's own size, as every row's: a button's font, not its size. */
+  font-family: inherit;
+  line-height: inherit;
   font-weight: var(--weight-regular);
   text-align: left;
   text-decoration: none;
@@ -5217,21 +5286,23 @@ button.open-row:hover:not(:disabled) {
   opacity: 0;
   cursor: pointer;
 }
-.select-row:hover .you-row-label {
-  text-decoration: underline;
+/* A picker is opened by pointing or by keys; a finger's tap leaves no ring
+ * or underline once it has chosen. */
+@media (hover: hover) {
+  .select-row:hover .you-row-label {
+    text-decoration: underline;
+  }
 }
-.select-row:has(select:focus-visible) {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-  border-radius: var(--radius-sm);
-}
-.row-action {
-  padding: 0;
+@media not (pointer: coarse) {
+  .select-row:has(select:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
 }
 /* ------------------------------------------------------------------
  * Phone: the places stack. Home is the sidebar (the channels and the
- * team); a channel or a page has the screen under a bar that leads back;
- * the Inbox, search and what is about you float at Home's foot.
+ * team); a channel or a page has the screen under a bar that leads back.
  * ------------------------------------------------------------------ */
 .page-bar {
   display: none;
@@ -5243,19 +5314,15 @@ button.open-row:hover:not(:disabled) {
   .workspace-shell[data-screen='home'] > .workspace-main {
     display: none;
   }
-  /* Away from Home the sidebar goes; search is a tab of its own. */
+  /* Away from Home the sidebar goes. */
   .workspace-shell:not([data-screen='home']) > .sidebar {
     display: none;
   }
-  /* Home is a grouped page: the grey canvas under a large title, the
-   * channels one inset white list on it. */
-  :root:has(.workspace-shell[data-screen='home']),
-  :root:has(.workspace-shell[data-screen='home']) body,
+  /* Home is the sidebar as it is beside a desk, the screen's width. */
   :root:has(.settings-list),
   :root:has(.settings-list) body {
     background: var(--paper);
   }
-  /* Settings' map is grouped the same way, on the same canvas. */
   .workspace-main:has(.settings-list),
   .workspace-main:has(.settings-list) .workspace-tabs,
   .workspace-main:has(.settings-list) .view-content {
@@ -5265,125 +5332,7 @@ button.open-row:hover:not(:disabled) {
     position: static;
     height: auto;
     min-height: 100dvh;
-    gap: var(--space-12);
-    padding: var(--space-12) var(--gutter)
-      calc(var(--space-48) + var(--space-32) + var(--space-8));
     border-right: 0;
-  }
-  /* The title starts on the list's edge. */
-  .sidebar nav {
-    gap: 0;
-  }
-  .sidebar .nav-heading {
-    margin: 0 0 var(--space-12);
-    padding: 0;
-  }
-  .sidebar .nav-heading h2 {
-    font-size: var(--text-display);
-    font-weight: var(--weight-display);
-    line-height: var(--leading-tight);
-    letter-spacing: -0.02em;
-    color: var(--ink);
-  }
-  .nav-heading button.add-button {
-    color: var(--primary);
-  }
-  .nav-heading button.add-button .icon {
-    width: 24px;
-    height: 24px;
-  }
-  /* A channel is a full-width row to tap, like a conversation: its icon,
-   * its name and the time of its newest message, then who wrote it and the
-   * start of it, each on one line. Rows are parted by hairlines that start
-   * at the text, as in an iOS list. */
-  .sidebar nav > :is(button, a) {
-    position: relative;
-    min-height: 4.25rem;
-    width: auto;
-    margin-inline: var(--card-bleed);
-    padding: var(--space-12) var(--space-16);
-    gap: var(--space-12);
-    border-radius: 0;
-    background: var(--paper);
-    font-size: var(--text-body);
-  }
-  .sidebar nav > :is(button, a):first-of-type {
-    border-top-left-radius: var(--radius-lg);
-    border-top-right-radius: var(--radius-lg);
-  }
-  .sidebar nav > :is(button, a):last-of-type {
-    border-bottom-left-radius: var(--radius-lg);
-    border-bottom-right-radius: var(--radius-lg);
-  }
-  .sidebar nav > :is(button, a) ~ :is(button, a)::before {
-    content: '';
-    position: absolute;
-    top: -1px;
-    right: 0;
-    left: calc(1rem + 1px + 32px + 0.75rem);
-    border-top: var(--hairline-width) solid var(--hairline);
-  }
-  .sidebar nav > :is(button, a):hover:not(:disabled) {
-    background: var(--paper);
-  }
-  .sidebar nav > :is(button, a):active:not(:disabled) {
-    opacity: 1;
-    background: var(--hover);
-  }
-  .channel-row {
-    flex: 1;
-    min-width: 0;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: baseline;
-    column-gap: var(--space-12);
-    row-gap: var(--hairline-width);
-  }
-  .channel-row > .channel-icon {
-    --size: 32px;
-    grid-row: 1 / span 2;
-    align-self: center;
-  }
-  .channel-row-name,
-  .channel-row-last {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .channel-row-name {
-    font-size: var(--text-body);
-    font-weight: var(--weight-regular);
-  }
-  .channel-row-time {
-    font-size: var(--text-caption);
-    font-weight: var(--weight-regular);
-    color: var(--ink-muted);
-  }
-  .sidebar nav .channel-row .channel-row-last {
-    grid-column: 2 / -1;
-    font-size: var(--text-secondary);
-    font-weight: var(--weight-regular);
-    color: var(--ink-muted);
-  }
-  /* Unread, a row's name is semibold, its newest message and time in ink. */
-  .sidebar nav :is(button, a)[data-unread] .channel-row .channel-row-name {
-    font-weight: var(--weight-strong);
-  }
-  .sidebar nav :is(button, a)[data-unread] .channel-row .channel-row-last,
-  .sidebar nav :is(button, a)[data-unread] .channel-row .channel-row-time {
-    color: var(--ink);
-  }
-  /* What is read all day is set larger on a phone, 17 over 24. */
-  :root {
-    --text-reading: var(--text-body-phone);
-  }
-  .message-body header strong,
-  .author-link {
-    font-size: var(--text-body);
-  }
-  /* Home's team is the gallery, so the channel's people list is not shown. */
-  .sidebar .people {
-    display: none;
   }
   /* One gutter for every screen of a phone, Home's included: text stands
    * 20 from the screen's edges, a card 16, and what is in a card 16 inside
@@ -5449,8 +5398,8 @@ button.open-row:hover:not(:disabled) {
     font-size: var(--text-secondary);
   }
   /* iOS zooms into a field set below 16 px; every field is 16 px here,
-   * but a task's title, already larger. */
-  input:not(.title-input),
+   * but a task's title and an agent's name, already larger. */
+  input:not(.title-input, .agent-name),
   textarea,
   select {
     font-size: var(--text-body) !important;
@@ -5511,323 +5460,28 @@ button.open-row:hover:not(:disabled) {
     white-space: nowrap;
     font-weight: var(--weight-strong);
   }
-  /* A grouped page (an agent, a task, a settings section): its groups are
-   * iOS inset lists on the grey canvas, under its bar in the same grey. A
-   * group's heading sits over it on the text's edge; its rows are 17 px,
-   * the hairlines between them starting at the text. */
-  :root:has(.page.grouped),
-  :root:has(.page.grouped) body,
-  .workspace-main:has(.page.grouped),
-  .workspace-main:has(.page.grouped) .view-content,
-  .page.grouped .page-bar {
-    background: var(--paper);
-  }
-  .page.grouped {
-    gap: var(--space-24);
-    padding-bottom: var(--space-32);
-  }
-  .page.grouped .settings-group-title {
-    margin: 0 0 var(--space-4) var(--card-title);
-    font-weight: var(--weight-regular);
-  }
-  .page.grouped .settings-group > :not(.settings-group-title) {
-    margin-inline: var(--card-bleed);
-    padding-inline: var(--space-16);
-    background: var(--surface);
-    font-size: var(--text-body-phone);
-  }
-  .page.grouped .settings-group > :not(.settings-group-title):first-child,
-  .page.grouped .settings-group-title + * {
-    border-top-left-radius: var(--radius-lg);
-    border-top-right-radius: var(--radius-lg);
-  }
-  .page.grouped .settings-group > :last-child {
-    border-bottom-left-radius: var(--radius-lg);
-    border-bottom-right-radius: var(--radius-lg);
-  }
-  .page.grouped .settings-group > .you-row + .you-row {
-    border-top: 0;
-    background:
-      linear-gradient(var(--hairline), var(--hairline)) 1rem 0 / 100%
-        var(--hairline-width) no-repeat,
-      var(--surface);
-  }
-  /* A list that is a section's only group. */
-  .page.grouped .settings-body > .list-rows {
-    margin-inline: var(--card-bleed);
-    padding-inline: var(--space-16);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-  }
-  /* The label keeps its line; a long state wraps beside it, smaller. */
-  .page.grouped .you-row {
-    min-height: 2.75rem;
-    padding-block: var(--space-4);
-  }
-  .page.grouped .you-row-label {
-    flex: none;
-    white-space: nowrap;
-  }
-  .page.grouped .you-row-end > .muted {
-    font-size: var(--text-caption);
-  }
-  .page.grouped .work-asked {
-    font-weight: var(--weight-regular);
-  }
-  .page.grouped .work-row {
-    padding-block: var(--space-12);
-  }
-  /* The request has the line; what came of it and when share the next. */
-  .work-asked {
-    grid-column: 1 / -1;
-  }
-  .work-outcome {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .work-time {
-    grid-column: 2;
-    grid-row: 2;
-  }
-  /* A task on a phone: its state, title and description on the canvas,
-   * then its people, criteria, PRs and record as inset groups, each heading
-   * over its group on the text's edge. */
-  .page.task-page .task-columns,
-  .page.task-page .task-main {
-    gap: var(--space-24);
-  }
-  .page.task-page :is(.task-criteria, .task-pull-requests, .task-history) {
-    gap: var(--space-8);
-    margin-top: 0;
-  }
-  .page.task-page :is(.task-criteria, .task-pull-requests, .task-history) h3 {
-    margin: 0 0 0 var(--card-title);
-    font-weight: var(--weight-regular);
-  }
-  .page.task-page
-    :is(.people-list, .criteria, .criteria-input, .history, .route-buttons) {
-    margin-inline: var(--card-bleed);
-    padding-inline: var(--space-16);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-  }
-  .page.task-page .people-list {
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: 0;
-  }
-  .page.task-page .people-list :is(dt, dd) {
-    display: flex;
-    align-items: center;
-    min-height: 2.75rem;
-    margin: 0;
-    font-size: var(--text-body-phone);
-  }
-  .page.task-page .people-list dt {
-    color: var(--ink);
-  }
-  .page.task-page .people-list dd {
-    justify-content: flex-end;
-    padding-left: var(--space-16);
-  }
-  .page.task-page .people-list .member-chip {
-    font-size: inherit;
-    font-weight: var(--weight-regular);
-  }
-  .page.task-page .people-list dd + dt,
-  .page.task-page .people-list dd + dt + dd {
-    border-top: var(--hairline-width) solid var(--hairline);
-  }
-  .page.task-page .criteria,
-  .page.task-page .history {
-    gap: 0;
-  }
-  .page.task-page :is(.criteria, .history) > li {
-    min-height: 2.75rem;
-    padding-block: var(--space-8);
-    font-size: var(--text-body-phone);
-  }
-  .page.task-page :is(.criteria, .history) > li + li {
-    border-top: var(--hairline-width) solid var(--hairline);
-  }
-  /* A new task: its title and description typed into one group. */
-  .page.task-page :is(.task-title .title-input, .description-input) {
-    padding: var(--space-12) var(--space-16);
-    border: 0;
-    background: var(--surface);
-  }
-  .page.task-page .task-title .title-input {
-    border-top-left-radius: var(--radius-lg);
-    border-top-right-radius: var(--radius-lg);
-    font-size: var(--text-title);
-  }
-  .page.task-page .task-layout .description-input {
-    display: block;
-    border-bottom-left-radius: var(--radius-lg);
-    border-bottom-right-radius: var(--radius-lg);
-    background:
-      linear-gradient(var(--hairline), var(--hairline)) 1rem 0 / 100%
-        var(--hairline-width) no-repeat,
-      var(--surface);
-  }
-  .page.task-page .task-title:has(.title-input) {
-    margin-bottom: calc(-1 * var(--space-12));
-  }
-  /* 创建任务 floats at the foot, dimmed as a disabled button is until
-   * the task has a title. */
-  .page.task-page .create-task {
-    position: sticky;
-    bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
-    z-index: 2;
-    justify-self: stretch;
-    min-height: var(--space-48);
-    border-radius: var(--radius-pill);
-    box-shadow: var(--elev-2);
-  }
-  .page.task-page form:has(.title-input:placeholder-shown) .create-task {
-    opacity: 0.5;
-    pointer-events: none;
-  }
-  /* The criteria end in a row that adds one, in the primary colour. */
-  .page.task-page .add-criterion {
-    display: flex;
-    align-items: center;
-    gap: var(--space-8);
-    min-height: var(--target-touch);
-    margin: 0;
-    padding: 0;
-    color: var(--primary);
-    font-size: var(--text-body-phone);
-  }
   .page.task-page .due-choice {
     border: 0;
     background: none;
     color: inherit;
     font: inherit;
-  }
-  .page.task-page .pull-meta {
-    display: flex;
-    margin: var(--hairline-width) 0 0;
-  }
-  .page.task-page .task-pull-requests .history a {
-    color: var(--ink);
-    text-decoration: none;
-  }
-  .page.task-page .pull-meta code {
-    border: 0;
-  }
-  /* What else you may do: one row each, cancelling last and red. */
-  .page.task-page .route-buttons {
-    display: grid;
-    gap: 0;
-    padding-top: 0;
-    border-top: 0;
-  }
-  .page.task-page .route-buttons > button {
-    justify-content: flex-start;
-    min-height: 2.75rem;
-    margin: 0;
-    padding: 0;
-    border-radius: 0;
-    color: var(--primary);
-    font-size: var(--text-body-phone);
-    font-weight: var(--weight-regular);
     text-align: left;
   }
-  .page.task-page .route-buttons > button:hover:not(:disabled) {
-    background: none;
-  }
-  .page.task-page .route-buttons > button + button {
-    border-top: var(--hairline-width) solid var(--hairline);
-  }
-  .page.task-page .route-buttons > button.subtle-danger {
-    color: var(--danger);
-  }
-  /* An agent's page opens on the agent, centred over its groups. */
-  .agent-head {
-    flex-direction: column;
-    gap: var(--space-8);
-    text-align: center;
-  }
-  .agent-head-text {
-    justify-items: center;
-  }
-  /* Renamed in its row: the name is the row's value, at its end. */
-  .you-row .agent-name {
-    justify-self: end;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-    color: var(--ink-muted);
-    font-size: inherit;
-    font-weight: var(--weight-regular);
-    text-align: right;
-  }
-  /* Disabling it is a group of its own, its one row centred. */
-  .agent-lifecycle {
-    justify-content: center;
-    align-items: center;
-    min-height: 2.75rem;
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    font-size: var(--text-body-phone);
+  /* Asking it is the column's width under its name. */
+  .agent-ask {
+    flex: 1 1 100%;
   }
   .agent-lifecycle .link-button {
     font-size: inherit;
-  }
-  /* Search, a tab of its own: the field at the bottom, above the keyboard
-   * or the tabs, and the results above it, the best nearest the thumb. */
-  .search-page {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: var(--search-bottom, 0px);
-    z-index: 14;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-8);
-    padding: var(--space-12) var(--gutter) var(--space-8);
-    background: var(--paper);
-  }
-  /* Fixed to the screen, so its page must not move as it fades in. */
-  .page:has(> .search-page) {
-    animation: none;
-  }
-  .search-page-results {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-  .search-page-results ul {
-    flex: none;
-    margin-top: auto;
-    padding: 0;
-    overflow: visible;
-  }
-  .search-page-results [role='option'] {
-    min-height: 44px;
-    align-items: center;
-  }
-  .search-page-field {
-    flex: none;
-    height: 44px;
-    border-radius: var(--radius-lg);
-    padding: 0 var(--gutter);
-  }
-  .search-page-field:focus {
-    border-color: var(--primary);
-    box-shadow: none;
   }
 }
 /* A finger beside the sidebar (a touch screen, whatever its width): every
  * target takes 44 px. Rows grow to it, the topics' tree with them; icons and
  * tabs keep their drawn size and take the taps around them; the board's
  * stage pills grow. A mouse keeps the compact sizes. */
-@media (min-width: 576px) and (pointer: coarse) {
+@media (pointer: coarse) {
   .sidebar nav > :is(button, a),
+  .account-row,
   .person {
     min-height: 44px;
   }
@@ -6014,7 +5668,7 @@ button.open-row:hover:not(:disabled) {
   align-items: center;
   gap: var(--space-8);
   width: 100%;
-  min-height: 2.5rem;
+  min-height: var(--target-row);
   /* A 32 px mark in a 40 px row, like the rows above it. */
   padding: var(--hairline-width) var(--space-8);
   border: 1px solid transparent;
@@ -6082,13 +5736,18 @@ button.open-row:hover:not(:disabled) {
 .team-trigger[data-state='open'] {
   background: var(--hover);
 }
+/* What pops over a page (a menu, the @ list, search results) is frosted:
+ * the surface, a little see-through, over a blur of what is under it. */
+:is(.menu, .mention-popover, .search-results) {
+  background: color-mix(in oklab, var(--surface) 90%, transparent);
+  backdrop-filter: blur(8px);
+}
 /* A menu: a popover over the page, at the third elevation. */
 .menu {
   z-index: 50;
   min-width: 15rem;
   padding: var(--space-8);
   border-radius: var(--radius-lg);
-  background: var(--surface);
   color: var(--ink);
   box-shadow: var(--elev-3);
   animation: fade-rise var(--dur-fast) var(--ease-out);
@@ -6185,7 +5844,7 @@ dialog.sheet::backdrop {
   font-size: var(--text-title);
 }
 .sheet-reaction[aria-pressed='true'] {
-  background: var(--primary-soft);
+  background: var(--accent-soft);
 }
 .menu-identity {
   display: flex;
@@ -6245,6 +5904,12 @@ dialog.sheet::backdrop {
   font-family: inherit;
   font-size: var(--text-caption);
 }
+/* A finger has no keyboard to press it with. */
+@media (pointer: coarse) {
+  .menu-shortcut {
+    display: none;
+  }
+}
 .menu-separator {
   height: var(--hairline-width);
   margin: var(--space-4) var(--space-8);
@@ -6261,6 +5926,8 @@ dialog.sheet::backdrop {
 }
 .sidebar > nav.settings-nav {
   flex: 1;
+  /* Rows keep their height; the space below the map stays empty. */
+  align-content: start;
   min-height: 0;
   overflow-y: auto;
   margin-inline: calc(-1 * var(--space-12));
@@ -6271,22 +5938,15 @@ dialog.sheet::backdrop {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--hairline-width);
 }
-.settings-nav-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-height: 2.5rem;
-  margin-left: calc(-1 * var(--space-4));
-}
-.settings-nav-head h2 {
-  font-size: var(--text-body);
-  font-weight: var(--weight-strong);
+/* The way back is the map's first row, drawn as its sections are. */
+.sidebar nav .settings-nav-back {
+  margin-bottom: var(--space-8);
 }
 .sidebar nav :is(button, a).settings-nav-item {
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  min-height: 2.5rem;
+  min-height: var(--target-row);
 }
 .sidebar nav :is(button, a).settings-nav-item .icon {
   color: var(--ink-muted);
@@ -6324,7 +5984,9 @@ dialog.sheet::backdrop {
 /* A planned section: its rows to come, quiet, values "—". */
 /* A channel's 文件 view: the files list, the reading measure wide. */
 .channel-files {
+  width: 100%;
   max-width: var(--reading);
+  margin-inline: auto;
   padding-top: var(--space-12);
 }
 /* People, channels and agents as rows: a face, a name, then what to know. */
@@ -6347,48 +6009,43 @@ dialog.sheet::backdrop {
 .pairing .muted {
   font-size: var(--text-caption);
 }
-/* A phone's map: the two groups as iOS inset lists on the grey canvas. */
+/* A phone's map is the desk's: each section a row like a channel's, under
+ * its group's heading, nothing drawn around or between them. */
 .settings-list {
   display: grid;
-  gap: var(--space-24);
+  gap: var(--space-16);
 }
 .settings-list h2 {
-  margin: 0 0 var(--space-4) var(--space-16);
+  margin: 0 0 var(--space-4);
+  padding-inline: var(--space-8);
   color: var(--ink-muted);
-  font-size: var(--text-caption);
+  font-size: var(--text-secondary);
   font-weight: var(--weight-strong);
 }
 .settings-list ul {
+  display: grid;
+  gap: var(--hairline-width);
   margin: 0;
   padding: 0;
   list-style: none;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  overflow: hidden;
-}
-/* Hairlines between rows start at the text, as on Home. */
-.settings-list li + li {
-  margin-left: var(--target-touch);
-  border-top: var(--hairline-width) solid var(--hairline);
-}
-.settings-list li + li :is(button, a) {
-  width: calc(100% + 2.75rem);
-  margin-left: calc(-1 * var(--target-touch));
 }
 .settings-list :is(button, a) {
   display: flex;
   align-items: center;
-  gap: var(--space-12);
+  gap: var(--space-8);
   width: 100%;
-  min-height: 2.75rem;
-  padding: 0 var(--space-16);
+  min-height: var(--target-touch);
+  padding: 0 var(--space-8);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--ink);
-  font-size: var(--text-body-phone);
+  font-size: var(--text-secondary);
   font-weight: var(--weight-regular);
   text-align: left;
+}
+.settings-list :is(button, a):hover {
+  background: var(--hover);
 }
 .settings-list :is(button, a) .icon {
   color: var(--ink-muted);
@@ -6396,10 +6053,8 @@ dialog.sheet::backdrop {
 
 /* ------------------------------------------------------------------
  * A phone's surface. What is read or chosen among (channels, projects, a
- * thread) is written straight on the page; only what is set (a page of
- * rows) is held in a group, by a hairline and a wide corner. Controls
- * float: a round way back, and at Home's foot what waits on you, search
- * and what is about you.
+ * thread) is written straight on the page, as on a desk. A round way
+ * back floats over it.
  * ------------------------------------------------------------------ */
 @media (max-width: 575px) {
   /* One page colour: a group is told from it by its edge, not by grey. */
@@ -6448,29 +6103,11 @@ dialog.sheet::backdrop {
   .view-switch a,
   .view-switch::before,
   .segmented,
-  .segmented button,
-  .mine-toggle {
+  .segmented button {
     border-radius: var(--radius-pill);
   }
   .composer > .action-form {
     border-radius: var(--radius-xxl);
-  }
-  /* A group of rows: a hairline around a wide corner, rows a thumb tall
-   * under a heading as large as they are. */
-  .page.grouped .settings-group-title,
-  .settings-list h2 {
-    margin: 0 0 var(--space-8) var(--space-16);
-    color: var(--ink-muted);
-    font-size: var(--text-body-phone);
-    font-weight: var(--weight-strong);
-  }
-  /* A task's groups are headed the same way; the section's own gap is
-   * the space under the heading. */
-  .page.task-page :is(.task-criteria, .task-pull-requests, .task-history) h3 {
-    margin: 0 0 0 var(--space-16);
-    color: var(--ink-muted);
-    font-size: var(--text-body-phone);
-    font-weight: var(--weight-strong);
   }
   /* A long link in a criterion or the record breaks anywhere. */
   .page.task-page :is(.criteria, .history) {
@@ -6497,45 +6134,6 @@ dialog.sheet::backdrop {
   .settings-count {
     margin-left: auto;
     color: var(--ink-muted);
-  }
-  /* A phone's Inbox is written on the page: a face, what it is in the
-   * reading size, who · where · when under it, and its fix under that. */
-  .inbox-list {
-    border-top: 0;
-  }
-  .inbox-row {
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--space-4) var(--space-12);
-    padding: var(--space-12) 0;
-    border-bottom: 0;
-    background: linear-gradient(var(--hairline), var(--hairline))
-      calc(var(--space-32) + var(--space-12)) 100% / 100% var(--hairline-width)
-      no-repeat;
-  }
-  /* A decision's or a problem's mark stands in the gutter. */
-  .inbox-row::before {
-    left: calc(-1 * var(--space-12));
-  }
-  .inbox-row:last-child {
-    background: none;
-  }
-  .inbox-what {
-    font-size: var(--text-body-phone);
-    font-weight: var(--weight-regular);
-  }
-  .inbox-fix {
-    color: var(--primary);
-  }
-  /* A row's one action at its end (恢复, 加入) is a word in the primary
-   * colour, as every row's is. */
-  .page.grouped .list-row-end .action-form button[type='submit'] {
-    min-height: var(--target-touch);
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--primary);
-    font-size: var(--text-body-phone);
-    font-weight: var(--weight-regular);
   }
   /* Signing in on a phone: the brand and the display title at the top,
    * the one way in full width at the thumb, nothing boxed. */
@@ -6575,193 +6173,13 @@ dialog.sheet::backdrop {
   .empty-state {
     padding: 22svh 0 0;
   }
-  .page.grouped .settings-group > :not(.settings-group-title) {
-    border-inline: var(--hairline-width) solid var(--hairline);
-  }
-  .page.grouped .settings-group > :not(.settings-group-title):first-child,
-  .page.grouped .settings-group-title + * {
-    border-top: var(--hairline-width) solid var(--hairline);
-    border-top-left-radius: var(--radius-xxl);
-    border-top-right-radius: var(--radius-xxl);
-  }
-  .page.grouped .settings-group > :last-child {
-    border-bottom: var(--hairline-width) solid var(--hairline);
-    border-bottom-left-radius: var(--radius-xxl);
-    border-bottom-right-radius: var(--radius-xxl);
-  }
-  .page.grouped .settings-body > .list-rows,
-  .settings-list ul,
-  .agent-lifecycle,
-  .page.task-page
-    :is(.people-list, .criteria, .criteria-input, .history, .route-buttons) {
-    border: var(--hairline-width) solid var(--hairline);
-    border-radius: var(--radius-xxl);
-  }
-  .agent-lifecycle {
-    min-height: 3.25rem;
-  }
-  /* A new task's title and description are one such group. */
-  .page.task-page :is(.task-title .title-input, .description-input) {
-    border-inline: var(--hairline-width) solid var(--hairline);
-  }
-  .page.task-page .task-title .title-input {
-    border-top: var(--hairline-width) solid var(--hairline);
-    border-top-left-radius: var(--radius-xxl);
-    border-top-right-radius: var(--radius-xxl);
-  }
-  .page.task-page .task-layout .description-input {
-    border-bottom: var(--hairline-width) solid var(--hairline);
-    border-bottom-left-radius: var(--radius-xxl);
-    border-bottom-right-radius: var(--radius-xxl);
-  }
-  .page.grouped .you-row,
-  .settings-list :is(button, a) {
-    min-height: 3.25rem;
-  }
-  /* Home: the team, 项目, then the channels under their heading, each a
-   * row on the page with nothing drawn around or between them. */
-  .sidebar .team-name,
-  .sidebar .team-name[data-long] {
-    font-size: var(--text-body-phone);
-    font-weight: var(--weight-strong);
-    color: var(--ink);
-  }
-  .sidebar .nav-heading {
-    margin: var(--space-12) 0 var(--space-4);
-  }
-  .sidebar .nav-heading h2 {
-    font-size: var(--text-title);
-    font-weight: var(--weight-strong);
-    letter-spacing: -0.01em;
-  }
-  .sidebar nav > :is(button, a),
-  .sidebar nav > :is(button, a):first-of-type,
-  .sidebar nav > :is(button, a):last-of-type {
-    padding-inline: 0;
-    border-radius: 0;
-    background: none;
-  }
-  .sidebar nav > :is(button, a) ~ :is(button, a)::before {
-    content: none;
-  }
-  .sidebar nav > :is(button, a):hover:not(:disabled),
-  .sidebar nav > :is(button, a):active:not(:disabled) {
-    background: none;
-  }
-  .sidebar nav > :is(button, a):active:not(:disabled) {
-    opacity: 0.6;
-  }
-  /* What floats at Home's foot. */
-  .phone-dock {
-    position: fixed;
-    left: 1rem;
-    right: 1rem;
-    bottom: calc(1rem + env(safe-area-inset-bottom));
-    z-index: 15;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    pointer-events: none;
-  }
-  .phone-dock-inbox,
-  .phone-dock-tools {
-    display: flex;
-    align-items: center;
-    height: 3rem;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: var(--surface);
-    box-shadow: var(--elev-2);
-    color: var(--ink);
-    pointer-events: auto;
-  }
-  .phone-dock-inbox {
-    gap: var(--space-8);
-    padding: 0 var(--space-20) 0 var(--space-16);
-    font-size: var(--text-body-phone);
-    font-weight: var(--weight-strong);
-  }
-  .phone-dock-inbox:hover:not(:disabled) {
-    background: var(--surface);
-  }
-  .phone-dock-inbox[data-waiting],
-  .phone-dock-inbox[data-waiting]:hover:not(:disabled) {
-    background: var(--primary);
-    color: var(--on-primary);
-  }
-  .phone-dock-count {
-    font-variant-numeric: tabular-nums;
-  }
-  .phone-dock-tools {
-    padding: 0 var(--space-4);
-  }
-  .phone-dock-tools button {
-    display: grid;
-    place-items: center;
-    width: 3rem;
-    height: 3rem;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-pill);
-    background: none;
-    color: var(--ink);
-  }
-  .phone-dock-tools button:hover:not(:disabled) {
-    background: none;
-  }
-  .phone-dock-tools .mark > .avatar {
-    --size: 28px;
-  }
-  /* Search has the screen under its bar. */
-  .search-page {
-    top: 3.75rem;
-    padding-bottom: calc(var(--space-8) + env(safe-area-inset-bottom));
-  }
-  .search-page-field {
-    height: 3rem;
-    border-radius: var(--radius-pill);
-    padding: 0 var(--space-20);
-  }
-  /* 项目: a project's name over its threads; the one last written in is
-   * in ink, the rest step back. */
-  .projects .settings-group-title {
-    margin: 0;
-    font-weight: var(--weight-strong);
-  }
-  .projects .open-row {
-    min-height: 3.25rem;
-    font-size: var(--text-body-phone);
-    color: var(--ink-muted);
-  }
-  .projects .open-row:first-of-type {
-    color: var(--ink);
-  }
-  .projects .open-row-end .icon {
-    display: none;
-  }
   /* A thread: what was asked is a wide-cornered block, a block of code or
-   * a table a softer one, and the way on floats at the screen's foot. */
+   * a table a softer one. */
   .projects.thread .messages > li[data-actor='user'] .message-text {
     border-radius: var(--radius-xxl);
   }
   .message-text pre {
     border-radius: var(--radius-xl);
-  }
-  .projects.thread .t3-bar {
-    margin: 0;
-    padding: var(--space-12) 0
-      calc(var(--space-16) + env(safe-area-inset-bottom));
-    border-top: 0;
-    background: none;
-    pointer-events: none;
-  }
-  .projects.thread .t3-bar a.button,
-  .page.task-page .create-task {
-    border-radius: var(--radius-pill);
-  }
-  .projects.thread .t3-bar a.button {
-    box-shadow: var(--elev-2);
-    pointer-events: auto;
   }
   /* What is read, in a conversation or a thread, is set on the type
    * scale: a title for a heading in it, the body for the text, the

@@ -17,6 +17,7 @@ import {
   Hash,
   Inbox,
   Kanban,
+  AtSign,
   Globe,
   Keyboard,
   Lock,
@@ -28,7 +29,6 @@ import {
   Pencil,
   Plug,
   Plus,
-  Power,
   Search,
   Settings,
   SunMoon,
@@ -62,8 +62,6 @@ export const SearchIcon = icon(Search);
 export const InboxIcon = icon(Inbox);
 /** The projects in the team's T3. */
 export const ProjectsIcon = icon(Folders);
-/** Sign out: the power symbol. */
-export const PowerIcon = icon(Power);
 /** The sidebar: opens and closes it. */
 export const SidebarIcon = icon(PanelLeft);
 export const PlusIcon = icon(Plus);
@@ -79,6 +77,8 @@ export const DueIcon = icon(Calendar);
 export const PriorityIcon = icon(Flag);
 /** Attach a file to a message. */
 export const AttachIcon = icon(Paperclip);
+/** Mention someone in a message. */
+export const MentionIcon = icon(AtSign);
 /** A file that downloads. */
 export const FileIcon = icon(File);
 /** Closes what was opened to make something, leaving it unmade. */
@@ -89,8 +89,6 @@ export const BackIcon = icon(ChevronLeft);
 export const NextIcon = icon(ChevronRight);
 /** A picker's end: it opens a list of choices. */
 export const PickIcon = icon(ChevronDown);
-/** A phone's channels tab: the channels and the team. */
-export const HashIcon = icon(Hash);
 /** Settings: what each section is, in the settings map and your menu. */
 export const SettingsIcons = {
   bell: icon(Bell),

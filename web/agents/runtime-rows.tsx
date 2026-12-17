@@ -108,6 +108,8 @@ const MODES = [
 ];
 const modeLabel = (mode: string) =>
   MODES.find((m) => m.id === mode)?.label ?? mode;
+/** The model list's last choice, which opens the search for more. */
+const SEEK = '\u0000seek';
 /**
  * What the agent runs on, as rows of its facts: the model, from every
  * provider of T3 (one T3 can't run listed with T3's constraint, not to be
@@ -133,6 +135,7 @@ export function RuntimeRows({
   onDone: () => void;
 }) {
   const { send, busy, error, permitted } = useSetupRequest();
+  const [seeking, setSeeking] = useState(false);
   const prefs = agent.preferences;
   const connected =
     !fresh && prefs.providerId !== null && prefs.modelId !== null;
@@ -211,24 +214,36 @@ export function RuntimeRows({
   const model = providers
     .find((p) => p.id === prefs.providerId)
     ?.models.find((m) => m.id === prefs.modelId);
+  // Models T3 holds back are looked for from the list's last choice, which
+  // opens the field; a search typed keeps it open.
+  const more = providers.some((p) => p.omitted > 0);
+  const searching = more && (seeking || search !== '');
   return (
     <>
       <SelectRow
         label="模型"
-        options={models}
+        options={[
+          ...models,
+          ...(more ? [{ id: SEEK, label: '在 T3 里查找更多模型…' }] : []),
+        ]}
         value={current}
         disabled={!permitted || busy || agent.lifecycle !== 'active'}
         onChoose={(id) => {
+          if (id === SEEK) {
+            setSeeking(true);
+            return;
+          }
           const [providerId = '', modelId = ''] = id.split('\n');
           // Another model starts on T3's defaults; how it works stays.
           choose({ providerId, modelId, options: [], interactionMode: mode });
         }}
       />
-      {providers.some((p) => p.omitted > 0) && (
+      {searching && (
         <label className="you-row search-row">
           <input
             type="search"
             aria-label="查找模型"
+            autoFocus
             placeholder="在 T3 里查找更多模型"
             {...asTyped}
             value={search}

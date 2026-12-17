@@ -10,9 +10,11 @@ import { useCodexHome } from './codex-home.js';
 import { Row } from '../shared/list.js';
 
 /**
- * Optional: let the agent read and act in Kinmesh while it works (Team MCP).
- * Without it the agent still answers; its reply comes back as a message.
- * Where Kinmesh writes the agent's Codex home, there is nothing to issue.
+ * Optional: let the agent read and act in Kinmesh while it works (Team MCP)
+ * by issuing the credential its provider in T3 uses, a row of the page's
+ * management: when it last used one, and issuing another. Without it the
+ * agent still answers; its reply comes back as a message. Where Kinmesh
+ * writes the agent's Codex home, there is nothing to issue, so no row.
  */
 export function TeamMcp({
   agent,
@@ -32,11 +34,12 @@ export function TeamMcp({
   // Without Team MCP served there is nowhere for a token to go.
   if (url === null) return null;
   const issuable = !(managed && codexHome !== null);
+  if (!issuable) return null;
   return (
     <>
-      <Row label="Team MCP">
-        <span>{seen ? `${ago(seen)}连接过` : '未设置'}</span>
-        {issuable && !token && (
+      <Row label="团队工具凭据">
+        <span className="muted">{seen ? `${ago(seen)}用过` : '还没用过'}</span>
+        {!token && (
           <button
             type="button"
             className="link-button"
@@ -54,11 +57,11 @@ export function TeamMcp({
               });
             }}
           >
-            签发凭据
+            签发
           </button>
         )}
       </Row>
-      {issuable && token && (
+      {token && (
         <TokenOnce
           token={token}
           agent={agent}

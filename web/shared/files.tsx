@@ -206,7 +206,7 @@ export function Files({
                   <button
                     type="button"
                     className="link-button"
-                    data-danger={asking || phone ? 'true' : undefined}
+                    data-danger="true"
                     disabled={action.disabled}
                     onClick={() => {
                       if (!asking) {

@@ -4,7 +4,7 @@ import type { Shared } from '../shared/share.js';
 import { value } from '../shared/api.js';
 import { ActionForm } from '../shared/forms.js';
 import { Field } from '../shared/forms.js';
-import { AttachIcon, SendIcon } from '../shared/icons.js';
+import { AttachIcon, MentionIcon, SendIcon } from '../shared/icons.js';
 import {
   inline,
   pendingOf,
@@ -526,7 +526,7 @@ export function Composer({
               track();
             }}
           >
-            @
+            <MentionIcon size={20} />
           </button>
         </div>
       </ActionForm>

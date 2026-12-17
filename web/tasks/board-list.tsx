@@ -28,6 +28,7 @@ export function BoardList({
   openTask,
   onNewTask,
   older,
+  cancelled,
 }: {
   data: WorkspaceSnapshot;
   byStage: Map<StageId, Task[]>;
@@ -40,22 +41,32 @@ export function BoardList({
   openTask: (id: string) => void;
   onNewTask: () => void;
   older: { more: boolean; busy: boolean; load: () => void };
+  /** The cancelled, kept out of finished work until asked for. */
+  cancelled: { count: number; shown: boolean; toggle: () => void };
 }) {
   const [allDone, setAllDone] = useState(false);
   const today = useToday();
   const any = stages.some((s) => (byStage.get(s.id)?.length ?? 0) > 0);
   return (
-    <section aria-label="任务看板" className="page grouped board-list">
+    <section aria-label="任务看板" className="page board-list">
       <div className="page-body settings-body">
         {filter}
         {!any && <Empty mark={<BoardIcon size={24} />}>{empty}</Empty>}
         {stages.map((s) => {
           const tasks = byStage.get(s.id) ?? [];
-          if (tasks.length === 0) return null;
+          const toggles = s.id === 'done' && cancelled.count > 0;
+          if (tasks.length === 0 && !toggles) return null;
           const shown =
             s.id === 'done' && !allDone ? tasks.slice(0, DONE_SHOWN) : tasks;
           return (
-            <Group key={s.id} title={s.label + ' ' + String(tasks.length)}>
+            <Group
+              key={s.id}
+              title={
+                tasks.length > 0
+                  ? s.label + ' ' + String(tasks.length)
+                  : s.label
+              }
+            >
               <ul className="list-rows" data-status={s.tone}>
                 {shown.map((task) => {
                   const ask = humanAsk(task, data);
@@ -121,6 +132,18 @@ export function BoardList({
                       }}
                     >
                       全部 {tasks.length} 个已完成
+                    </button>
+                  </li>
+                )}
+                {toggles && (
+                  <li className="list-row">
+                    <button
+                      type="button"
+                      className="list-row-main board-more"
+                      aria-pressed={cancelled.shown}
+                      onClick={cancelled.toggle}
+                    >
+                      {cancelled.shown ? '隐藏已取消' : '显示已取消'}
                     </button>
                   </li>
                 )}

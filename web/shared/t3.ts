@@ -47,16 +47,26 @@ export const MODE_NAMES = {
   auto: '自动',
   'full-access': '完全访问',
 } as const;
-/** Where the team's T3 is, and how agents run there, when that is known. */
+/**
+ * What each mode means for the person: when an agent stops to ask before
+ * it acts. Kinmesh says this; T3's own page says the names above.
+ */
+export const MODE_MEANINGS = {
+  'approval-required': '改动前先问人',
+  'auto-accept-edits': '自动改文件，其余先问人',
+  auto: '安全的自动做，其余先问人',
+  'full-access': '全部自动，不再询问',
+} as const;
+/** Where the team's T3 is, and what its agents may do without asking. */
 export function t3Where(connection: T3Connection) {
   return {
     host: new URL(connection.endpoint).host,
     access:
       connection.access === 'read'
-        ? '只读'
+        ? '只读，不能运行'
         : connection.ceiling === null
           ? null
-          : MODE_NAMES[connection.ceiling],
+          : MODE_MEANINGS[connection.ceiling],
   };
 }
 /** The worker Kinmesh runs for this agent, if it runs one. */

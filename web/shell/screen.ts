@@ -73,7 +73,6 @@ export function screenOf(
     focus?.kind === 'inbox' ||
     focus?.kind === 'projects' ||
     focus?.kind === 'settings' ||
-    focus?.kind === 'search' ||
     shared !== null;
   // A task (new or open) sits on the board and the Inbox is its own tab;
   // Settings and a hand-run worker sit on no tab. An agent's page is its own tab panel,

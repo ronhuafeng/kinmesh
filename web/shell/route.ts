@@ -13,7 +13,7 @@ export type View = 'chat' | 'board' | 'team' | 'files' | 'pins' | 'agent';
 export type Tab = Exclude<View, 'agent'>;
 export type Focus =
   | { kind: 'task' | 'worker'; id: string }
-  | { kind: 'inbox' | 'search' }
+  | { kind: 'inbox' }
   /** T3's projects; with a project and thread, that thread. */
   | { kind: 'projects'; project: string; thread: string }
   /** A settings section by id; '' is the map (a phone's list). */
@@ -63,7 +63,6 @@ export function readRoute() {
   } else if (query.has('inbox')) focus = { kind: 'inbox' };
   else if (query.has('settings'))
     focus = { kind: 'settings', section: query.get('settings') ?? '' };
-  else if (query.has('search')) focus = { kind: 'search' };
   else if (query.has('projects')) {
     const project = query.get('projects') ?? '';
     const thread = query.get('thread') ?? '';
@@ -115,7 +114,6 @@ export function routeUrl(place: {
   else if (place.focus?.kind === 'inbox') query.set('inbox', '');
   else if (place.focus?.kind === 'settings')
     query.set('settings', place.focus.section);
-  else if (place.focus?.kind === 'search') query.set('search', '');
   else if (place.focus?.kind === 'projects') {
     query.set('projects', place.focus.project);
     if (place.focus.thread) query.set('thread', place.focus.thread);

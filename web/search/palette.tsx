@@ -9,7 +9,7 @@ import {
   useLayoutEffect,
   type ReactNode,
 } from 'react';
-import { ChannelIcon } from '../shared/faces.js';
+import { Avatar, ChannelIcon } from '../shared/faces.js';
 import { SearchIcon } from '../shared/icons.js';
 import { composing } from '../shared/keys.js';
 
@@ -20,6 +20,8 @@ export interface Command {
   hint?: string | undefined;
   /** A channel shows its icon in place of the "#" its label starts with. */
   channel?: { id: string; name: string };
+  /** A member shows their face, as a channel shows its icon. */
+  face?: { kind: 'human' | 'agent'; id: string; name: string };
   run: () => void;
   /** Changes what search shows, and leaves it open. */
   stays?: boolean;
@@ -54,17 +56,12 @@ export function useSearch(
   remote?: Remote,
   {
     idle,
-    cap,
   }: {
     /** Shown before anything is typed, in place of everything. */
     idle?: Command[];
-    /** At most this many of a group, then the way to all of them. */
-    cap?: number;
   } = {},
 ) {
   const [query, setQuery] = useState('');
-  // The one group shown whole, once its 全部 is chosen.
-  const [only, setOnly] = useState<string | null>(null);
   const [active, setActive] = useState(0);
   const [found, setFound] = useState<{ query: string; items: Command[] }>({
     query: '',
@@ -102,13 +99,7 @@ export function useSearch(
           ...commands.filter((c) => matches(c, query)),
           ...(found.query === query.trim() ? found.items : []),
         ];
-  const results = (
-    only !== null
-      ? all.filter((c) => c.group === only)
-      : cap === undefined
-        ? all
-        : capped(all, cap, setOnly)
-  ).slice(0, 40);
+  const results = all.slice(0, 40);
   const current = results[Math.min(active, results.length - 1)];
   return {
     query,
@@ -121,7 +112,7 @@ export function useSearch(
       setActive(0);
     },
     /** The combobox: typing filters, arrows move, Enter runs. */
-    input(run: (command: Command | undefined) => void, reversed = false) {
+    input(run: (command: Command | undefined) => void) {
       return {
         type: 'text',
         role: 'combobox',
@@ -135,14 +126,12 @@ export function useSearch(
         onChange: (e: ChangeEvent<HTMLInputElement>) => {
           setQuery(e.target.value);
           setActive(0);
-          setOnly(null);
         },
         onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             e.preventDefault();
             if (results.length === 0) return;
-            // Shown best-last (nearest the thumb), Up moves to worse ones.
-            const step = (e.key === 'ArrowDown') !== reversed ? 1 : -1;
+            const step = e.key === 'ArrowDown' ? 1 : -1;
             setActive((old) => (old + step + results.length) % results.length);
           } else if (e.key === 'Enter') {
             e.preventDefault();
@@ -154,34 +143,6 @@ export function useSearch(
   };
 }
 export type Search = ReturnType<typeof useSearch>;
-/** Each group's first `cap`, then one row that shows the group whole. */
-function capped(
-  commands: Command[],
-  cap: number,
-  show: (group: string) => void,
-): Command[] {
-  const counts = new Map<string, number>();
-  for (const c of commands) counts.set(c.group, (counts.get(c.group) ?? 0) + 1);
-  const seen = new Map<string, number>();
-  const out: Command[] = [];
-  for (const c of commands) {
-    const n = (seen.get(c.group) ?? 0) + 1;
-    seen.set(c.group, n);
-    if (n <= cap) out.push(c);
-    const total = counts.get(c.group) ?? 0;
-    if (n === cap && total > cap)
-      out.push({
-        id: 'all-' + c.group,
-        group: c.group,
-        label: '全部 ' + String(total) + ' 个',
-        stays: true,
-        run: () => {
-          show(c.group);
-        },
-      });
-  }
-  return out;
-}
 /** ⌘K / Ctrl+K anywhere opens the search, or closes it again. */
 export function useShortcut(toggle: () => void) {
   const latest = useRef(toggle);
@@ -210,16 +171,12 @@ export function useShortcut(toggle: () => void) {
 export function Results({
   search,
   run,
-  reversed = false,
 }: {
   search: Search;
   run: (command: Command) => void;
-  /** Best last, as where the field is at the bottom of the screen. */
-  reversed?: boolean;
 }) {
   const { results, current, listId, query } = search;
   const shown = results.map((command, index) => ({ command, index }));
-  if (reversed) shown.reverse();
   // Runs of the same group, in the order shown.
   const groups: { name: string; items: typeof shown }[] = [];
   for (const item of shown) {
@@ -270,6 +227,11 @@ export function Results({
                       {command.channel.name}
                     </span>
                   </span>
+                ) : command.face ? (
+                  <span className="palette-label with-icon">
+                    <Avatar size="sm" {...command.face} />
+                    <span>{command.label}</span>
+                  </span>
                 ) : (
                   <span className="palette-label">{command.label}</span>
                 )}
@@ -297,7 +259,7 @@ export function Results({
  * The sidebar's head: the team name, and at the end of its row a magnifier.
  * Searching, the field grows from the magnifier over the whole row and the
  * results drop below it, wider than the sidebar (on a phone, the screen's
- * width; away from Home, ⌘K opens the row over the top). Before anything is
+ * width; away from Home, ⌘K goes Home to it). Before anything is
  * typed it offers the places opened last. Jump to any channel,
  * task or teammate, or do one of the few actions that have no place on
  * screen (leaving the open channel).
@@ -453,83 +415,6 @@ export function SidebarSearch({
           <Results search={search} run={run} />
         </div>
       )}
-    </div>
-  );
-}
-/**
- * On a phone, search is a tab of its own: the field at the bottom, just
- * above the keyboard (or the tabs, with none), and the results above it,
- * the best nearest the thumb. A choice goes there and leaves search.
- */
-export function SearchPage({
-  commands,
-  remote,
-  recent,
-  onClose,
-}: {
-  commands: Command[];
-  remote?: Remote;
-  /** The places opened last, by command id, offered before anything is typed. */
-  recent: string[];
-  /** Back to where search was opened from. */
-  onClose: () => void;
-}) {
-  const search = useSearch(commands, remote, {
-    idle: recentOf(commands, recent),
-    cap: 5,
-  });
-  const field = useRef<HTMLInputElement>(null);
-  const page = useRef<HTMLDivElement>(null);
-  const scroller = useRef<HTMLDivElement>(null);
-  // The field rides on the keyboard: the visual viewport says how much of
-  // the screen it takes.
-  useEffect(() => {
-    const view = window.visualViewport;
-    const place = () => {
-      const keyboard = view
-        ? Math.max(0, window.innerHeight - view.height - view.offsetTop)
-        : 0;
-      // With no keyboard, the field sits at the screen's foot.
-      page.current?.style.setProperty(
-        '--search-bottom',
-        String(keyboard) + 'px',
-      );
-    };
-    place();
-    view?.addEventListener('resize', place);
-    view?.addEventListener('scroll', place);
-    // The page takes focus as it opens; the field takes it after.
-    const later = window.setTimeout(() => {
-      field.current?.focus({ preventScroll: true });
-    });
-    return () => {
-      window.clearTimeout(later);
-      view?.removeEventListener('resize', place);
-      view?.removeEventListener('scroll', place);
-    };
-  }, []);
-  // The best result stays in view, at the bottom.
-  useLayoutEffect(() => {
-    const list = scroller.current;
-    if (list) list.scrollTop = list.scrollHeight;
-  }, [search.query]);
-  function run(command: Command | undefined) {
-    if (!command) return;
-    if (!command.stays) onClose();
-    command.run();
-  }
-  return (
-    <div className="search-page" ref={page}>
-      <div className="palette search-page-results" ref={scroller}>
-        <Results search={search} run={run} reversed />
-      </div>
-      <input
-        ref={field}
-        {...search.input(run, true)}
-        className="search-page-field"
-        placeholder="搜索"
-        enterKeyHint="go"
-      />
     </div>
   );
 }

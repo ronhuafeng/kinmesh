@@ -39,7 +39,7 @@ export function ChannelPage() {
       />
     ) : null;
   return (
-    <section className="page grouped channel-page" aria-label={channel.name}>
+    <section className="page channel-page" aria-label={channel.name}>
       <div className="page-body settings-body">
         <Group title="成员">
           <ul className="list-rows">

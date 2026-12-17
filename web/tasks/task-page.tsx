@@ -5,6 +5,7 @@ import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 import { DeliveryLine } from '../shared/deliveries.js';
 import { taskDeliveries } from '../shared/deliveries.js';
 import { Page } from '../shared/page.js';
+import { Markdown } from '../shared/markdown.js';
 import { topicTitle } from '../shared/names.js';
 import { DueIcon, PriorityIcon } from '../shared/icons.js';
 import {
@@ -79,7 +80,7 @@ export function TaskPage({
       <Page
         label={task.title}
         onClose={onClose}
-        className="task-page grouped"
+        className="task-page"
         tabLeadsBack
         bar={'#' + String(task.position)}
       >
@@ -103,7 +104,7 @@ export function TaskPage({
     <Page
       label={task.title}
       onClose={onClose}
-      className="task-page grouped"
+      className="task-page"
       tabLeadsBack
       // The title is the page's own first line; the bar says which task.
       bar={'#' + String(task.position)}
@@ -116,7 +117,10 @@ export function TaskPage({
             // A task made from a message is often titled by all of it.
             task.description &&
             task.description.trim() !== task.title.trim() ? (
-              <p className="task-description">{task.description}</p>
+              // Written as a message is: its links open, its Markdown reads.
+              <div className="task-description message-text">
+                <Markdown text={task.description} />
+              </div>
             ) : null
           }
           criteria={

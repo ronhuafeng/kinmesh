@@ -47,8 +47,14 @@ export function Views() {
     loadedPlace,
     onBoardPage,
   } = useScreen();
-  const { openMessageIn, openTaskIn, openDirect, incoming, refresh } =
-    useActions();
+  const {
+    openMessageIn,
+    openTaskIn,
+    openDirect,
+    incoming,
+    setIncoming,
+    refresh,
+  } = useActions();
   // The topic the messages on screen were read for ('' for all).
   const shownTopic =
     new URLSearchParams(loadedPlace ?? '').get('topicId') ?? '';
@@ -210,6 +216,15 @@ export function Views() {
               // A reply is in the conversation, however far back.
               openMessage: openMessageIn,
               openTask: openTaskIn,
+              // Typed into that channel's field, as something shared is.
+              ask: (id, text) => {
+                setIncoming({
+                  key: crypto.randomUUID(),
+                  shared: { text, files: [] },
+                });
+                if (id !== channel?.id) selectChannel(id);
+                setView('chat');
+              },
             }}
             onDone={refresh}
           />

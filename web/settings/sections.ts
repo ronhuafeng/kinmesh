@@ -34,7 +34,7 @@ export const SECTIONS: readonly Section[] = [
   {
     id: 'account',
     group: 'personal',
-    label: '账户与设备',
+    label: '登录与授权',
     icon: SettingsIcons.devices,
   },
   {
@@ -74,6 +74,8 @@ export const Sessions = z.array(
   z.object({
     id: z.string(),
     current: z.boolean(),
+    /** As "Chrome · Mac"; null for one that signed in before it was kept. */
+    device: z.string().nullable(),
     createdAt: z.string(),
     lastSeenAt: z.string(),
   }),

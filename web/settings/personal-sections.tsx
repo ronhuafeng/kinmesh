@@ -56,14 +56,22 @@ export function ProfileSection({ data }: { data: WorkspaceSnapshot }) {
     </>
   );
 }
+/**
+ * Where you are signed in and what you let agents do as you. Each browser
+ * is named by what it is, so one you don't recognise can be signed out;
+ * this one too, which on a phone is the only way out.
+ */
 export function AccountSection({
   onSignOut,
   onSignOutEverywhere,
 }: {
   onSignOut: () => void;
+  /** Ends every session of yours, on every device, this one included. */
   onSignOutEverywhere: () => void;
 }) {
   const action = useRequest();
+  // Out of reach, signing out waits like every other action.
+  const permitted = useContext(MutationPermission);
   const [sessions, setSessions] = useState<z.infer<typeof Sessions>>([]);
   const [browsers, setBrowsers] = useState<z.infer<typeof Browsers>>([]);
   const [failed, setFailed] = useState(false);
@@ -90,45 +98,58 @@ export function AccountSection({
   return (
     <>
       {failed && <Unread what="登录的设备" retry={load} />}
-      <Group title="登录的设备">
+      <Group title="登录的设备" objects>
         {sessions.map((s) => (
           <Row
             key={s.id}
             label={
-              s.current ? (
-                <>
-                  此浏览器 <Pill on>正在使用</Pill>
-                </>
-              ) : (
-                `${ago(s.createdAt)}登录`
-              )
+              <>
+                {s.device ?? (s.current ? '此浏览器' : '其他浏览器')}
+                {s.current && <Pill on>正在使用</Pill>}
+              </>
             }
           >
-            {s.current ? null : (
-              <>
-                <span className="muted">{ago(s.lastSeenAt)}用过</span>
-                <button
-                  type="button"
-                  className="link-button"
-                  disabled={action.disabled}
-                  onClick={() => {
-                    end('/api/me/session/end', s.id);
-                  }}
-                >
-                  退出
-                </button>
-              </>
-            )}
+            <span className="muted">
+              {s.current
+                ? `${ago(s.createdAt)}登录`
+                : `${ago(s.lastSeenAt)}用过`}
+            </span>
+            <button
+              type="button"
+              className="secondary"
+              disabled={s.current ? !permitted : action.disabled}
+              onClick={
+                s.current
+                  ? onSignOut
+                  : () => {
+                      end('/api/me/session/end', s.id);
+                    }
+              }
+            >
+              退出
+            </button>
           </Row>
         ))}
+        {sessions.length > 1 && (
+          <div className="you-row">
+            <button
+              type="button"
+              className="link-button"
+              disabled={!permitted}
+              onClick={onSignOutEverywhere}
+            >
+              退出所有设备
+            </button>
+          </div>
+        )}
       </Group>
       {browsers.length > 0 && (
-        <Group title="接收通知的浏览器">
+        <Group title="接收通知的浏览器" objects>
           {browsers.map((b) => (
             <Row key={b.id} label={`${browserName(b.service)} 接收通知`}>
               <button
                 type="button"
-                className="link-button"
+                className="secondary"
                 disabled={action.disabled}
                 onClick={() => {
                   end('/api/push/forget', b.id);
@@ -142,10 +163,6 @@ export function AccountSection({
       )}
       {action.error && <Notice>{action.error}</Notice>}
       <FeishuAuthorizationGroup />
-      <SignOuts
-        onSignOut={onSignOut}
-        onSignOutEverywhere={onSignOutEverywhere}
-      />
     </>
   );
 }
@@ -178,36 +195,6 @@ export function Shortcuts() {
           <kbd>{keys}</kbd>
         </Row>
       ))}
-    </Group>
-  );
-}
-/** Signing out, here or everywhere: quiet rows in the danger colour. */
-export function SignOuts({
-  onSignOut,
-  onSignOutEverywhere,
-}: {
-  onSignOut: () => void;
-  /** Ends every session of yours, on every device, this one included. */
-  onSignOutEverywhere: () => void;
-}) {
-  // Out of reach, signing out waits like every other action.
-  const permitted = useContext(MutationPermission);
-  return (
-    <Group title="退出">
-      <div className="you-row you-row-danger">
-        <button type="button" disabled={!permitted} onClick={onSignOut}>
-          退出登录
-        </button>
-      </div>
-      <div className="you-row you-row-danger">
-        <button
-          type="button"
-          disabled={!permitted}
-          onClick={onSignOutEverywhere}
-        >
-          在所有设备上退出登录
-        </button>
-      </div>
     </Group>
   );
 }

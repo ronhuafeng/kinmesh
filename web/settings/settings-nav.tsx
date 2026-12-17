@@ -5,8 +5,8 @@ import { Avatar } from '../shared/faces.js';
 import type { WorkspaceSnapshot } from '../../src/workspace/contracts.js';
 
 /**
- * In settings the sidebar is the map: back to where you were, then the
- * sections by group, the current one lit as a channel is.
+ * In settings the sidebar is the map: a row back to where you were, then
+ * the sections by group, the current one lit as a channel is.
  */
 export function SettingsNav({
   current,
@@ -22,18 +22,14 @@ export function SettingsNav({
 }) {
   return (
     <nav className="settings-nav" aria-label="设置">
-      <div className="settings-nav-head">
-        <button
-          type="button"
-          className="quiet icon-button"
-          aria-label="返回"
-          title="返回"
-          onClick={onBack}
-        >
-          <BackIcon size={20} />
-        </button>
-        <h2>设置</h2>
-      </div>
+      <button
+        type="button"
+        className="settings-nav-item settings-nav-back"
+        onClick={onBack}
+      >
+        <BackIcon size={20} />
+        <span>返回工作区</span>
+      </button>
       {GROUPS.map((group) => (
         <section key={group.id} aria-label={group.label}>
           <div className="nav-heading">
@@ -60,8 +56,8 @@ export function SettingsNav({
 }
 /**
  * A phone's map: who you are and your team at its head, which opens your
- * profile, then the two groups as iOS grouped lists, with how many there
- * are where it helps. What is for a keyboard is not on a phone.
+ * profile, then the two groups as rows, with how many there are where it
+ * helps. What is for a keyboard is not on a phone.
  */
 export function SettingsList({
   data,
