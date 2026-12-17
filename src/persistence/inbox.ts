@@ -8,6 +8,7 @@ import {
   gt,
   gte,
   inArray,
+  isNull,
   lte,
   sql,
   type SQL,
@@ -412,6 +413,24 @@ export function inboxRepository(
       });
     },
     context(c: Claim, p: Principal) {
+      /** Whether Kinmesh wrote the agent a Team MCP credential still in force. */
+      const holdsTeamMcp = async (agentId: string) =>
+        (
+          await q()
+            .select({ id: s.agentGrants.id })
+            .from(s.managedBindings)
+            .innerJoin(
+              s.agentGrants,
+              eq(s.agentGrants.id, s.managedBindings.teamMcpGrantId),
+            )
+            .where(
+              and(
+                eq(s.managedBindings.agentId, agentId),
+                isNull(s.agentGrants.revokedAt),
+              ),
+            )
+            .limit(1)
+        ).length > 0;
       return atomic(async () => {
         const { profile, channel, task } = await authorized(c, p);
         const raw = (
@@ -473,9 +492,13 @@ export function inboxRepository(
                       task.state.reviewer === null
                         ? null
                         : await memberName(task.state.reviewer),
+                    // The way to deliver is told only to an agent that
+                    // owns the task and holds the Team MCP credential its
+                    // tools need.
                     yours:
                       task.state.owner?.kind === 'agent' &&
-                      task.state.owner.id === c.agentId,
+                      task.state.owner.id === c.agentId &&
+                      (await holdsTeamMcp(c.agentId)),
                   },
             memoryLocation: profile.memoryLocation,
           }),
