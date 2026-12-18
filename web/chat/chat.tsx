@@ -141,6 +141,24 @@ export function Chat({
     reachOlder,
   });
   const earlier = useEarlier(older, reachOlder, box);
+  // The messages give up their scrollbar's room; what is under them (the
+  // composer) gives up the same, so both end on one edge.
+  useEffect(() => {
+    const around = box?.parentElement;
+    if (!box || !around) return;
+    const measure = () => {
+      around.style.setProperty(
+        '--scrollbar',
+        `${String(box.offsetWidth - box.clientWidth)}px`,
+      );
+    };
+    const watch = new ResizeObserver(measure);
+    watch.observe(box);
+    measure();
+    return () => {
+      watch.disconnect();
+    };
+  }, [box]);
   // The "new since" line: what arrived while here, else where you stopped.
   const newLine = divider ?? unread;
   const permitted = useContext(MutationPermission);

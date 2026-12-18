@@ -293,8 +293,8 @@ that isn't needed now.
 16. Alignment is exact and measured: siblings share size, padding and line height;
     content aligns to its anchor; shared edges are truly shared.
 17. Width follows the content: a conversation, its composer and every page are one
-    column on the main area's start edge, its tabs on that edge above it; the board
-    takes the whole width.
+    column on the main area's start edge, its tabs leading the bar above it (after the
+    sidebar's control when the sidebar is closed); the board takes the whole width.
 18. Hierarchy and material express structure, never decoration: depth only where one
     thing sits over another. Settings are rows between hairlines on the page; things
     (browsers, connections) sit in a card with a hairline ring.

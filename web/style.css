@@ -1032,6 +1032,7 @@ a.link-button {
 .view-content:has(> [role='tabpanel'] > .conversation),
 .view-content > [role='tabpanel']:has(> .conversation),
 .conversation {
+  --scrollbar: 0px;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -1056,9 +1057,10 @@ a.link-button {
   padding: var(--space-8) var(--gutter) 0;
 }
 /* One column on the main area's start edge, its composer on the same
- * edges. */
+ * edges: short of the messages' scrollbar (web/chat/chat.tsx measures it)
+ * as they are. */
 .conversation > :not(.conversation-scroll) {
-  width: 100%;
+  width: calc(100% - var(--scrollbar));
   max-width: var(--conversation);
 }
 .conversation-body {
@@ -2411,7 +2413,7 @@ button.link-button.subtle-danger:hover:not(:disabled) {
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-4) var(--space-8);
-  font-size: var(--text-caption);
+  font-size: var(--text-secondary);
   color: var(--ink-muted);
 }
 .delivery::before {
@@ -2563,10 +2565,8 @@ button.link-button.subtle-danger:hover:not(:disabled) {
   align-items: center;
   gap: var(--space-4) var(--space-8);
   margin-top: var(--space-4);
-  font-size: var(--text-caption);
 }
 .delivery-recovery button {
-  font-size: var(--text-caption);
   padding: var(--space-4) var(--space-8);
 }
 .delivery-recovery .notice,
@@ -3204,7 +3204,7 @@ button.reply-to {
   border-left: 2px solid var(--hairline-strong);
   border-radius: 0;
   background: none;
-  font-size: var(--text-caption);
+  font-size: var(--text-secondary);
   font-weight: var(--weight-regular);
   color: var(--ink-muted);
   text-align: left;
@@ -3218,7 +3218,7 @@ button.reply-to {
   align-items: baseline;
   gap: var(--space-4) var(--space-12);
   margin-top: var(--space-8);
-  font-size: var(--text-caption);
+  font-size: var(--text-secondary);
   color: var(--ink-muted);
 }
 /* Your page: what notifies you, and signing out. */
@@ -4112,7 +4112,7 @@ button.inbox-main:focus-visible::after {
   white-space: nowrap;
 }
 .inbox-where {
-  font-size: var(--text-caption);
+  font-size: var(--text-secondary);
   color: var(--ink-muted);
 }
 .inbox-row[data-tone='decide'] .inbox-where {
@@ -4129,8 +4129,8 @@ button.inbox-main:focus-visible::after {
   z-index: 1;
   grid-column: 2 / -1;
 }
-/* Nothing there (nothing waiting, no files yet): a quiet, centred mark and
- * one line. */
+/* Nothing there (nothing waiting, no files yet): a quiet mark and one
+ * line in the middle of the main area, not on the column's edge. */
 .empty-state {
   display: grid;
   justify-items: center;
@@ -4150,7 +4150,8 @@ button.inbox-main:focus-visible::after {
   margin: 0;
 }
 .inbox:has(.empty-state),
-.projects:has(.empty-state) {
+.projects:has(.empty-state),
+.channel-files:has(.empty-state) {
   max-width: none;
 }
 /* T3's projects: each a group of the threads people opened in it. A thread
@@ -4801,10 +4802,6 @@ button.inbox-main:focus-visible::after {
   gap: var(--space-8);
 }
 /* In the decision it belongs to the decision, as close as its other lines. */
-/* On the task page an agent's line is the page's interface size. */
-.task-layout > .deliveries .delivery {
-  font-size: var(--text-secondary);
-}
 .task-decision + .task-pull-requests {
   margin-top: 0;
 }

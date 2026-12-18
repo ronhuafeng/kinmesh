@@ -25,6 +25,7 @@ import {
   scrollConversation,
   takesTaps,
 } from './helpers.js';
+import { keepsTheDesign } from './design-audit.js';
 
 /**
  * Proves what someone else writes while you are in the conversation is read
@@ -1921,4 +1922,53 @@ test('a new team is guided through its first steps, each with the control that d
     page.getByRole('list', { name: '频道消息' }).boundingBox(),
   ]);
   expect(Math.round(box?.x ?? -1)).toBe(Math.round(list?.x ?? -2));
+});
+
+/**
+ * Proves DESIGN.md's rules hold over a whole conversation at every width:
+ * what happened to a request, and the quote a reply opens with, read at the
+ * interface's size, never in the caption kept for times and counts.
+ */
+test('a conversation with a request and a reply keeps the design at every width', async ({
+  page,
+  hub,
+}) => {
+  await signIn(page, hub);
+  await register(page, 'Ada', 'developer');
+  await page.getByRole('link', { name: '聊天', exact: true }).click();
+  const composer = page.getByRole('form', { name: '给团队发消息' });
+  const field = composer.getByLabel('消息', { exact: true });
+  const say = async (text: string) => {
+    await field.fill(text);
+    await composer.getByRole('button', { name: '发送消息' }).click();
+  };
+  const item = (text: string) =>
+    page
+      .getByRole('list', { name: '频道消息' })
+      .getByRole('listitem')
+      .filter({ hasText: text })
+      .first();
+  await say('@Ada please check the release notes');
+  const request = item('please check the release notes');
+  await expect(request.locator('.delivery')).toBeVisible();
+  await request.hover();
+  await request
+    .locator('.message-actions')
+    .getByRole('button', { name: '回复' })
+    .click();
+  await say('Thanks, that is the one');
+  await expect(
+    item('Thanks, that is the one').locator('button.reply-to'),
+  ).toBeVisible();
+  const conversation = page.url();
+  const shows = async () => {
+    await page.goto(conversation);
+    await expect(item('Thanks, that is the one')).toBeVisible();
+    await expect(request.locator('.delivery')).toBeVisible();
+  };
+  await keepsTheDesign(page, [
+    { name: 'conversation on a desk', width: 1280, height: 800, open: shows },
+    { name: 'conversation on a tablet', width: 800, height: 1000, open: shows },
+    { name: 'conversation on a phone', width: 402, height: 874, open: shows },
+  ]);
 });

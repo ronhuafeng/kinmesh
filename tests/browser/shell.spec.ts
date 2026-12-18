@@ -35,7 +35,9 @@ test('a desktop workspace loads without sideways scrolling', async ({
 /**
  * Proves the conversation, its composer, the views above them and a page
  * start on the main area's own edge, never in its middle, on a screen much
- * wider than the column.
+ * wider than the column: with the sidebar closed the views follow its
+ * control, a narrower screen ends the composer where the messages end, and
+ * an empty view's mark stays in the middle of the main area.
  */
 test('the column, its views and every page start on the main area’s edge', async ({
   page,
@@ -43,31 +45,75 @@ test('the column, its views and every page start on the main area’s edge', asy
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await signIn(page, hub);
-  // Where the main area's content starts: its edge, inside its gutter.
-  const edge = await page.locator('main').evaluate((main) => {
-    const box = main.getBoundingClientRect();
-    return Math.round(
-      box.left + parseFloat(getComputedStyle(main).paddingLeft),
-    );
-  });
+  const channel = page.url();
+  const main = page.locator('main');
+  // Where the main area's content starts, inside its gutter, and its middle.
+  const content = () =>
+    main.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      const left = box.left + parseFloat(style.paddingLeft);
+      const right = box.right - parseFloat(style.paddingRight);
+      return { edge: Math.round(left), middle: Math.round((left + right) / 2) };
+    });
+  const box = async (locator: ReturnType<typeof page.locator>) => {
+    const found = await locator.boundingBox();
+    if (!found) throw new Error('Not laid out');
+    return found;
+  };
   const start = async (locator: ReturnType<typeof page.locator>) =>
-    Math.round((await locator.boundingBox())?.x ?? -1);
+    Math.round((await box(locator)).x);
+  const end = async (locator: ReturnType<typeof page.locator>) => {
+    const found = await box(locator);
+    return Math.round(found.x + found.width);
+  };
+  const composer = page.getByRole('form', { name: '给团队发消息' });
+  await composer.getByLabel('消息', { exact: true }).fill('Where it starts');
+  await composer.getByRole('button', { name: '发送消息' }).click();
   const conversation = page.getByRole('list', { name: '频道消息' });
-  await expect(conversation).toBeVisible();
+  await expect(conversation.getByText('Where it starts')).toBeVisible();
+  const views = page.getByRole('navigation', { name: '工作区视图' });
+  const { edge } = await content();
   expect(await start(conversation)).toBe(edge);
-  expect(await start(page.getByRole('form', { name: '给团队发消息' }))).toBe(
-    edge,
-  );
-  expect(
-    await start(page.getByRole('navigation', { name: '工作区视图' })),
-  ).toBe(edge);
+  expect(await start(composer)).toBe(edge);
+  expect(await start(views)).toBe(edge);
+
+  // The sidebar closed: the column keeps the edge, the views follow its
+  // control at the bar's own spacing.
+  await page.getByRole('button', { name: '收起侧栏' }).click();
+  const toggle = page
+    .getByRole('banner')
+    .getByRole('button', { name: '展开侧栏' });
+  await expect(toggle).toBeVisible();
+  await expect
+    .poll(async () => start(conversation))
+    .toBe((await content()).edge);
+  expect((await start(views)) - (await end(toggle))).toBe(12);
+  await toggle.click();
+  await expect(toggle).toBeHidden();
+
+  // Narrower than the column, the composer ends where the messages do.
+  await page.setViewportSize({ width: 800, height: 1000 });
+  await expect.poll(async () => end(composer)).toBe(await end(conversation));
+  expect(await start(composer)).toBe(await start(conversation));
+
+  // A page.
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page
     .getByRole('navigation', { name: '收件箱' })
     .getByRole('button', { name: /^收件箱/ })
     .click();
   const inbox = page.getByRole('region', { name: '收件箱' });
   await expect(inbox).toBeVisible();
-  expect(await start(inbox)).toBe(edge);
+  expect(await start(inbox)).toBe((await content()).edge);
+
+  // Nothing in a view: its mark is in the middle of the main area.
+  await page.goto(channel);
+  await views.getByRole('link', { name: '文件' }).click();
+  const nothing = page.getByText('还没有文件。');
+  await expect(nothing).toBeVisible();
+  const mark = await box(nothing);
+  expect(Math.round(mark.x + mark.width / 2)).toBe((await content()).middle);
 });
 /**
  * Proves a person's row is your own conversation with them, listed there
