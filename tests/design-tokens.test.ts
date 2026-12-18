@@ -159,6 +159,30 @@ await test('a stylesheet takes its type, space and motion from the tokens', asyn
     assert.match(refused, reason);
 });
 
+await test("a phone's reading size never reaches a desk", async () => {
+  const lint = async (code: string) =>
+    (await stylelint.lint({ code, config })).results[0]?.warnings.map(
+      (warning) => warning.text,
+    ) ?? [];
+  // A phone's width, and a sheet, which only a phone draws, may use it.
+  assert.deepEqual(
+    await lint(
+      '@media (max-width: 575px) { .a { font-size: var(--text-body-phone); } }\n.sheet-action { font-size: var(--text-body-phone); }\n',
+    ),
+    [],
+  );
+  // Unscoped, or in a query a desk also matches, it would set a desk's size.
+  for (const code of [
+    '.board-new { font-size: var(--text-body-phone); }\n',
+    '@media (max-width: 1023px) { .a { font-size: var(--text-body-phone); } }\n',
+    '@media (pointer: coarse) { .a { font-size: var(--text-body-phone); } }\n',
+  ])
+    assert.match(
+      (await lint(code)).join('\n'),
+      /--text-body-phone is a phone's/,
+    );
+});
+
 await test('the page and the installed app take their theme colours from the tokens', () => {
   const host = projectHostColors(
     readFileSync(INDEX_HTML, 'utf8'),
