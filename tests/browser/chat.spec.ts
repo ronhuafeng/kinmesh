@@ -1931,6 +1931,7 @@ test('a new team is guided through its first steps, each with the control that d
  */
 test('a conversation with a request and a reply keeps the design at every width', async ({
   page,
+  context,
   hub,
 }) => {
   await signIn(page, hub);
@@ -1963,7 +1964,10 @@ test('a conversation with a request and a reply keeps the design at every width'
   await expect(
     item('Thanks, that is the one').locator('button.reply-to'),
   ).toBeVisible();
-  const conversation = page.url();
+  // The channel's own address: a phone opened at the root shows the Inbox.
+  const channel = (await snapshot(context.request, hub.origin)).channel;
+  if (!channel) throw new Error('Local fixture unavailable');
+  const conversation = `${hub.origin}/?channel=${channel.id}`;
   const shows = async () => {
     await page.goto(conversation);
     await expect(item('Thanks, that is the one')).toBeVisible();
