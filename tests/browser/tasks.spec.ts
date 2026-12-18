@@ -1,4 +1,5 @@
 import type { APIRequestContext } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { rawDatabase } from '../raw.js';
@@ -14,6 +15,7 @@ import {
   taskPage,
 } from './ui.js';
 import { snapshot, agentGrant } from './helpers.js';
+import { auditScreen } from './design-audit.js';
 
 test('two independent task cards: real agent handoff, the acceptor reviewing accepts at once, and rework', async ({
   page,
@@ -870,4 +872,120 @@ test('a phone’s board is its stages as groups, the finished few and 新任务 
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
+});
+
+/** The type tokens the stylesheet is generated with. */
+const textTokens = [
+  ...new Set(
+    [
+      ...readFileSync('web/shared/tokens.css', 'utf8').matchAll(
+        /(--text-[a-z-]+)\s*:/g,
+      ),
+    ].map((match) => match[1] ?? ''),
+  ),
+];
+
+/**
+ * Proves DESIGN.md's rules hold over the whole screen at every width a
+ * change can reach, with a decision waiting on you: the type tokens alone, a
+ * phone's values only on a phone, the caption only for times and counts, one
+ * size per kind of control, and the decision outweighing everything else.
+ * Each screen is kept as a picture in the run's results.
+ */
+test('the board and a task waiting on you keep the design at every width', async ({
+  page,
+  context,
+  playwright,
+  hub,
+}) => {
+  await signIn(page, hub);
+  await register(page, 'Developer', 'developer');
+  const state = await snapshot(context.request, hub.origin);
+  const developer = state.agents[0];
+  if (!developer || !state.channel)
+    throw new Error('Local fixture unavailable');
+  const channel = state.channel.id;
+  await newTask(page, {
+    title: 'Review the release notes',
+    description: 'Read them as a person new to the product would.',
+    criteria: ['Every change is said in plain words'],
+    owner: 'agent:' + developer.id,
+    reviewer: 'human:' + state.human.id,
+  });
+  const base = `${hub.origin}/api/teams/${state.team.id}/channels/${channel}/tasks`;
+  const [task] = pageOf(Task).parse(
+    await (await context.request.get(base)).json(),
+  ).items;
+  if (!task) throw new Error('The task was not created');
+  const agent = await playwright.request.newContext({
+    extraHTTPHeaders: {
+      authorization:
+        'Bearer ' +
+        (await agentGrant(
+          context.request,
+          hub.origin,
+          state.team.id,
+          developer.id,
+        )),
+    },
+  });
+  try {
+    const handoff = await agent.post(`${base}/${task.id}/request-review`, {
+      data: {
+        operationKey: randomUUID(),
+        expectedVersion: task.version,
+        note: 'Ready for your review',
+        reviewer: { kind: 'human', id: state.human.id },
+      },
+    });
+    expect(handoff.status()).toBe(200);
+    expect(TaskResult.parse(await handoff.json()).task.state.status).toBe(
+      'review-requested',
+    );
+  } finally {
+    await agent.dispose();
+  }
+
+  const board = `${hub.origin}/?channel=${channel}&view=board`;
+  const opened = `${hub.origin}/?channel=${channel}&task=${task.id}`;
+  const screens = [
+    { name: 'board on a desk', width: 1280, height: 800, url: board },
+    { name: 'task on a desk', width: 1280, height: 800, url: opened },
+    { name: 'task beside the board', width: 1194, height: 834, url: opened },
+    { name: 'board on a tablet', width: 800, height: 1000, url: board },
+    { name: 'task on a tablet', width: 800, height: 1000, url: opened },
+    { name: 'board on a phone', width: 402, height: 874, url: board },
+    { name: 'task on a phone', width: 402, height: 874, url: opened },
+  ];
+  for (const screen of screens) {
+    await page.setViewportSize({ width: screen.width, height: screen.height });
+    await page.goto(screen.url);
+    await expect(
+      screen.url === board
+        ? page.getByRole('region', { name: '任务看板' })
+        : taskPage(page, 'Review the release notes'),
+    ).toBeVisible();
+    if (screen.url === opened)
+      await expect(page.getByRole('form', { name: '等你决定' })).toBeVisible();
+    // Measured at rest: fonts in, no colour or size still on its way.
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all(
+        document
+          .getAnimations()
+          .filter((animation) => animation instanceof CSSTransition)
+          .map((animation) => animation.finished),
+      );
+    });
+    await page.screenshot({
+      path: test.info().outputPath(`${screen.name}.png`),
+    });
+    expect(
+      await page.evaluate(auditScreen, {
+        textTokens,
+        phone: screen.width <= 575,
+      }),
+      `${screen.name}, ${String(screen.width)} px`,
+    ).toEqual([]);
+  }
 });

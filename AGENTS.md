@@ -55,7 +55,7 @@ npm run typecheck
 npx eslint <changed files>
 npm run architecture
 npx vite build          # UI changes
-npm run lint:css        # stylesheets: colour, type, corners, space, shadows and motion come from tokens
+npm run lint:css        # stylesheets: colour, type, corners, space, shadows and motion come from tokens; a phone's size stays a phone's
 npm run design:build    # after changing tokens/: regenerates web/shared/tokens.css and DESIGN.md's frontmatter
 npm run db:generate     # only after an intentional schema change; review the SQL, never edit applied migrations
 ```

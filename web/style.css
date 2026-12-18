@@ -1895,7 +1895,7 @@ a.card-link:focus-visible::after {
 .ask-label {
   margin: 0;
   min-width: 0;
-  font-size: var(--text-caption);
+  font-size: var(--text-secondary);
   font-weight: var(--weight-strong);
   color: var(--decision-text);
 }
@@ -2758,7 +2758,7 @@ a.button-link {
 }
 .column-toggle {
   justify-self: center;
-  font-size: var(--text-caption);
+  font-size: var(--text-secondary);
 }
 
 /* Connect T3 and agents from the setup checklist. */

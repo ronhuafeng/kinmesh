@@ -1,3 +1,4 @@
+import type { Container, Declaration, Document } from 'postcss';
 import stylelint, { type PostcssResult, type Rule } from 'stylelint';
 
 /**
@@ -11,6 +12,10 @@ import stylelint, { type PostcssResult, type Rule } from 'stylelint';
  * the space tokens, and a transition or an animation runs for a duration
  * token, on a curve the tokens name. A custom property that holds a raw
  * length or time cannot supply either.
+ *
+ * What is a phone's alone stays a phone's: its larger reading size is set
+ * only inside a phone's width (a query up to 575 px) or on a sheet, which
+ * only a phone draws, so a desk never inherits it.
  */
 const ruleName = 'kinmesh/token-policy';
 const messages = stylelint.utils.ruleMessages(ruleName, {
@@ -31,7 +36,33 @@ const messages = stylelint.utils.ruleMessages(ruleName, {
     `${property} takes its time from ${name}, which holds a raw time: build it from the --dur tokens.`,
   curve: (property: string) =>
     `${property} has a raw curve: use an easing token from tokens/.`,
+  phoneOnly: (name: string) =>
+    `${name} is a phone's: set it inside @media (max-width: 575px) or on a .sheet.`,
 });
+
+/** The tokens only a phone uses. */
+const PHONE_ONLY = new Set(['--text-body-phone']);
+
+/** Whether a declaration applies only on a phone: inside a width query that
+ * ends at a phone's width, or on a sheet, which only a phone draws. */
+export function phoneScoped(decl: Declaration): boolean {
+  for (
+    let node: Container | Document | undefined = decl.parent;
+    node;
+    node = node.parent
+  ) {
+    if (
+      'selector' in node &&
+      /(?:^|[\s,>+~(])(?:dialog)?\.sheet(?![\w])/.test(String(node.selector))
+    )
+      return true;
+    if ('params' in node && 'name' in node && node.name === 'media') {
+      const max = /max-width:\s*(\d+)px/.exec(String(node.params));
+      if (max && Number(max[1]) <= 575) return true;
+    }
+  }
+  return false;
+}
 
 const VISUAL =
   /^(?:color|background(?:-color)?|border(?:-[a-z]+)*-color|border(?:-[a-z]+)*-radius|box-shadow|outline-color|fill|stroke|caret-color|text-decoration-color|accent-color)$/;
@@ -165,6 +196,9 @@ const rule: Rule<PolicyOptions> =
         if (/\b(?:cubic-bezier|steps|linear)\(/i.test(decl.value))
           report(messages.curve(decl.prop));
       }
+      for (const name of names)
+        if (PHONE_ONLY.has(name) && !phoneScoped(decl))
+          report(messages.phoneOnly(name));
       for (const name of names) {
         if (generated.has(name) || aliases.has(name) || effects.has(name))
           continue;
