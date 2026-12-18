@@ -1049,18 +1049,17 @@ a.link-button {
   /* At the top edge, the browser's anchoring would hold the edge as older
    * messages come in above, not the message read. */
   overflow-anchor: none;
-  /* The scrollbar's room is kept on both sides, so the column stays in the
-   * middle, over the composer. */
-  scrollbar-gutter: stable both-edges;
+  /* The scrollbar's room is kept, so the column never moves when one
+   * appears. */
+  scrollbar-gutter: stable;
   margin: calc(-1 * var(--space-8)) calc(-1 * var(--gutter)) 0;
   padding: var(--space-8) var(--gutter) 0;
 }
-/* One column in the middle of the main area, its composer on the same
+/* One column on the main area's start edge, its composer on the same
  * edges. */
 .conversation > :not(.conversation-scroll) {
   width: 100%;
   max-width: var(--conversation);
-  margin-inline: auto;
 }
 .conversation-body {
   flex: 1 0 auto;
@@ -1069,7 +1068,6 @@ a.link-button {
   gap: var(--space-12);
   width: 100%;
   max-width: var(--conversation);
-  margin-inline: auto;
   /* The newest message clears the composer's fading edge. */
   padding-bottom: var(--space-16);
 }
@@ -2871,15 +2869,20 @@ a.button-link {
 .workspace-header > .view-switch {
   height: 38px;
 }
-/* Beside the sidebar the bar is three parts: the way back at the start,
- * the views in the middle, what is under way at the end. */
+/* Beside the sidebar the bar is three parts: the way back and the
+ * sidebar's control at the start, then the views on the column's edge,
+ * what is under way at the end. */
 @media (min-width: 576px) {
   .workspace-header {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-columns: auto auto minmax(0, 1fr);
+    column-gap: 0;
+  }
+  .workspace-header > .header-start:has(> button) {
+    margin-right: var(--space-12);
   }
   .workspace-header > .view-switch {
-    justify-self: center;
+    justify-self: start;
   }
   .workspace-header > .header-end {
     justify-self: end;
@@ -4016,11 +4019,10 @@ button.roster-person:hover:not(:disabled) {
 .view-content[data-page] > .view-skeleton {
   display: none;
 }
-/* A page is the same middle column as a conversation. */
+/* A page is the same column as a conversation, on the same edge. */
 .page {
   width: 100%;
   max-width: var(--reading);
-  margin-inline: auto;
   outline: none;
   animation: fade-rise var(--dur) var(--ease-out);
 }
@@ -4034,7 +4036,6 @@ button.roster-person:hover:not(:disabled) {
 .inbox {
   width: 100%;
   max-width: var(--reading);
-  margin-inline: auto;
   padding-top: var(--space-8);
 }
 .inbox-list {
@@ -4183,7 +4184,6 @@ button.inbox-main:focus-visible::after {
 }
 .projects.thread {
   max-width: var(--conversation);
-  margin-inline: auto;
 }
 .projects.thread h1 {
   margin: var(--space-8) 0 0;
@@ -6045,7 +6045,6 @@ dialog.sheet::backdrop {
 .channel-files {
   width: 100%;
   max-width: var(--reading);
-  margin-inline: auto;
   padding-top: var(--space-12);
 }
 /* People, channels and agents as rows: a face, a name, then what to know. */

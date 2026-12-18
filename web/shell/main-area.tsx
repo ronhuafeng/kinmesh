@@ -69,7 +69,7 @@ export function MainArea() {
           >
             {/* The start: the way back (a phone's, or a page's on a
                         tablet, put here by the page) and the sidebar's
-                        control; the views sit in the middle. */}
+                        control; the views follow, on the column's edge. */}
             <div className="header-start" ref={setHeaderStart}>
               {/* A phone shows no sidebar beside a channel: its bar leads
                       back Home and says where you are. */}

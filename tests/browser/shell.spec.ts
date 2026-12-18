@@ -33,6 +33,43 @@ test('a desktop workspace loads without sideways scrolling', async ({
   ).toBe(true);
 });
 /**
+ * Proves the conversation, its composer, the views above them and a page
+ * start on the main area's own edge, never in its middle, on a screen much
+ * wider than the column.
+ */
+test('the column, its views and every page start on the main area’s edge', async ({
+  page,
+  hub,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await signIn(page, hub);
+  // Where the main area's content starts: its edge, inside its gutter.
+  const edge = await page.locator('main').evaluate((main) => {
+    const box = main.getBoundingClientRect();
+    return Math.round(
+      box.left + parseFloat(getComputedStyle(main).paddingLeft),
+    );
+  });
+  const start = async (locator: ReturnType<typeof page.locator>) =>
+    Math.round((await locator.boundingBox())?.x ?? -1);
+  const conversation = page.getByRole('list', { name: '频道消息' });
+  await expect(conversation).toBeVisible();
+  expect(await start(conversation)).toBe(edge);
+  expect(await start(page.getByRole('form', { name: '给团队发消息' }))).toBe(
+    edge,
+  );
+  expect(
+    await start(page.getByRole('navigation', { name: '工作区视图' })),
+  ).toBe(edge);
+  await page
+    .getByRole('navigation', { name: '收件箱' })
+    .getByRole('button', { name: /^收件箱/ })
+    .click();
+  const inbox = page.getByRole('region', { name: '收件箱' });
+  await expect(inbox).toBeVisible();
+  expect(await start(inbox)).toBe(edge);
+});
+/**
  * Proves a person's row is your own conversation with them, listed there
  * alone and never among the channels, and the other person finds it, unread,
  * on yours.
