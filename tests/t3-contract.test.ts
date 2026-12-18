@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { z } from 'zod';
 import { ExecutionFailure } from '../src/domain/execution.js';
-import { T3Backend } from '../src/adapters/t3/backend.js';
+import { T3Backend, stepLine } from '../src/adapters/t3/backend.js';
 import {
   Capabilities,
   ValidatedTools,
@@ -338,4 +338,16 @@ await test('MOCK: the runtime choice keeps every option, the omitted count and u
   });
   assert.deepEqual(disabled.unavailable, ['Provider instance is disabled.']);
   assert.equal(disabled.models.length, codex.models.length);
+});
+
+await test('a run’s step is one line: a tool call is its name, a command its first line', () => {
+  assert.equal(
+    stepLine(
+      '{"toolName":"kinmesh.team_task_progress","input":{"channelId":"c","note":"cut sho',
+    ),
+    'kinmesh.team_task_progress',
+  );
+  assert.equal(stepLine('$ npm test\nok'), 'npm test');
+  assert.equal(stepLine('{\n  "a": 1\n}'), '{ "a": 1 }');
+  assert.equal(stepLine(null), '');
 });

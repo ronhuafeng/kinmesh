@@ -360,6 +360,16 @@ export function transition(
         throw new DomainError('conflict');
       if (memberKey(state.reviewer) !== memberKey(p))
         throw new DomainError('forbidden');
+      // The acceptor reviewing decides once: approving is accepting.
+      if (command.decision === 'approve' && finalHuman)
+        return TaskState.parse({
+          status: 'accepted',
+          owner: state.owner,
+          reviewer: state.reviewer,
+          note: command.note,
+          acceptedBy: principal.humanId,
+          acceptedAt: time,
+        });
       return TaskState.parse({
         status:
           command.decision === 'approve'

@@ -45,8 +45,9 @@ function said(e: z.infer<typeof TaskEvent>, data: WorkspaceSnapshot): string {
     case 'request-review':
       return `${who} 请 ${name(c.reviewer)} 审核${quote(c.note)}`;
     case 'review':
+      // The acceptor reviewing accepted it in the same step.
       return c.decision === 'approve'
-        ? `${who} 审核通过${quote(c.note)}`
+        ? `${who} ${e.after.state.status === 'accepted' ? '验收通过' : '审核通过'}${quote(c.note)}`
         : `${who} 要求修改${quote(c.note)}`;
     case 'accept':
       return `${who} 验收通过${quote(c.note)}`;

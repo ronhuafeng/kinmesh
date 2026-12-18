@@ -17,6 +17,7 @@ import {
   dueLabel,
   priorityLabels,
   labelOf,
+  reviewerAccepts,
 } from './model.js';
 import { TaskEdit } from './task-edit.js';
 import { useToday } from '../shared/clock.js';
@@ -71,8 +72,10 @@ export function TaskPage({
     setPicked(null);
     setDecidedAt(task.version);
   };
+  // An agent's work shows while it is under way or stuck; once answered,
+  // the history says what it did.
   const deliveries = withAgents(task.state.status)
-    ? taskDeliveries(data, task.id)
+    ? taskDeliveries(data, task.id).filter((d) => d.state !== 'acked')
     : [];
   const decision = { task, data, path, held, onDone, onDecided };
   if (editing && rest.includes('edit'))
@@ -82,7 +85,7 @@ export function TaskPage({
         onClose={onClose}
         className="task-page"
         tabLeadsBack
-        bar={'#' + String(task.position)}
+        bar=""
       >
         <TaskEdit
           task={task}
@@ -106,8 +109,8 @@ export function TaskPage({
       onClose={onClose}
       className="task-page"
       tabLeadsBack
-      // The title is the page's own first line; the bar says which task.
-      bar={'#' + String(task.position)}
+      // The title is the page's own first line, under a bar with no name.
+      bar=""
     >
       <div className="page-body" data-status={task.state.status}>
         <TaskLayout
@@ -141,10 +144,7 @@ export function TaskPage({
           owner={<MemberChip member={task.state.owner} data={data} />}
           reviewer={<MemberChip member={task.state.reviewer} data={data} />}
           acceptor={<MemberChip member={acceptor} data={data} />}
-          reviewerAccepts={
-            task.state.reviewer?.kind === 'human' &&
-            task.state.reviewer.id === task.acceptorHumanId
-          }
+          reviewerAccepts={reviewerAccepts(task)}
           due={
             task.due && (
               <SideValue icon={<DueIcon />}>

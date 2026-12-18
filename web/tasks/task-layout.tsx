@@ -5,8 +5,8 @@ import { Lifecycle } from './status.js';
 
 /**
  * One layout for a task, new or existing: progress across the top, the
- * title and description, then what "done" means and what happens next on
- * the left, and the people on the right.
+ * title, what waits on you, the description, then what "done" means and
+ * what happens next on the left, and the people on the right.
  */
 export function TaskLayout({
   status,
@@ -52,14 +52,15 @@ export function TaskLayout({
       {fresh ? null : status === 'cancelled' ? (
         <StatusChip status={status} />
       ) : (
-        <Lifecycle status={status} />
+        <Lifecycle status={status} signOff={!reviewerAccepts} />
       )}
       {lead}
       <div className="task-title">{title}</div>
+      {/* What waits on you comes straight after what the task is called. */}
+      {decision}
       {description}
       <div className="task-columns">
         <div className="task-main">
-          {decision}
           <section className="task-criteria">
             <h3>完成标准</h3>
             {criteria}

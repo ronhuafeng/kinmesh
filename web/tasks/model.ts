@@ -99,16 +99,25 @@ export const intentDone: Record<Intent, string> = {
   edit: '任务已修改。',
   cancel: '任务已取消。',
 };
-/** Work nobody has started is given to someone, not handed on. */
+/** The acceptor is the reviewer: approving is accepting. */
+export const reviewerAccepts = (task: Task) =>
+  task.state.reviewer?.kind === 'human' &&
+  task.state.reviewer.id === task.acceptorHumanId;
+/**
+ * Work nobody has started is given to someone, not handed on; the acceptor
+ * reviewing approves by accepting.
+ */
 export function labelOf(intent: Intent, task: Task) {
-  return intent === 'handoff' && task.state.status === 'proposed'
-    ? '指派负责人'
-    : intentLabels[intent];
+  if (intent === 'handoff' && task.state.status === 'proposed')
+    return '指派负责人';
+  if (intent === 'approve' && reviewerAccepts(task)) return intentLabels.accept;
+  return intentLabels[intent];
 }
 export function doneOf(intent: Intent, task: Task) {
-  return intent === 'handoff' && task.state.status === 'proposed'
-    ? '已指派负责人。'
-    : intentDone[intent];
+  if (intent === 'handoff' && task.state.status === 'proposed')
+    return '已指派负责人。';
+  if (intent === 'approve' && reviewerAccepts(task)) return intentDone.accept;
+  return intentDone[intent];
 }
 /**
  * What you may do with a task, mirroring the server's rules so no button
@@ -138,7 +147,9 @@ export function taskActions(task: Task, data: WorkspaceSnapshot) {
     (status === 'rework-requested' ? lead : rest).push('progress');
   if (owns && status === 'in-progress') rest.push('request-review');
   if ((final && !done) || (owns && working)) rest.push('handoff');
-  if (final && !done && owner !== null) rest.push('rework');
+  // Reviewing, sending it back is the review's own 要求修改.
+  if (final && !done && owner !== null && !lead.includes('review-rework'))
+    rest.push('rework');
   if (final && !done) rest.push('edit', 'cancel');
   return { lead, rest, done };
 }

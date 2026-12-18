@@ -338,7 +338,7 @@ export function teamServer(
         action +
         '. Requires assignment/scope, stable operationKey and current expectedVersion. Technical review never accepts a task.' +
         (action === 'request-review' || action === 'handoff'
-          ? ' Asking for review, give `proof`: for each completion criterion (its 0-based position) your words on how it is met and what proves it: pull requests and T3 runs already linked to this task, messages in its channel, or https addresses. The reviewer and acceptor see it under each criterion.'
+          ? ' Asking for review, give `proof`: for each completion criterion (its 0-based position) your words on how it is met and what proves it: pull requests and T3 runs already linked to this task, messages in its channel, or https addresses. The reviewer and acceptor see it under each criterion: write for them, in plain words, and point to evidence through its references, never ids or version numbers in your words. The note says what the reviewer should look at or judge, not only that you ask.'
           : ''),
       z.strictObject({ ...fields, ...task.shape }),
       TaskResult,
