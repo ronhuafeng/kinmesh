@@ -81,9 +81,7 @@ test('the column, its views and every page start on the main area’s edge', asy
   // The sidebar closed: the column keeps the edge, the views follow its
   // control at the bar's own spacing.
   await page.getByRole('button', { name: '收起侧栏' }).click();
-  const toggle = page
-    .getByRole('banner')
-    .getByRole('button', { name: '展开侧栏' });
+  const toggle = page.getByRole('button', { name: '展开侧栏', exact: true });
   await expect(toggle).toBeVisible();
   await expect
     .poll(async () => start(conversation))

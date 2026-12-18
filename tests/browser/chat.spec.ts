@@ -1951,6 +1951,9 @@ test('a conversation with a request and a reply keeps the design at every width'
   await say('@Ada please check the release notes');
   const request = item('please check the release notes');
   await expect(request.locator('.delivery')).toBeVisible();
+  // A reply right under what it answers shows no quote: one comes between.
+  await say('Something else in between');
+  await expect(item('Something else in between')).toBeVisible();
   await request.hover();
   await request
     .locator('.message-actions')

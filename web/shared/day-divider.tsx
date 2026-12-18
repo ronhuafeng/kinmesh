@@ -9,7 +9,7 @@ export function DayDivider({ at }: { at: string }) {
   const today = useToday();
   return (
     <li className="day-divider" role="separator">
-      <span>{dayLabel(at, today)}</span>
+      <time dateTime={at}>{dayLabel(at, today)}</time>
     </li>
   );
 }

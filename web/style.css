@@ -2490,7 +2490,6 @@ button.link-button.subtle-danger:hover:not(:disabled) {
   min-width: 0;
   overflow: hidden;
   color: var(--ink-muted);
-  font-size: var(--text-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
