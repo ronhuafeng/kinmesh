@@ -1,5 +1,4 @@
 import type { APIRequestContext } from '@playwright/test';
-import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { rawDatabase } from '../raw.js';
@@ -15,7 +14,7 @@ import {
   taskPage,
 } from './ui.js';
 import { snapshot, agentGrant } from './helpers.js';
-import { auditScreen } from './design-audit.js';
+import { keepsTheDesign } from './design-audit.js';
 
 test('two independent task cards: real agent handoff, the acceptor reviewing accepts at once, and rework', async ({
   page,
@@ -874,23 +873,11 @@ test('a phone’s board is its stages as groups, the finished few and 新任务 
   ).toBe(true);
 });
 
-/** The type tokens the stylesheet is generated with. */
-const textTokens = [
-  ...new Set(
-    [
-      ...readFileSync('web/shared/tokens.css', 'utf8').matchAll(
-        /(--text-[a-z-]+)\s*:/g,
-      ),
-    ].map((match) => match[1] ?? ''),
-  ),
-];
-
 /**
  * Proves DESIGN.md's rules hold over the whole screen at every width a
  * change can reach, with a decision waiting on you: the type tokens alone, a
  * phone's values only on a phone, the caption only for times and counts, one
  * size per kind of control, and the decision outweighing everything else.
- * Each screen is kept as a picture in the run's results.
  */
 test('the board and a task waiting on you keep the design at every width', async ({
   page,
@@ -948,44 +935,29 @@ test('the board and a task waiting on you keep the design at every width', async
 
   const board = `${hub.origin}/?channel=${channel}&view=board`;
   const opened = `${hub.origin}/?channel=${channel}&task=${task.id}`;
-  const screens = [
-    { name: 'board on a desk', width: 1280, height: 800, url: board },
-    { name: 'task on a desk', width: 1280, height: 800, url: opened },
-    { name: 'task beside the board', width: 1194, height: 834, url: opened },
-    { name: 'board on a tablet', width: 800, height: 1000, url: board },
-    { name: 'task on a tablet', width: 800, height: 1000, url: opened },
-    { name: 'board on a phone', width: 402, height: 874, url: board },
-    { name: 'task on a phone', width: 402, height: 874, url: opened },
-  ];
-  for (const screen of screens) {
-    await page.setViewportSize({ width: screen.width, height: screen.height });
-    await page.goto(screen.url);
-    await expect(
-      screen.url === board
-        ? page.getByRole('region', { name: '任务看板' })
-        : taskPage(page, 'Review the release notes'),
-    ).toBeVisible();
-    if (screen.url === opened)
-      await expect(page.getByRole('form', { name: '等你决定' })).toBeVisible();
-    // Measured at rest: fonts in, no colour or size still on its way.
-    await page.evaluate(async () => {
-      await document.fonts.ready;
-      await Promise.all(
-        document
-          .getAnimations()
-          .filter((animation) => animation instanceof CSSTransition)
-          .map((animation) => animation.finished),
-      );
-    });
-    await page.screenshot({
-      path: test.info().outputPath(`${screen.name}.png`),
-    });
-    expect(
-      await page.evaluate(auditScreen, {
-        textTokens,
-        phone: screen.width <= 575,
-      }),
-      `${screen.name}, ${String(screen.width)} px`,
-    ).toEqual([]);
-  }
+  const shows = (url: string) => async () => {
+    await page.goto(url);
+    if (url === board) {
+      await expect(
+        page.getByRole('region', { name: '任务看板' }),
+      ).toBeVisible();
+      return;
+    }
+    await expect(taskPage(page, 'Review the release notes')).toBeVisible();
+    await expect(page.getByRole('form', { name: '等你决定' })).toBeVisible();
+  };
+  await keepsTheDesign(page, [
+    { name: 'board on a desk', width: 1280, height: 800, open: shows(board) },
+    { name: 'task on a desk', width: 1280, height: 800, open: shows(opened) },
+    {
+      name: 'task beside the board',
+      width: 1194,
+      height: 834,
+      open: shows(opened),
+    },
+    { name: 'board on a tablet', width: 800, height: 1000, open: shows(board) },
+    { name: 'task on a tablet', width: 800, height: 1000, open: shows(opened) },
+    { name: 'board on a phone', width: 402, height: 874, open: shows(board) },
+    { name: 'task on a phone', width: 402, height: 874, open: shows(opened) },
+  ]);
 });

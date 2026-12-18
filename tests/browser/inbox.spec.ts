@@ -6,6 +6,7 @@ import { managedDirectory, t3AuthFile } from '../../src/runtime/managed.js';
 import { test, expect } from './fixture.js';
 import { createChannel, refreshNow, register, signIn } from './ui.js';
 import { snapshot, withoutStream, readAgain } from './helpers.js';
+import { keepsTheDesign } from './design-audit.js';
 
 test('the Inbox gathers what waits on me across channels and leads to the fix', async ({
   page,
@@ -427,4 +428,38 @@ test('an Inbox row and the phone’s Inbox button are named as they are shown', 
       .getByRole('complementary', { name: '侧栏' })
       .getByRole('button', { name: /^收件箱\s*\d+$/ }),
   ).toBeVisible();
+});
+
+/**
+ * Proves DESIGN.md's rules hold over the whole Inbox at every width, with
+ * something waiting in it.
+ */
+test('the Inbox keeps the design at every width', async ({ page, hub }) => {
+  await signIn(page, hub);
+  await register(page, 'Ada', 'developer');
+  await page.getByRole('link', { name: '聊天', exact: true }).click();
+  const composer = page.getByRole('form', { name: '给团队发消息' });
+  await composer
+    .getByLabel('消息', { exact: true })
+    .fill('@Ada please check the release notes');
+  await composer.getByRole('button', { name: '发送消息' }).click();
+  await createChannel(page, 'launch');
+  await page
+    .getByRole('navigation', { name: '收件箱' })
+    .getByRole('button', { name: /^收件箱/ })
+    .click();
+  const waiting = page
+    .getByRole('region', { name: '收件箱' })
+    .getByRole('button', { name: /1 条请求在等待，但还无法唤醒 Ada/ });
+  await expect(waiting).toBeVisible();
+  const inbox = page.url();
+  const shows = async () => {
+    await page.goto(inbox);
+    await expect(waiting).toBeVisible();
+  };
+  await keepsTheDesign(page, [
+    { name: 'Inbox on a desk', width: 1280, height: 800, open: shows },
+    { name: 'Inbox on a tablet', width: 800, height: 1000, open: shows },
+    { name: 'Inbox on a phone', width: 402, height: 874, open: shows },
+  ]);
 });

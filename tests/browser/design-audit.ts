@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs';
+import type { Page } from '@playwright/test';
+import { test, expect } from './fixture.js';
+
 /**
  * What DESIGN.md's rules say of a whole screen, measured in the page: every
  * visible text and control, not one component's. Run with `page.evaluate`;
@@ -182,4 +186,54 @@ export function auditScreen({ textTokens, phone }: AuditInput): string[] {
       );
   }
   return problems;
+}
+
+/** The type tokens the stylesheet is generated with. */
+const textTokens = [
+  ...new Set(
+    [
+      ...readFileSync('web/shared/tokens.css', 'utf8').matchAll(
+        /(--text-[a-z-]+)\s*:/g,
+      ),
+    ].map((match) => match[1] ?? ''),
+  ),
+];
+
+/** A screen to audit: its size, and how to bring it up and know it is there. */
+export interface Screen {
+  readonly name: string;
+  readonly width: number;
+  readonly height: number;
+  readonly open: () => Promise<unknown>;
+}
+
+/**
+ * Opens each screen at its size and finds it keeps DESIGN.md's rules, at
+ * rest: fonts in, no colour or size on its way. Each is kept as a picture in
+ * the run's results.
+ */
+export async function keepsTheDesign(page: Page, screens: readonly Screen[]) {
+  for (const screen of screens) {
+    await page.setViewportSize({ width: screen.width, height: screen.height });
+    await screen.open();
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all(
+        document
+          .getAnimations()
+          .filter((animation) => animation instanceof CSSTransition)
+          .map((animation) => animation.finished),
+      );
+    });
+    await page.screenshot({
+      path: test.info().outputPath(`${screen.name}.png`),
+    });
+    expect(
+      await page.evaluate(auditScreen, {
+        textTokens,
+        phone: screen.width <= 575,
+      }),
+      `${screen.name}, ${String(screen.width)} px`,
+    ).toEqual([]);
+  }
 }
