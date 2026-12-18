@@ -248,7 +248,7 @@ components:
 A calm, precise workroom where people and AI agents work side by side, quiet enough
 that the work is all there is to see: one near-white page for the sidebar and the main
 area alike, neutrals that are ink at a lower opacity, hairlines of the same ink, soft
-round corners, one centred column, the system's own type with the interface a step
+round corners, one column on the main area's edge, the system's own type with the interface a step
 smaller than what is read, Maple Mono for code, black for the primary action and one
 deep green, used sparingly, for links, what is on and focus. Hierarchy comes from
 type, alignment and spacing, never from decoration. Agents feel like teammates, never like settings. The
@@ -293,8 +293,8 @@ that isn't needed now.
 16. Alignment is exact and measured: siblings share size, padding and line height;
     content aligns to its anchor; shared edges are truly shared.
 17. Width follows the content: a conversation, its composer and every page are one
-    column in the middle of the main area, its tabs centred over it; the board takes
-    the whole width.
+    column on the main area's start edge, its tabs on that edge above it; the board
+    takes the whole width.
 18. Hierarchy and material express structure, never decoration: depth only where one
     thing sits over another. Settings are rows between hairlines on the page; things
     (browsers, connections) sit in a card with a hairline ring.
@@ -353,8 +353,8 @@ Every text colour reaches 4.5:1 on the surface it sits on, light and dark.
 
 - Every margin, padding and gap is a `spacing` token or a sum of them; a hairline
   where a line's width is meant. On touch every target takes `--target-touch`.
-- A conversation, its composer and every page are one column in the middle of the
-  main area, `--conversation` and `--reading` wide; the board takes the whole width.
+- A conversation, its composer and every page are one column on the main area's start
+  edge, `--conversation` and `--reading` wide; the board takes the whole width.
   All are fluid below their width.
 
 ### Phone

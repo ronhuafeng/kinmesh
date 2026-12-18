@@ -14,7 +14,7 @@ import { useFocusReturn } from './focus-return.js';
 
 /**
  * The start of the top bar, where a page beside the sidebar puts its way
- * back: left of the views, which sit in the middle.
+ * back: before the views, which start on the column's edge.
  */
 export const HeaderStart = createContext<HTMLElement | null>(null);
 /**
