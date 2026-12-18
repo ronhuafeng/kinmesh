@@ -16,8 +16,8 @@ const DONE_SHOWN = 3;
  * A board too narrow for five columns (a phone, a tablet held upright, or
  * beside an open task): the stages as groups, each with how many, the tasks
  * as rows that say what is asked of you, who has them and when they are
- * due. Finished work shows its last few; the board's own filter narrows it;
- * 新任务 floats at the foot.
+ * due. Finished work shows its last few; the board's own filter narrows it,
+ * 新任务 at the end of its row (on a phone it floats at the foot).
  */
 export function BoardList({
   data,
@@ -50,7 +50,13 @@ export function BoardList({
   return (
     <section aria-label="任务看板" className="page board-list">
       <div className="page-body settings-body">
-        {filter}
+        <div className="board-head">
+          {filter}
+          <button type="button" className="board-new" onClick={onNewTask}>
+            <PlusIcon />
+            新任务
+          </button>
+        </div>
         {!any && <Empty mark={<BoardIcon size={24} />}>{empty}</Empty>}
         {stages.map((s) => {
           const tasks = byStage.get(s.id) ?? [];
@@ -164,10 +170,6 @@ export function BoardList({
           );
         })}
       </div>
-      <button type="button" className="board-new" onClick={onNewTask}>
-        <PlusIcon />
-        新任务
-      </button>
     </section>
   );
 }

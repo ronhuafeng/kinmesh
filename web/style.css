@@ -863,7 +863,7 @@ textarea {
 .sidebar :is(nav, .people) .channel-topics .add-button {
   display: inline-grid;
   place-items: center;
-  width: auto;
+  width: var(--space-32);
 }
 .channel-topics .inline-field.pill input {
   width: 100%;
@@ -2208,7 +2208,8 @@ dd {
   gap: 0;
   overflow-x: auto;
   scrollbar-width: none;
-  padding: var(--space-4);
+  /* The views' track: as tall as a header's control, the thumb inset. */
+  padding: calc((var(--target-header) - var(--space-32)) / 2);
   border-radius: var(--radius-lg);
   background: var(--fill);
 }
@@ -2245,6 +2246,8 @@ dd {
 }
 .segmented button {
   flex: 1 0 auto;
+  /* As tall as the views' segments: one segmented control. */
+  min-height: var(--space-32);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3294,14 +3297,14 @@ button.icon-button.confirm:disabled {
 }
 /* Sidebar rows share one inner right edge for counts and icons, and the
    human row has the same (invisible) border as the agent rows. */
-/* The organization's name, bold in the UI face. A long name wraps onto a
+/* The organization's name, in the title's type. A long name wraps onto a
  * second line, smaller, and is cut there; its title holds it whole. */
 .team-name {
   margin: 0;
   /* Aligned with the rows' text, like the headings below it. */
   padding: 0 calc(var(--space-8) + var(--hairline-width));
   font-size: var(--text-title);
-  font-weight: var(--weight-strong);
+  font-weight: var(--weight-regular);
   line-height: var(--leading-tight);
   letter-spacing: -0.01em;
   color: var(--ink);
@@ -3430,14 +3433,22 @@ span.person {
 .sidebar nav > :is(button, a) > .channel-icon {
   --size: 32px;
 }
-/* Channels: "+" in the heading; a new name is typed where it will appear. */
-.nav-heading button.add-button {
-  padding: var(--hairline-width);
-  margin-right: calc(-1 * var(--hairline-width));
+/* Every "+" is one box, as wide as the sidebar's icons, its glyph 16 px;
+ * in a heading it overhangs the line, so the heading keeps its height. */
+button.add-button {
+  width: var(--space-32);
+  height: var(--space-32);
+  padding: 0;
 }
-.nav-heading button.add-button .icon {
+button.add-button .icon {
   width: 16px;
   height: 16px;
+}
+/* Channels: "+" in the heading, its glyph on the rows' inner edge; a new
+ * name is typed where it will appear. */
+.nav-heading button.add-button {
+  margin-block: calc((1lh - var(--space-32)) / 2);
+  margin-right: calc(var(--hairline-width) - var(--space-8));
 }
 .inline-field.channel-new input {
   width: 100%;
@@ -3885,15 +3896,37 @@ button.roster-person:hover:not(:disabled) {
  * group; a task's line under its title says what it asks of you, in the
  * primary colour, then who has it and when it is due, red once late. The
  * open task's row is lit. */
-.board-list {
-  padding-bottom: calc(var(--space-48) * 2);
+/* On a desk 新任务 ends the filter's row: a grey button, as tall as the
+ * row's controls. */
+.board-head {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-8);
+}
+.board-head > .board-filter {
+  flex: 1;
+  min-width: 0;
+}
+.board-new {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: 0;
+  border-color: transparent;
+  background: var(--fill);
+  color: var(--ink);
+}
+.board-new:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--fill), var(--ink) 6%);
+  border-color: transparent;
 }
 .board-list .board-row .list-row-main {
   min-height: calc(var(--space-48) + var(--space-8));
   align-items: flex-start;
 }
 .board-list .list-row-detail {
-  font-size: var(--text-caption);
+  font-size: var(--text-secondary);
 }
 .board-list .list-row-detail > span + span::before {
   content: ' · ';
@@ -3928,24 +3961,30 @@ button.roster-person:hover:not(:disabled) {
 .board-list .board-filter {
   margin: 0;
 }
-/* 新任务 floats at the foot, where a thumb is. */
-.board-new {
-  position: fixed;
-  right: var(--space-16);
-  bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
-  z-index: 15;
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  height: var(--space-48);
-  padding: 0 var(--space-20) 0 var(--space-16);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--primary);
-  box-shadow: var(--elev-2);
-  color: var(--on-primary);
-  font-size: var(--text-body-phone);
-  font-weight: var(--weight-strong);
+/* On a phone 新任务 floats at the foot, where a thumb is, and the list
+ * ends clear of it. */
+@media (max-width: 575px) {
+  .board-list {
+    padding-bottom: calc(var(--space-48) * 2);
+  }
+  .board-new {
+    position: fixed;
+    right: var(--space-16);
+    bottom: calc(var(--space-16) + env(safe-area-inset-bottom));
+    z-index: 15;
+    gap: var(--space-8);
+    height: var(--space-48);
+    padding: 0 var(--space-20) 0 var(--space-16);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--primary);
+    box-shadow: var(--elev-2);
+    color: var(--on-primary);
+    font-size: var(--text-body-phone);
+  }
+  .board-new:hover:not(:disabled) {
+    background: var(--primary-hover);
+  }
 }
 /* A new task starts here, as the last card of Proposed. */
 .add-card {
@@ -4778,15 +4817,8 @@ button.inbox-main:focus-visible::after {
   font-weight: var(--weight-strong);
   line-height: var(--leading-body);
 }
-/* The "+" is as tall as the heading's line, so the heading is as tall as
-   its neighbours'. */
 .task-pull-requests h3 .add-button {
-  padding: var(--hairline-width);
-  margin-block: calc(-1 * var(--space-4));
-}
-.task-pull-requests h3 .add-button .icon {
-  width: 16px;
-  height: 16px;
+  margin-block: calc((1lh - var(--space-32)) / 2);
 }
 /* After the title, quietly: which PR it is, then what GitHub says. */
 .pull-meta {
@@ -5674,22 +5706,6 @@ button.open-row:hover:not(:disabled) {
     min-width: 0;
     padding-left: var(--space-24);
     border-left: var(--hairline-width) solid var(--hairline);
-  }
-  /* 新任务 stays at the foot of the board's own column. */
-  .view-content[data-beside] > [role='tabpanel']:has(> .board-list) {
-    display: flex;
-    flex-direction: column;
-    align-self: stretch;
-  }
-  .view-content[data-beside] .board-list {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    padding-bottom: 0;
-  }
-  .view-content[data-beside] .board-new {
-    position: sticky;
-    margin: auto 0 0 auto;
   }
 }
 
