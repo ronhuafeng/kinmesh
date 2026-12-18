@@ -59,6 +59,24 @@ export interface BackendOptions {
   authority: string;
   scopes: readonly string[];
 }
+/**
+ * A step in one line's room: a tool's call is its name, not its JSON input;
+ * otherwise the first line, without a shell prompt. A first line of only
+ * punctuation says nothing alone: then the whole text goes on one line.
+ */
+export function stepLine(text: string | null) {
+  const tool = /"toolName"\s*:\s*"([^"]+)"/.exec(text ?? '');
+  if (tool?.[1]) return tool[1].slice(0, 200);
+  const lines = (text ?? '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l !== '');
+  const [first = ''] = lines;
+  return (/[\p{L}\p{N}]/u.test(first) ? first : lines.join(' '))
+    .replace(/^\$\s*/, '')
+    .replace(/\s+/g, ' ')
+    .slice(0, 200);
+}
 export class T3Backend implements ExecutionBackend {
   readonly kind = 'external-t3';
   private constructor(
@@ -498,30 +516,17 @@ export class T3Backend implements ExecutionBackend {
       const own = result.items.filter(
         (i) => i.runId === runId && i.text?.trim(),
       );
-      // The first line, without a shell prompt, in one line's room. A first
-      // line of only punctuation (a tool's JSON input opening with `{`) says
-      // nothing alone: then the whole text goes on one line.
-      const line = (text: string | null) => {
-        const lines = (text ?? '')
-          .split('\n')
-          .map((l) => l.trim())
-          .filter((l) => l !== '');
-        const [first = ''] = lines;
-        return (/[\p{L}\p{N}]/u.test(first) ? first : lines.join(' '))
-          .replace(/^\$\s*/, '')
-          .replace(/\s+/g, ' ')
-          .slice(0, 200);
-      };
+
       const asked = own.find(
         (i) => i.status === 'waiting' && i.type === 'approval_request',
       );
-      if (asked) return { waiting: true, text: line(asked.text) };
+      if (asked) return { waiting: true, text: stepLine(asked.text) };
       const latest = own
         .filter(
           (i) => i.type !== 'user_message' && i.type !== 'assistant_message',
         )
         .at(-1);
-      return latest ? { waiting: false, text: line(latest.text) } : null;
+      return latest ? { waiting: false, text: stepLine(latest.text) } : null;
     } catch {
       return null;
     }

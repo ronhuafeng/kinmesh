@@ -106,6 +106,51 @@ await test('a task is decided by the person who asked for it, or by whom they na
   }
 });
 
+await test('the acceptor reviewing decides once; another reviewer leaves acceptance to them', async () => {
+  const f = await inboxFixture();
+  try {
+    const g = await grace(f);
+    const reviewedBy = async (
+      reviewer: Fixture['principal'],
+      id: typeof g.human.id,
+    ) => {
+      let task = (
+        await f.store.tasks.create(
+          g.principal,
+          f.teamId,
+          f.channelId,
+          taskInput(),
+        )
+      ).task;
+      task = (await f.act(f.developer, task, { type: 'claim' })).task;
+      task = (
+        await f.act(f.developer, task, {
+          type: 'request-review',
+          reviewer: { kind: 'human', id },
+          note: 'Ready',
+        })
+      ).task;
+      return (
+        await f.act(reviewer, task, {
+          type: 'review',
+          decision: 'approve',
+          note: 'Fine',
+        })
+      ).task;
+    };
+    const hers = await reviewedBy(g.principal, g.human.id);
+    assert.equal(hers.state.status, 'accepted');
+    assert.equal(
+      'acceptedBy' in hers.state && hers.state.acceptedBy,
+      g.human.id,
+    );
+    const theirs = await reviewedBy(f.principal, f.owner.id);
+    assert.equal(theirs.state.status, 'awaiting-human');
+  } finally {
+    await f.dispose();
+  }
+});
+
 await test('an agent’s task is decided by the person whose mention it answers', async () => {
   const f = await inboxFixture();
   try {

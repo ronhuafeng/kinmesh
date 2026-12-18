@@ -15,7 +15,7 @@ import {
 } from './ui.js';
 import { snapshot, agentGrant } from './helpers.js';
 
-test('two independent task cards: real agent handoff, human review, acceptance and rework', async ({
+test('two independent task cards: real agent handoff, the acceptor reviewing accepts at once, and rework', async ({
   page,
   context,
   playwright,
@@ -88,42 +88,31 @@ test('two independent task cards: real agent handoff, human review, acceptance a
     await expect(inStage(page, '审核中', 'Ship alpha')).toBeVisible();
     await alpha.getByRole('link', { name: 'Ship alpha' }).click();
     await expect(page.getByRole('region', { name: '任务看板' })).toBeHidden();
-    await alphaPage.getByLabel('决定备注').fill('Technical review complete');
-    await alphaPage
-      .getByRole('button', { name: '审核通过', exact: true })
-      .click();
-    await expect(
-      alphaPage.getByRole('button', { name: '验收通过', exact: true }),
-    ).toBeVisible();
-    await backToBoard(page);
-    await expect(inStage(page, '待验收', 'Ship alpha')).toBeVisible();
-    await expect(inStage(page, '审核中', 'Ship beta')).toBeVisible();
-    await alpha.getByRole('link', { name: 'Ship alpha' }).click();
+    // You review and accept it: approving is accepting, one decision, and
+    // its progress never had a step of its own for accepting.
+    const progress = alphaPage.getByRole('list', { name: '任务进度' });
+    await expect(progress.getByText('待验收', { exact: true })).toHaveCount(0);
     await alphaPage.getByLabel('决定备注').fill('I accept the alpha outcome');
     await alphaPage
       .getByRole('button', { name: '验收通过', exact: true })
       .click();
-    await expect(
-      alphaPage
-        .getByRole('list', { name: '任务进度' })
-        .locator('[aria-current="step"]'),
-    ).toHaveText('已完成');
+    await expect(progress.locator('[aria-current="step"]')).toHaveText(
+      '已完成',
+    );
     await backToBoard(page);
     await expect(inStage(page, '已完成', 'Ship alpha')).toBeVisible();
+    await expect(inStage(page, '审核中', 'Ship beta')).toBeVisible();
     await beta.getByRole('link', { name: 'Ship beta' }).click();
     await expect(alphaPage).toHaveCount(0);
-    // Sending back is in the quiet row after the review decision; chosen,
-    // it is a form of its own with its own note.
+    // Reviewing, sending it back is the review's own 要求修改, said once.
+    await expect(
+      betaPage.getByRole('button', { name: '退回修改', exact: true }),
+    ).toHaveCount(0);
+    await betaPage.getByLabel('决定备注').fill('Beta needs more work');
     await betaPage
-      .getByRole('button', { name: '退回修改', exact: true })
+      .getByRole('button', { name: '要求修改', exact: true })
       .click();
-    const sendBack = betaPage.getByRole('form', { name: '退回修改' });
-    await sendBack.getByLabel('决定备注').fill('Beta needs more work');
-    await sendBack
-      .getByRole('button', { name: '退回修改', exact: true })
-      .click();
-    // Sent back, the task's progress returns to Working. The acceptor can
-    // still ask for rework, so the button rightly stays.
+    // Sent back, the task's progress returns to Working.
     await expect(
       betaPage
         .getByRole('list', { name: '任务进度' })

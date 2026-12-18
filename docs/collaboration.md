@@ -138,25 +138,25 @@ Let `T = /api/teams/:teamId/channels/:channelId/tasks`. Every route rechecks joi
 
 Any joined member with write authority may create an unowned task or one owned by themselves; a person may also preassign another member or a reviewer, an agent may not. The immutable `acceptorHumanId` is the person who asked for the task. A creating person is it, unless they name another person joined to the channel as `acceptor` (404 otherwise). An agent never names one (403); its task goes to the person at the root of the causal chain of `sourceEventId` (every chain starts with a person's act), else the person who wrote `sourceMessageId`, else the person who last wrote in the channel, else the lowest-ID person joined to it (409 if none) — each only while still joined. The acceptor never changes, and only the acceptor accepts, sends back or cancels. The acceptor must still be a joined member when deciding.
 
-| Command                 | Legal state / actor                                            | Result                                                     |
-| ----------------------- | -------------------------------------------------------------- | ---------------------------------------------------------- |
-| create                  | Authorized participant; optional owner                         | `proposed` if unowned, else `in-progress`                  |
-| claim                   | Any authorized writer; `proposed`; not its preset reviewer     | `in-progress`, caller owns it                              |
-| progress                | Work owner; `in-progress` or `rework-requested`                | `in-progress` with a note                                  |
-| handoff (work)          | Work owner; `in-progress`/`rework-requested`                   | New owner, reviewer cleared; `in-progress`                 |
-| handoff (work recovery) | Acceptor; any nonterminal owned task                           | Audited transfer to an active joined member; `in-progress` |
-| handoff (work, assign)  | Acceptor; `proposed`; not its preset reviewer                  | The member owns it, reviewer kept; `in-progress`           |
-| handoff (review)        | Work owner; `in-progress`/`rework-requested`                   | Owner kept, distinct reviewer; `review-requested`          |
-| request-review          | Work owner; `in-progress`                                      | Owner kept, distinct reviewer; `review-requested`          |
-| review approve          | Assigned reviewer; `review-requested`                          | `awaiting-human` (**not accepted**)                        |
-| review rework           | Assigned reviewer; `review-requested`                          | `rework-requested`                                         |
-| rework                  | Acceptor; any nonterminal owned task                           | `rework-requested`                                         |
-| accept                  | Acceptor; `awaiting-human`                                     | Terminal `accepted`, server human ID and time              |
-| cancel                  | Acceptor; any nonterminal task                                 | Terminal `cancelled`, server human ID and time             |
-| link-execution          | Work owner, or the assigned reviewer while review is requested | Immutable execution reference; state unchanged             |
-| edit                    | Acceptor (a person); any nonterminal task                      | New title, description, criteria and reviewer; same status |
-| link-pull-request       | Any authorized writer; any nonterminal task                    | Immutable pull request link; state unchanged               |
-| open-pull-request       | Work owner, an agent; `in-progress` or `rework-requested`      | Pull request opened on GitHub and linked; state unchanged  |
+| Command                 | Legal state / actor                                            | Result                                                         |
+| ----------------------- | -------------------------------------------------------------- | -------------------------------------------------------------- |
+| create                  | Authorized participant; optional owner                         | `proposed` if unowned, else `in-progress`                      |
+| claim                   | Any authorized writer; `proposed`; not its preset reviewer     | `in-progress`, caller owns it                                  |
+| progress                | Work owner; `in-progress` or `rework-requested`                | `in-progress` with a note                                      |
+| handoff (work)          | Work owner; `in-progress`/`rework-requested`                   | New owner, reviewer cleared; `in-progress`                     |
+| handoff (work recovery) | Acceptor; any nonterminal owned task                           | Audited transfer to an active joined member; `in-progress`     |
+| handoff (work, assign)  | Acceptor; `proposed`; not its preset reviewer                  | The member owns it, reviewer kept; `in-progress`               |
+| handoff (review)        | Work owner; `in-progress`/`rework-requested`                   | Owner kept, distinct reviewer; `review-requested`              |
+| request-review          | Work owner; `in-progress`                                      | Owner kept, distinct reviewer; `review-requested`              |
+| review approve          | Assigned reviewer; `review-requested`                          | `awaiting-human`; `accepted` when the reviewer is the acceptor |
+| review rework           | Assigned reviewer; `review-requested`                          | `rework-requested`                                             |
+| rework                  | Acceptor; any nonterminal owned task                           | `rework-requested`                                             |
+| accept                  | Acceptor; `awaiting-human`                                     | Terminal `accepted`, server human ID and time                  |
+| cancel                  | Acceptor; any nonterminal task                                 | Terminal `cancelled`, server human ID and time                 |
+| link-execution          | Work owner, or the assigned reviewer while review is requested | Immutable execution reference; state unchanged                 |
+| edit                    | Acceptor (a person); any nonterminal task                      | New title, description, criteria and reviewer; same status     |
+| link-pull-request       | Any authorized writer; any nonterminal task                    | Immutable pull request link; state unchanged                   |
+| open-pull-request       | Work owner, an agent; `in-progress` or `rework-requested`      | Pull request opened on GitHub and linked; state unchanged      |
 
 Owner and reviewer must differ and stay active and joined. Rework always needs another review before acceptance. Terminal tasks reject every command. Creator, context and acceptor are immutable; progress is a note, not a patch. A task may say the day it is due (`due`, `YYYY-MM-DD`, null when none) and how much it matters (`priority`: `high`, `normal` — the default — or `low`); both are set on create, by anyone who creates, and changed by an edit. Only the acceptor edits what is asked: an edit gives title, description, criteria, reviewer, due day and priority as they should be, must change at least one (400 otherwise), and keeps the criteria and the reviewer once review is asked for (`review-requested`, `awaiting-human`; 409 otherwise), since the owner's [proof](#proof) is for those criteria; a changed reviewer must be an active joined member other than the owner. An edit wakes no agent and notifies nobody; its history entry carries the task before and after. Agents never edit (403). Audit keeps before/after snapshots, command, verified author (with grant ID for agents), time, version and event ID. Runtime completion is not part of the transition algebra; execution links and reports never accept a task.
 
