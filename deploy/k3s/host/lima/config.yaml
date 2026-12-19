@@ -1,0 +1,5 @@
+# /etc/rancher/k3s/config.yaml in the VM; a host's own settings (node-name,
+# tls-san) go beside it in /etc/rancher/k3s/config.yaml.d/.
+write-kubeconfig-mode: '0600'
+# CoreDNS forwards to these rather than to Lima's usernet DNS.
+resolv-conf: /etc/rancher/k3s/resolv.conf
