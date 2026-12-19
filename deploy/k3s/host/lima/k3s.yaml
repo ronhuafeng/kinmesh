@@ -1,0 +1,16 @@
+# What Kinmesh's k3s needs of a Lima VM. A host's own values (its image,
+# size and mirrors) are a template of its own that names this one as its
+# `base`.
+minimumLimaVersion: '2.0.0'
+mounts: []
+# k3s brings its own containerd.
+containerd:
+  system: false
+  user: false
+# Reach the VM over a private network only: forward no guest port to the
+# host, where it would listen beside that network on every interface.
+portForwards:
+  - guestIP: '0.0.0.0'
+    guestIPMustBeZero: false
+    guestPortRange: [1, 65535]
+    ignore: true
